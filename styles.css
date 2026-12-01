@@ -731,6 +731,52 @@ button {
   box-shadow: 0 0 14px rgba(232, 67, 147, 0.45);
 }
 
+.insp-evolve-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.evolve-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 2px;
+  border-radius: 6px;
+  background: rgba(34, 42, 66, 0.94);
+  border: 1.5px solid rgba(130, 160, 220, 0.45);
+  color: #ffffff;
+  font-size: 0.64rem;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.evolve-pill:hover:not(.unaffordable) {
+  transform: translateY(-1px);
+  filter: brightness(1.18);
+}
+
+.evolve-pill.unaffordable {
+  opacity: 0.48;
+  filter: grayscale(0.45);
+}
+
+.evolve-pill strong {
+  font-size: 0.63rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.evolve-pill span {
+  color: var(--gold);
+  font-weight: 800;
+  font-size: 0.62rem;
+}
+
 /* ==========================================
    NATIVE MODAL DIALOGS (Modern Web Guidance)
    ========================================== */
@@ -771,7 +817,7 @@ dialog.game-dialog[open] {
 
 .dialog-compact { width: min(460px, 92vw); }
 .dialog-wide    { width: min(680px, 94vw); }
-.dialog-xl      { width: min(940px, 95vw); }
+.dialog-xl      { width: min(1080px, 96vw); }
 
 .dialog-title {
   margin: 0;
@@ -869,10 +915,49 @@ dialog.game-dialog[open] {
   justify-content: center;
 }
 
+/* Elemental Counter Wheel Banner */
+.element-wheel-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: rgba(28, 36, 58, 0.92);
+  border: 1px solid rgba(115, 165, 245, 0.35);
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #ffe27a;
+}
+
+.wheel-label {
+  color: #9eeeff;
+  font-size: 0.76rem;
+  margin-right: 4px;
+}
+
+.el-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: rgba(16, 20, 34, 0.85);
+  border: 1px solid currentColor;
+}
+
+.el-water  { color: #28c3ff; }
+.el-fire   { color: #ff5a28; }
+.el-nature { color: #32dc64; }
+.el-earth  { color: #d9a054; }
+.el-dark   { color: #b96eff; }
+.el-light  { color: #fff06e; }
+
 /* Combo Recipes Grid */
 .combo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
   gap: 10px;
 }
 

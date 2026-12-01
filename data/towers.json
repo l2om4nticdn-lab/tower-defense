@@ -1,14 +1,17 @@
 {
-    "basic_tower": {
-        "name": "Archer Guard",
+    "arrow_tower": {
+        "name": "Arrow Tower",
         "type": "basic",
-        "description": "Balanced physical crossbow bastion with fast reload and low cost",
+        "elements": [
+            "neutral"
+        ],
+        "description": "Classic fast-firing starter crossbow tower (Neutral physical damage)",
         "stats": {
-            "cost": 150,
-            "damage": 24.0,
-            "range": 145.0,
-            "attack_speed": 1.35,
-            "proj_speed": 10.0
+            "cost": 100,
+            "damage": 25.0,
+            "range": 165.0,
+            "attack_speed": 1.65,
+            "proj_speed": 12.0
         },
         "effects": [],
         "upgrades": {
@@ -19,71 +22,77 @@
         "appearance": {
             "shape": "pentagon",
             "barrel_style": "single",
-            "aura_style": "ring",
-            "color": "#27ae60",
-            "secondary_color": "#a8e6cf",
-            "size": 21
+            "aura_style": "none",
+            "color": "#7f8c8d",
+            "secondary_color": "#dfe6e9",
+            "size": 20
         },
-        "cost": 150,
-        "damage": 24.0,
-        "range": 145.0,
-        "attack_speed": 1.35,
-        "color": "#27ae60",
-        "secondary_color": "#a8e6cf",
+        "cost": 100,
+        "damage": 25.0,
+        "range": 165.0,
+        "attack_speed": 1.65,
+        "color": "#7f8c8d",
+        "secondary_color": "#dfe6e9",
         "shape": "pentagon",
         "barrel_style": "single",
-        "aura_style": "ring",
-        "size": 21
-    },
-    "sniper_tower": {
-        "name": "Rail Sniper",
-        "type": "sniper",
-        "description": "Extreme range high-caliber railgun sniper that causes bleed",
-        "stats": {
-            "cost": 350,
-            "damage": 65.0,
-            "range": 310.0,
-            "attack_speed": 0.55,
-            "proj_speed": 16.0
-        },
-        "effects": [
-            "bleed"
-        ],
-        "upgrades": {
-            "max_level": 5,
-            "cost_multiplier": 1.5,
-            "damage_bonus": 22.0
-        },
-        "appearance": {
-            "shape": "cross",
-            "barrel_style": "sniper",
-            "aura_style": "ring",
-            "color": "#2980b9",
-            "secondary_color": "#74b9ff",
-            "size": 24
-        },
-        "cost": 350,
-        "damage": 65.0,
-        "range": 310.0,
-        "attack_speed": 0.55,
-        "color": "#2980b9",
-        "secondary_color": "#74b9ff",
-        "shape": "cross",
-        "barrel_style": "sniper",
-        "aura_style": "ring",
-        "size": 24
+        "aura_style": "none",
+        "size": 20
     },
     "cannon_tower": {
-        "name": "Inferno Cannon",
+        "name": "Cannon Tower",
         "type": "cannon",
-        "description": "Heavy octagonal siege mortar with explosive shells that burn nearby enemies",
+        "elements": [
+            "neutral"
+        ],
+        "description": "Classic explosive starter mortar dealing AoE splash damage",
         "stats": {
-            "cost": 300,
-            "damage": 38.0,
+            "cost": 180,
+            "damage": 28.0,
             "range": 140.0,
-            "attack_speed": 0.8,
-            "proj_speed": 8.0,
-            "splash_radius": 65.0
+            "attack_speed": 0.85,
+            "proj_speed": 8.5,
+            "splash_radius": 62.0
+        },
+        "effects": [],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.48,
+            "damage_bonus": 10.0
+        },
+        "appearance": {
+            "shape": "octagon",
+            "barrel_style": "cannon",
+            "aura_style": "none",
+            "color": "#636e72",
+            "secondary_color": "#fab1a0",
+            "size": 22
+        },
+        "cost": 180,
+        "damage": 28.0,
+        "range": 140.0,
+        "attack_speed": 0.85,
+        "splash_radius": 62.0,
+        "color": "#636e72",
+        "secondary_color": "#fab1a0",
+        "shape": "octagon",
+        "barrel_style": "cannon",
+        "aura_style": "none",
+        "size": 22
+    },
+    "fire_tower": {
+        "name": "Fire Spire",
+        "type": "cannon",
+        "elements": [
+            "fire"
+        ],
+        "description": "FIRE Element (1.5x vs Nature) — Blazing AoE fireballs with intense Burn",
+        "stats": {
+            "cost": 240,
+            "damage": 38.0,
+            "range": 150.0,
+            "attack_speed": 0.95,
+            "proj_speed": 9.0,
+            "splash_radius": 68.0
         },
         "effects": [
             "burn"
@@ -91,37 +100,42 @@
         "upgrades": {
             "max_level": 5,
             "cost_multiplier": 1.5,
-            "damage_bonus": 12.0
+            "damage_bonus": 13.0
         },
         "appearance": {
             "shape": "octagon",
             "barrel_style": "cannon",
             "aura_style": "flame",
-            "color": "#d63031",
-            "secondary_color": "#fab1a0",
-            "size": 25
+            "color": "#ff4757",
+            "secondary_color": "#ffa502",
+            "size": 24
         },
-        "cost": 300,
+        "cost": 240,
         "damage": 38.0,
-        "range": 140.0,
-        "attack_speed": 0.8,
-        "color": "#d63031",
-        "secondary_color": "#fab1a0",
+        "range": 150.0,
+        "attack_speed": 0.95,
+        "splash_radius": 68.0,
+        "color": "#ff4757",
+        "secondary_color": "#ffa502",
         "shape": "octagon",
         "barrel_style": "cannon",
         "aura_style": "flame",
-        "size": 25
+        "size": 24
     },
-    "ice_tower": {
-        "name": "Frost Spire",
+    "water_tower": {
+        "name": "Water Spire",
         "type": "magic",
-        "description": "Crystalline glacier obelisk that chills and freezes enemies with triple shards",
+        "elements": [
+            "water"
+        ],
+        "description": "WATER Element (1.5x vs Fire) — Tidal cryo-shards that Slow and Freeze waves",
         "stats": {
-            "cost": 220,
-            "damage": 16.0,
-            "range": 145.0,
-            "attack_speed": 1.1,
-            "proj_speed": 9.0
+            "cost": 240,
+            "damage": 26.0,
+            "range": 160.0,
+            "attack_speed": 1.15,
+            "proj_speed": 10.0,
+            "splash_radius": 45.0
         },
         "effects": [
             "slow",
@@ -129,183 +143,193 @@
         ],
         "upgrades": {
             "max_level": 5,
-            "cost_multiplier": 1.45,
-            "damage_bonus": 6.0
+            "cost_multiplier": 1.48,
+            "damage_bonus": 9.0
         },
         "appearance": {
             "shape": "crystal",
             "barrel_style": "frost",
             "aura_style": "frost",
-            "color": "#00cec9",
-            "secondary_color": "#dff9fb",
+            "color": "#0984e3",
+            "secondary_color": "#74b9ff",
             "size": 23
         },
-        "cost": 220,
-        "damage": 16.0,
-        "range": 145.0,
-        "attack_speed": 1.1,
-        "color": "#00cec9",
-        "secondary_color": "#dff9fb",
+        "cost": 240,
+        "damage": 26.0,
+        "range": 160.0,
+        "attack_speed": 1.15,
+        "splash_radius": 45.0,
+        "color": "#0984e3",
+        "secondary_color": "#74b9ff",
         "shape": "crystal",
         "barrel_style": "frost",
         "aura_style": "frost",
         "size": 23
     },
-    "tesla_tower": {
-        "name": "Tesla Coil",
-        "type": "magic",
-        "description": "Star-shaped high-voltage dynamo that shocks and stuns targets",
+    "nature_tower": {
+        "name": "Nature Spire",
+        "type": "basic",
+        "elements": [
+            "nature"
+        ],
+        "description": "NATURE Element (1.5x vs Earth) — Rapid emerald thorns causing heavy Bleed",
         "stats": {
-            "cost": 400,
+            "cost": 240,
             "damage": 32.0,
-            "range": 155.0,
+            "range": 185.0,
             "attack_speed": 1.4,
-            "proj_speed": 14.0
+            "proj_speed": 12.5
         },
         "effects": [
-            "shock",
+            "bleed"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.48,
+            "damage_bonus": 11.0
+        },
+        "appearance": {
+            "shape": "pentagon",
+            "barrel_style": "dual",
+            "aura_style": "ring",
+            "color": "#2ecc71",
+            "secondary_color": "#b8e994",
+            "size": 23
+        },
+        "cost": 240,
+        "damage": 32.0,
+        "range": 185.0,
+        "attack_speed": 1.4,
+        "color": "#2ecc71",
+        "secondary_color": "#b8e994",
+        "shape": "pentagon",
+        "barrel_style": "dual",
+        "aura_style": "ring",
+        "size": 23
+    },
+    "earth_tower": {
+        "name": "Earth Monolith",
+        "type": "cannon",
+        "elements": [
+            "earth"
+        ],
+        "description": "EARTH Element (1.5x vs Darkness) — Crushing boulders with seismic Stun & Splash",
+        "stats": {
+            "cost": 260,
+            "damage": 46.0,
+            "range": 155.0,
+            "attack_speed": 0.78,
+            "proj_speed": 8.0,
+            "splash_radius": 72.0
+        },
+        "effects": [
             "stun"
         ],
         "upgrades": {
             "max_level": 5,
-            "cost_multiplier": 1.55,
-            "damage_bonus": 11.0
+            "cost_multiplier": 1.5,
+            "damage_bonus": 15.0
+        },
+        "appearance": {
+            "shape": "square",
+            "barrel_style": "cannon",
+            "aura_style": "ring",
+            "color": "#d35400",
+            "secondary_color": "#f6b93b",
+            "size": 25
+        },
+        "cost": 260,
+        "damage": 46.0,
+        "range": 155.0,
+        "attack_speed": 0.78,
+        "splash_radius": 72.0,
+        "color": "#d35400",
+        "secondary_color": "#f6b93b",
+        "shape": "square",
+        "barrel_style": "cannon",
+        "aura_style": "ring",
+        "size": 25
+    },
+    "light_tower": {
+        "name": "Light Prism",
+        "type": "magic",
+        "elements": [
+            "light"
+        ],
+        "description": "LIGHT Element (1.5x vs Water) — Radiant solar laser that applies Vulnerable (+35% dmg)",
+        "stats": {
+            "cost": 280,
+            "damage": 44.0,
+            "range": 245.0,
+            "attack_speed": 1.15,
+            "proj_speed": 18.0
+        },
+        "effects": [
+            "vulnerable"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.52,
+            "damage_bonus": 15.0
         },
         "appearance": {
             "shape": "star",
-            "barrel_style": "tesla",
-            "aura_style": "electric",
-            "color": "#f1c40f",
-            "secondary_color": "#fff200",
+            "barrel_style": "prism",
+            "aura_style": "arcane",
+            "color": "#f9ca24",
+            "secondary_color": "#fff6a9",
             "size": 24
         },
-        "cost": 400,
-        "damage": 32.0,
-        "range": 155.0,
-        "attack_speed": 1.4,
-        "color": "#f1c40f",
-        "secondary_color": "#fff200",
+        "cost": 280,
+        "damage": 44.0,
+        "range": 245.0,
+        "attack_speed": 1.15,
+        "color": "#f9ca24",
+        "secondary_color": "#fff6a9",
         "shape": "star",
-        "barrel_style": "tesla",
-        "aura_style": "electric",
+        "barrel_style": "prism",
+        "aura_style": "arcane",
         "size": 24
     },
-    "venom_tower": {
-        "name": "Venom Alchemist",
-        "type": "magic",
-        "description": "Hexagonal alchemy vat launching corrosive acid flasks with deadly poison",
+    "dark_tower": {
+        "name": "Darkness Obelisk",
+        "type": "sniper",
+        "elements": [
+            "dark"
+        ],
+        "description": "DARKNESS Element (1.5x vs Light) — High-burst shadow railgun inflicting deadly Poison",
         "stats": {
             "cost": 280,
-            "damage": 20.0,
-            "range": 150.0,
-            "attack_speed": 1.2,
-            "proj_speed": 9.5
+            "damage": 64.0,
+            "range": 275.0,
+            "attack_speed": 0.72,
+            "proj_speed": 17.0
         },
         "effects": [
             "poison"
         ],
         "upgrades": {
             "max_level": 5,
-            "cost_multiplier": 1.45,
-            "damage_bonus": 7.0
-        },
-        "appearance": {
-            "shape": "hexagon",
-            "barrel_style": "cauldron",
-            "aura_style": "ring",
-            "color": "#8e44ad",
-            "secondary_color": "#55efc4",
-            "size": 22
-        },
-        "cost": 280,
-        "damage": 20.0,
-        "range": 150.0,
-        "attack_speed": 1.2,
-        "color": "#8e44ad",
-        "secondary_color": "#55efc4",
-        "shape": "hexagon",
-        "barrel_style": "cauldron",
-        "aura_style": "ring",
-        "size": 22
-    },
-    "arcane_laser": {
-        "name": "Arcane Prism",
-        "type": "magic",
-        "description": "Floating diamond sanctuary focusing rapid-fire arcane beams",
-        "stats": {
-            "cost": 550,
-            "damage": 45.0,
-            "range": 200.0,
-            "attack_speed": 2.0,
-            "proj_speed": 18.0
-        },
-        "effects": [
-            "burn",
-            "shock"
-        ],
-        "upgrades": {
-            "max_level": 5,
-            "cost_multiplier": 1.6,
-            "damage_bonus": 15.0
+            "cost_multiplier": 1.52,
+            "damage_bonus": 21.0
         },
         "appearance": {
             "shape": "diamond",
-            "barrel_style": "prism",
+            "barrel_style": "sniper",
             "aura_style": "arcane",
-            "color": "#e84393",
-            "secondary_color": "#fd79a8",
-            "size": 25
+            "color": "#8e44ad",
+            "secondary_color": "#d6a2e8",
+            "size": 24
         },
-        "cost": 550,
-        "damage": 45.0,
-        "range": 200.0,
-        "attack_speed": 2.0,
-        "color": "#e84393",
-        "secondary_color": "#fd79a8",
+        "cost": 280,
+        "damage": 64.0,
+        "range": 275.0,
+        "attack_speed": 0.72,
+        "color": "#8e44ad",
+        "secondary_color": "#d6a2e8",
         "shape": "diamond",
-        "barrel_style": "prism",
+        "barrel_style": "sniper",
         "aura_style": "arcane",
-        "size": 25
-    },
-    "omega_turret": {
-        "name": "Omega Fortress",
-        "type": "ultimate",
-        "description": "Supreme star citadel armed with a tri-barrel gatling cannon",
-        "stats": {
-            "cost": 800,
-            "damage": 85.0,
-            "range": 240.0,
-            "attack_speed": 1.6,
-            "proj_speed": 15.0,
-            "splash_radius": 50.0
-        },
-        "effects": [
-            "burn",
-            "slow",
-            "bleed"
-        ],
-        "upgrades": {
-            "max_level": 5,
-            "cost_multiplier": 1.65,
-            "damage_bonus": 28.0
-        },
-        "appearance": {
-            "shape": "star",
-            "barrel_style": "gatling",
-            "aura_style": "flame",
-            "color": "#ff7675",
-            "secondary_color": "#ffeaa7",
-            "size": 28
-        },
-        "cost": 800,
-        "damage": 85.0,
-        "range": 240.0,
-        "attack_speed": 1.6,
-        "color": "#ff7675",
-        "secondary_color": "#ffeaa7",
-        "shape": "star",
-        "barrel_style": "gatling",
-        "aura_style": "flame",
-        "size": 28
+        "size": 24
     }
 }

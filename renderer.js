@@ -3,6 +3,35 @@
  * Matches all 10 shapes, 10 weapon barrel styles, 6 auras, 9 enemy/boss features,
  * 19 biome decorations, offscreen cached terrain, glowing portals, and minimaps.
  */
+const ELEMENT_COLORS = {
+  fire: '#ff5a28',
+  water: '#28c3ff',
+  nature: '#32dc64',
+  earth: '#c89146',
+  light: '#fff06e',
+  dark: '#aa50ff',
+  neutral: '#b9c3d7'
+};
+
+const ELEMENT_STRONG_AGAINST = {
+  water: 'fire',
+  fire: 'nature',
+  nature: 'earth',
+  earth: 'dark',
+  dark: 'light',
+  light: 'water'
+};
+
+const ELEMENT_ICONS = {
+  fire: '🔥',
+  water: '💧',
+  nature: '🌿',
+  earth: '🪨',
+  light: '☀️',
+  dark: '🌑',
+  neutral: '⚙️'
+};
+
 const THEME_PALETTES = {
   grassland: {
     bg: '#1c2e24', grid: '#243a2e', path: '#8a7254', pathBorder: '#624e36',
@@ -676,6 +705,25 @@ class WebRenderer {
     // Weapon barrel
     drawBarrelVisual(ctx, bstyle, t.x, t.y, t.size, t.angle, rgbStr(colRgb), secStr, t.recoil, tick);
 
+    // Orbiting Glowing Elemental Orbs (Dota Element TD signature visual)
+    const els = (t.data.elements || []).filter(el => el && el !== 'neutral');
+    if (els.length > 0) {
+      const orbCount = Math.max(els.length, Math.min(4, els.length + Math.floor((t.level - 1) / 2)));
+      const orbitR = t.size + 9;
+      for (let oi = 0; oi < orbCount; oi++) {
+        const elKey = els[oi % els.length];
+        const ocol = ELEMENT_COLORS[elKey] || secStr;
+        const ang = tick * 0.055 + (oi * Math.PI * 2) / orbCount;
+        const ox = t.x + Math.cos(ang) * orbitR;
+        const oy = t.y + Math.sin(ang) * orbitR;
+        if (vfx) vfx.drawGlow(ctx, ox, oy, 15, ocol, 0.72);
+        ctx.fillStyle = ocol;
+        ctx.beginPath(); ctx.arc(ox, oy, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ox, oy, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
     // Level stars + number
     if (t.level > 1) {
       ctx.fillStyle = '#ffe150';
@@ -749,6 +797,18 @@ class WebRenderer {
     ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
     ctx.fillStyle = ratio > 0.5 ? '#00e676' : (ratio > 0.25 ? '#ffc800' : '#ff3d3d');
     ctx.fillRect(bx, by, bw * ratio, bh);
+
+    // Elemental Crest dot beside HP bar (Dota Element TD)
+    const enEl = e.data.element;
+    if (enEl && enEl !== 'neutral' && ELEMENT_COLORS[enEl]) {
+      const cx = bx - 7, cy = by + bh / 2;
+      ctx.fillStyle = '#0f121c';
+      ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ELEMENT_COLORS[enEl];
+      ctx.beginPath(); ctx.arc(cx, cy, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(cx, cy, 1.3, 0, Math.PI * 2); ctx.fill();
+    }
 
     // Status icons
     if (e.effects.length > 0) {
@@ -834,12 +894,31 @@ class WebRenderer {
     drawShape(ctx, normData.shape || 'circle', secStr, cx, cy, sz, 1.5);
     if (isEnemy) {
       drawEnemyFeatureVisual(ctx, normData.feature_style || 'eyes', cx, cy, sz, 0, colStr, secStr, 15);
+      const enEl = normData.element;
+      if (enEl && enEl !== 'neutral' && ELEMENT_COLORS[enEl]) {
+        ctx.fillStyle = ELEMENT_COLORS[enEl];
+        ctx.beginPath(); ctx.arc(8, 8, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(8, 8, 1.6, 0, Math.PI * 2); ctx.fill();
+      }
     } else {
       drawBarrelVisual(ctx, normData.barrel_style || 'single', cx, cy, sz * 0.85, -Math.PI / 5, colStr, secStr, 0, 15);
+      const els = (normData.elements || []).filter(el => el && el !== 'neutral');
+      els.slice(0, 2).forEach((elKey, idx) => {
+        const ocol = ELEMENT_COLORS[elKey] || secStr;
+        const ox = 8 + idx * 10, oy = 8;
+        ctx.fillStyle = ocol;
+        ctx.beginPath(); ctx.arc(ox, oy, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ox, oy, 1.5, 0, Math.PI * 2); ctx.fill();
+      });
     }
   }
 }
 
+window.ELEMENT_COLORS = ELEMENT_COLORS;
+window.ELEMENT_STRONG_AGAINST = ELEMENT_STRONG_AGAINST;
+window.ELEMENT_ICONS = ELEMENT_ICONS;
 window.THEME_PALETTES = THEME_PALETTES;
 window.WebRenderer = WebRenderer;
 window.drawShape = drawShape;

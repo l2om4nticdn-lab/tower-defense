@@ -14,6 +14,24 @@
   const STORAGE_SETTINGS_KEY = 'td_advanced_web_settings_v1';
   const STORAGE_CLEARED_KEY = 'td_advanced_web_cleared_v1';
 
+  function getElementalMultiplier(attackElements, enemyElement) {
+    const en = String(enemyElement || 'neutral').toLowerCase();
+    const strongMap = window.ELEMENT_STRONG_AGAINST || {
+      water: 'fire', fire: 'nature', nature: 'earth',
+      earth: 'dark', dark: 'light', light: 'water'
+    };
+    if (!en || en === 'neutral' || !Array.isArray(attackElements) || !attackElements.length) {
+      return 1.0;
+    }
+    let mult = 1.0;
+    for (const rawEl of attackElements) {
+      const el = String(rawEl || 'neutral').toLowerCase();
+      if (strongMap[el] === en) return 1.5;
+      if (strongMap[en] === el) mult = 0.75;
+    }
+    return mult;
+  }
+
   // ==========================================
   // DATA NORMALIZERS (match Python engine)
   // ==========================================
@@ -26,9 +44,14 @@
       basic: 'single', sniper: 'sniper', cannon: 'cannon',
       magic: 'prism', ultimate: 'gatling', hybrid: 'dual'
     };
+    let elements = raw.elements;
+    if (!Array.isArray(elements)) {
+      elements = typeof elements === 'string' && elements ? [elements] : ['neutral'];
+    }
     return {
       name: String(raw.name || 'Tower').trim(),
       type,
+      elements: elements.map(e => String(e).toLowerCase()),
       cost: Math.round(Number(stats.cost ?? raw.cost ?? 200)),
       damage: Number(stats.damage ?? raw.damage ?? 15),
       range: Number(stats.range ?? raw.range ?? 120),
@@ -60,6 +83,7 @@
     return {
       name: String(raw.name || 'Enemy'),
       type,
+      element: String(raw.element || 'neutral').toLowerCase(),
       health: Number(stats.health ?? raw.health ?? 50),
       speed: Number(stats.speed ?? raw.speed ?? 1.5),
       armor: Number(stats.armor ?? raw.armor ?? 0),
@@ -605,7 +629,10 @@
       if (!this.enableBoss) this.currentWave.boss = null;
 
       const evs = this.currentWave.special_events || [];
-      this._showBanner(`WAVE ${this.wave}${evs.length ? ` (${evs.join(', ')})` : ''}`, 140);
+      const wEl = String(this.currentWave.element || '').toLowerCase();
+      const elIcon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[wEl]) || '';
+      const elTag = (wEl && wEl !== 'neutral') ? ` • ${elIcon} ${wEl.toUpperCase()}` : '';
+      this._showBanner(`WAVE ${this.wave}${elTag}${evs.length ? ` (${evs.join(', ')})` : ''}`, 145);
       this._syncHUD();
     }
 
@@ -810,7 +837,8 @@
         for (const other of this.enemies) {
           if (other !== t.target && other.alive && Math.hypot(other.x - t.target.x, other.y - t.target.y) <= 105) {
             this.vfx.spawnBeam(t.target.x, t.target.y, other.x, other.y, '#81ecec', 'lightning', 10, 2.4);
-            const dealt = other.takeDamage(t.damage * 0.35);
+            const cMult = getElementalMultiplier(t.data.elements, other.data.element);
+            const dealt = other.takeDamage(t.damage * 0.35 * cMult);
             t.totalDamage += dealt;
             if (!other.alive) t.kills++;
             break;
@@ -851,7 +879,9 @@
 
     _onBulletHit(b) {
       const wasAlive = b.target.alive;
-      const dealt = b.target.takeDamage(b.damage);
+      const atkEls = b.sourceTower ? (b.sourceTower.data.elements || []) : [];
+      const elMult = getElementalMultiplier(atkEls, b.target.data.element);
+      const dealt = b.target.takeDamage(b.damage * elMult);
       if (b.sourceTower) {
         b.sourceTower.totalDamage += dealt;
         if (wasAlive && !b.target.alive) b.sourceTower.kills++;
@@ -866,7 +896,8 @@
           if (other === b.target || !other.alive) continue;
           if (Math.hypot(other.x - b.target.x, other.y - b.target.y) <= b.splashRadius) {
             const oAlive = other.alive;
-            const sd = other.takeDamage(b.damage * 0.55);
+            const oMult = getElementalMultiplier(atkEls, other.data.element);
+            const sd = other.takeDamage(b.damage * 0.55 * oMult);
             if (b.sourceTower) {
               b.sourceTower.totalDamage += sd;
               if (oAlive && !other.alive) b.sourceTower.kills++;
@@ -877,12 +908,17 @@
         const kind = (effs.includes('freeze') || effs.includes('slow')) ? 'frost'
           : (effs.includes('poison') ? 'acid' : 'scorch');
         this.vfx.spawnExplosion(b.target.x, b.target.y, b.splashRadius, b.color, kind);
+        if (elMult > 1.05) {
+          this.vfx.spawnText(b.target.x, b.target.y - 18, `${Math.round(dealt)} (1.5×!)`, '#ffe875', 28, true);
+        }
         this.sound.play('explosion');
       } else {
-        this.vfx.spawnParticles(b.target.x, b.target.y, b.color, 7, 2.5, { life: 16 });
+        this.vfx.spawnParticles(b.target.x, b.target.y, b.color, elMult > 1.05 ? 12 : 7, 2.6, { life: 16 });
         if (effs.includes('poison')) this.vfx.spawnDecal(b.target.x, b.target.y, 18, 'acid', 130);
         else if (effs.includes('freeze')) this.vfx.spawnDecal(b.target.x, b.target.y, 18, 'frost', 120);
-        if (dealt >= 55) {
+        if (elMult > 1.05) {
+          this.vfx.spawnText(b.target.x, b.target.y - 16, `${Math.round(dealt)} (1.5×!)`, '#ffe875', 26, true);
+        } else if (dealt >= 55) {
           this.vfx.spawnText(b.target.x, b.target.y - 14, `${Math.round(dealt)}!`, '#fff099', 24, true);
         }
         this.sound.play('hit');
@@ -1031,16 +1067,57 @@
 
     getRecipesForTower(towerId) {
       const combos = this.data.combinations || {};
+      const towers = this.data.towers || {};
       const out = [];
       for (const cdata of Object.values(combos)) {
         if (towerId === cdata.tower1 || towerId === cdata.tower2) {
           const partnerId = towerId === cdata.tower1 ? cdata.tower2 : cdata.tower1;
-          const pName = ((this.data.towers || {})[partnerId] || {}).name || partnerId;
+          const pNorm = normalizeTower(towers[partnerId] || { name: partnerId, cost: 240 });
           const resName = cdata.result_name || (cdata.result_tower && cdata.result_tower.name) || cdata.result;
-          out.push({ partnerId, partnerName: pName, resultName: resName, fuseCost: Number(cdata.fuse_cost ?? 150) });
+          const fuseCost = Number(cdata.fuse_cost ?? 150);
+          const evolveCost = Math.floor(fuseCost + pNorm.cost * 0.85);
+          out.push({
+            partnerId,
+            partnerName: pNorm.name,
+            partnerElement: (pNorm.elements && pNorm.elements[0]) || 'neutral',
+            resultId: cdata.result || 'hybrid_tower',
+            resultName: resName,
+            fuseCost,
+            evolveCost,
+            cdata
+          });
         }
       }
       return out;
+    }
+
+    evolveSelectedTower(recipeIdx = 0) {
+      const t1 = this.selectedTowerObj;
+      if (!t1) return;
+      const recs = this.getRecipesForTower(t1.towerId);
+      if (!recs.length || recipeIdx >= recs.length) return;
+      const rec = recs[recipeIdx];
+      if (this.money < rec.evolveCost) {
+        this.vfx.spawnText(t1.x, t1.y - 26, `Evolve needs $${rec.evolveCost}!`, '#ff6b6b', 42);
+        this.sound.play('error');
+        return;
+      }
+      this.money -= rec.evolveCost;
+      const resRaw = rec.cdata.result_tower || (this.data.towers && this.data.towers[rec.resultId]) || {
+        name: rec.resultName, color: '#fd79a8', secondary_color: '#ffeaa7', shape: 'star', barrel_style: 'dual'
+      };
+      const fused = new TowerEntity(t1.x, t1.y, rec.resultId, resRaw, this.refundRatio);
+      fused.level = t1.level;
+      const idx = this.towers.indexOf(t1);
+      if (idx >= 0) this.towers[idx] = fused;
+      this.selectedTowerObj = fused;
+
+      this.vfx.spawnFusionPillar(fused.x, fused.y, fused.data.secondary_color);
+      this.vfx.spawnText(fused.x, fused.y - 28, `⚡ EVOLVED: ${fused.data.name}!`, '#ffe27a', 75, true);
+      this.sound.play('combine');
+      this._syncHUD();
+      this._syncInspector();
+      this._updateShopAffordability();
     }
 
     combineSelectedTower() {
@@ -1286,9 +1363,15 @@
       else if (!this.waveComplete && this.currentWave) {
         const rem = Object.values(this.currentWave.enemies || {}).reduce((a, b) => a + b, 0);
         const bossLeft = (this.currentWave.boss && !this.bossSpawned) ? 1 : 0;
-        status = `Wave ${this.wave}/${this.targetWaves} Active — ${rem + this.enemies.length + bossLeft} enemies remaining`;
+        const wEl = String(this.currentWave.element || '').toLowerCase();
+        const elIcon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[wEl]) || '';
+        const elTxt = (wEl && wEl !== 'neutral') ? ` [${elIcon} ${wEl.toUpperCase()}]` : '';
+        status = `Wave ${this.wave}/${this.targetWaves}${elTxt} — ${rem + this.enemies.length + bossLeft} enemies left`;
       }
-      document.getElementById('hud-status').textContent = status;
+      const statusEl = document.getElementById('hud-status');
+      statusEl.textContent = status;
+      const activeEl = (!this.waveComplete && this.currentWave) ? String(this.currentWave.element || '').toLowerCase() : '';
+      statusEl.style.color = (activeEl && window.ELEMENT_COLORS && window.ELEMENT_COLORS[activeEl]) || '#f3e59a';
 
       const waveBtn = document.getElementById('btn-next-wave');
       waveBtn.className = `hud-btn ${this.waveComplete ? 'btn-emerald' : 'btn-dim'}`;
@@ -1320,13 +1403,20 @@
 
     _syncInspector() {
       const panel = document.getElementById('tower-inspector');
+      const evolveRow = document.getElementById('insp-evolve-row');
       const t = this.selectedTowerObj;
       if (!t || !this.towers.includes(t)) {
         panel.classList.add('hidden');
+        if (evolveRow) evolveRow.classList.add('hidden');
+        this._lastEvolveKey = '';
         return;
       }
       panel.classList.remove('hidden');
-      document.getElementById('insp-name').textContent = `${t.data.name} Lv.${t.level}/${t.maxLevel}`;
+      const elIcons = (t.data.elements || [])
+        .filter(e => e && e !== 'neutral')
+        .map(e => (window.ELEMENT_ICONS && window.ELEMENT_ICONS[e]) || '')
+        .join('');
+      document.getElementById('insp-name').textContent = `${elIcons ? `${elIcons} ` : ''}${t.data.name} Lv.${t.level}/${t.maxLevel}`;
       document.getElementById('insp-stats-mini').textContent = `Kills:${t.kills} | Dmg:${Math.round(t.totalDamage)}`;
       document.getElementById('insp-stats').textContent = `DMG ${Math.round(t.damage)} | RNG ${Math.round(t.range)} | SPD ${t.attackSpeed.toFixed(1)}`;
 
@@ -1347,6 +1437,7 @@
 
       const fuseBtn = document.getElementById('btn-fuse');
       const matches = this.findCombinablePartners(t);
+      const recs = this.getRecipesForTower(t.towerId);
       if (matches.length) {
         const { other, cdata } = matches[0];
         const cost = Number(cdata.fuse_cost ?? 150);
@@ -1354,11 +1445,42 @@
         fuseBtn.textContent = `⚡ Fuse + ${other.data.name} → ${rName} ($${cost}) [C]`;
         fuseBtn.className = `insp-fuse-btn ${this.money >= cost ? 'ready' : ''}`;
       } else {
-        const recs = this.getRecipesForTower(t.towerId);
         fuseBtn.textContent = recs.length
-          ? `Combo: Place ${recs[0].partnerName} nearby → ${recs[0].resultName}`
-          : 'Hybrid / Ultimate Tower — Press [G] for Recipes';
+          ? `Direct Evolve below — or place ${recs[0].partnerName} nearby [C]`
+          : 'Dual-Element / Starter Tower — Press [G] for 15 Recipes';
         fuseBtn.className = 'insp-fuse-btn';
+      }
+
+      // Direct Dual-Element Evolve pills (Element TD morph on the spot)
+      if (evolveRow) {
+        if (recs.length > 0) {
+          evolveRow.classList.remove('hidden');
+          const key = `${t.towerId}_${recs.length}`;
+          if (this._lastEvolveKey !== key) {
+            this._lastEvolveKey = key;
+            evolveRow.innerHTML = '';
+            recs.slice(0, 5).forEach((rec, idx) => {
+              const pill = document.createElement('button');
+              pill.type = 'button';
+              pill.className = 'evolve-pill';
+              pill.dataset.evolveCost = String(rec.evolveCost);
+              const elCol = (window.ELEMENT_COLORS && window.ELEMENT_COLORS[rec.partnerElement]) || '#88aaff';
+              const elIcon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[rec.partnerElement]) || '⚡';
+              pill.style.borderColor = elCol;
+              pill.title = `Evolve directly into ${rec.resultName} ($${rec.evolveCost})`;
+              const shortName = rec.resultName.replace(' Tower', '');
+              pill.innerHTML = `<strong>${elIcon}${shortName}</strong><span>$${rec.evolveCost}</span>`;
+              pill.addEventListener('click', () => this.evolveSelectedTower(idx));
+              evolveRow.appendChild(pill);
+            });
+          }
+          evolveRow.querySelectorAll('.evolve-pill').forEach(p => {
+            p.classList.toggle('unaffordable', this.money < Number(p.dataset.evolveCost || 99999));
+          });
+        } else {
+          evolveRow.classList.add('hidden');
+          this._lastEvolveKey = '';
+        }
       }
     }
 
@@ -1373,9 +1495,13 @@
         btn.dataset.index = String(idx);
         btn.style.borderColor = norm.color;
         const effStr = norm.effects.slice(0, 2).map(e => e.slice(0, 3).toUpperCase()).join(',') || norm.type.toUpperCase();
+        const elIcon = (norm.elements || [])
+          .filter(e => e && e !== 'neutral')
+          .map(e => (window.ELEMENT_ICONS && window.ELEMENT_ICONS[e]) || '')
+          .join('');
         btn.innerHTML = `
           <div class="shop-card-top">
-            <span class="shop-card-name">${norm.name}</span>
+            <span class="shop-card-name">${elIcon ? `${elIcon} ` : ''}${norm.name}</span>
             <span class="shop-card-key">${idx + 1}</span>
           </div>
           <div class="shop-card-mid">
@@ -1445,6 +1571,8 @@
 
         const card = document.createElement('div');
         card.className = 'combo-card';
+        const i1 = (t1.elements || []).filter(e => e !== 'neutral').map(e => (window.ELEMENT_ICONS && window.ELEMENT_ICONS[e]) || '').join('');
+        const i2 = (t2.elements || []).filter(e => e !== 'neutral').map(e => (window.ELEMENT_ICONS && window.ELEMENT_ICONS[e]) || '').join('');
         card.innerHTML = `
           <div class="combo-visual">
             <canvas class="c1" width="44" height="44"></canvas>
@@ -1455,8 +1583,8 @@
           </div>
           <div class="combo-info">
             <strong>${res.name} (Fuse $${cdata.fuse_cost ?? 150})</strong>
-            <div class="combo-stats">DMG:${Math.round(res.damage)} RNG:${Math.round(res.range)} • ${res.effects.map(e => e.toUpperCase()).join(', ') || 'HYBRID'}</div>
-            <div class="combo-desc">${t1.name} + ${t2.name}</div>
+            <div class="combo-stats">DMG:${Math.round(res.damage)} RNG:${Math.round(res.range)} • ${res.effects.map(e => e.toUpperCase()).join(', ') || 'DUAL'}</div>
+            <div class="combo-desc">${i1} ${t1.name} + ${i2} ${t2.name}</div>
           </div>
         `;
         this.renderer.drawMiniIcon(card.querySelector('.c1'), t1, false);

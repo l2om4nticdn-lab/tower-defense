@@ -23,9 +23,9 @@
       <canvas id="title-bg-canvas" class="title-bg-canvas" aria-hidden="true"></canvas>
       <div class="title-layout">
         <header class="title-banner">
-          <div class="title-badge">ULTRA-VFX WEB EDITION • 60 FPS</div>
+          <div class="title-badge">ELEMENT TD EDITION • ULTRA-VFX • 60 FPS</div>
           <h1 class="game-logo">TOWER DEFENSE ADVANCED</h1>
-          <p class="game-subtitle">50 STAGES CAMPAIGN &bull; 10 TOWER FUSIONS &bull; SIGNATURE BOSSES &bull; PROCEDURAL SFX</p>
+          <p class="game-subtitle">6 ELEMENTS &bull; 15 DUAL-ELEMENT FUSIONS &bull; 50 STAGES CAMPAIGN &bull; ELEMENTAL BOSSES</p>
         </header>
 
         <div class="title-columns">
@@ -176,6 +176,7 @@
             <button type="button" id="btn-target" class="insp-btn btn-blue">Aim: First (T)</button>
           </div>
           <button type="button" id="btn-fuse" class="insp-fuse-btn">⚡ Fuse (C)</button>
+          <div id="insp-evolve-row" class="insp-evolve-row hidden" aria-label="Direct Dual-Element Evolve"></div>
         </aside>
       </footer>
     </main>
@@ -275,10 +276,20 @@
     <div class="dialog-inner dialog-xl">
       <div class="dialog-header-row">
         <div>
-          <h1 id="combo-dialog-title" class="dialog-title">⚡ TOWER COMBINATION RECIPES</h1>
-          <p class="dialog-sub">Place 2 compatible towers nearby &rarr; Click one tower &rarr; Press [C] or click [Fuse]!</p>
+          <h1 id="combo-dialog-title" class="dialog-title">⚡ ELEMENT TD — 15 DUAL-ELEMENT FUSIONS</h1>
+          <p class="dialog-sub">Fuse 2 nearby spires cheap with [C], OR select any Element Spire and click Direct Evolve!</p>
         </div>
         <button type="button" id="btn-combo-close" class="close-x-btn" aria-label="Close Combination Guide" autofocus>✕</button>
+      </div>
+      <div class="element-wheel-banner" aria-label="Elemental Advantage Wheel">
+        <span class="wheel-label">COUNTER WHEEL (1.5× / 0.75×):</span>
+        <span class="el-chip el-water">💧 Water</span> &rsaquo;
+        <span class="el-chip el-fire">🔥 Fire</span> &rsaquo;
+        <span class="el-chip el-nature">🌿 Nature</span> &rsaquo;
+        <span class="el-chip el-earth">🪨 Earth</span> &rsaquo;
+        <span class="el-chip el-dark">🌑 Dark</span> &rsaquo;
+        <span class="el-chip el-light">☀️ Light</span> &rsaquo;
+        <span class="el-chip el-water">💧 Water</span>
       </div>
       <div id="combo-grid" class="combo-grid"></div>
     </div>

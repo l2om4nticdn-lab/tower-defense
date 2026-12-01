@@ -1,267 +1,369 @@
 {
-    "basic_tower+sniper_tower": {
-        "tower1": "basic_tower",
-        "tower2": "sniper_tower",
+    "fire_tower+water_tower": {
+        "tower1": "fire_tower",
+        "tower2": "water_tower",
         "towers": [
-            "basic_tower",
-            "sniper_tower"
+            "fire_tower",
+            "water_tower"
         ],
-        "result": "hybrid_tower",
-        "result_name": "Hawkeye Ballista",
-        "fuse_cost": 150,
+        "elements": [
+            "fire",
+            "water"
+        ],
+        "result": "vapor_tower",
+        "result_name": "Vapor Tower",
+        "fuse_cost": 160,
         "unlocked": true,
         "effects": [
-            "bleed"
+            "burn",
+            "slow"
         ],
-        "description": " Archer Guard + Rail Sniper → Long-range piercing dual-ballista with heavy bleed",
+        "description": "Fire + Water -> Scalding steam burst dealing huge AoE splash, Burn & Slow",
         "result_tower": {
-            "name": "Hawkeye Ballista",
+            "name": "Vapor Tower",
             "type": "hybrid",
-            "cost": 550,
-            "damage": 95.0,
-            "range": 320.0,
-            "attack_speed": 1.15,
-            "proj_speed": 18.0,
+            "elements": [
+                "fire",
+                "water"
+            ],
+            "cost": 680,
+            "damage": 72.0,
+            "range": 185.0,
+            "attack_speed": 1.25,
+            "proj_speed": 11.0,
+            "splash_radius": 88.0,
             "effects": [
-                "bleed"
+                "burn",
+                "slow"
             ],
             "appearance": {
-                "shape": "cross",
-                "barrel_style": "dual",
-                "aura_style": "ring",
-                "color": "#00b894",
-                "secondary_color": "#81ecec",
-                "size": 25
+                "shape": "octagon",
+                "barrel_style": "frost",
+                "aura_style": "flame",
+                "color": "#ff6b81",
+                "secondary_color": "#74b9ff",
+                "size": 26
             }
         }
     },
-    "basic_tower+ice_tower": {
-        "tower1": "basic_tower",
-        "tower2": "ice_tower",
+    "fire_tower+nature_tower": {
+        "tower1": "fire_tower",
+        "tower2": "nature_tower",
         "towers": [
-            "basic_tower",
-            "ice_tower"
+            "fire_tower",
+            "nature_tower"
         ],
-        "result": "frost_ranger",
-        "result_name": "Frostbite Ranger",
-        "fuse_cost": 140,
+        "elements": [
+            "fire",
+            "nature"
+        ],
+        "result": "blacksmith_tower",
+        "result_name": "Blacksmith Tower",
+        "fuse_cost": 160,
+        "unlocked": true,
+        "effects": [
+            "burn",
+            "vulnerable"
+        ],
+        "description": "Fire + Nature -> Forged ember barrage melting armor with Burn & Vulnerable",
+        "result_tower": {
+            "name": "Blacksmith Tower",
+            "type": "hybrid",
+            "elements": [
+                "fire",
+                "nature"
+            ],
+            "cost": 680,
+            "damage": 68.0,
+            "range": 200.0,
+            "attack_speed": 1.55,
+            "proj_speed": 13.0,
+            "splash_radius": 50.0,
+            "effects": [
+                "burn",
+                "vulnerable"
+            ],
+            "appearance": {
+                "shape": "pentagon",
+                "barrel_style": "gatling",
+                "aura_style": "flame",
+                "color": "#ff6348",
+                "secondary_color": "#7bed9f",
+                "size": 26
+            }
+        }
+    },
+    "fire_tower+earth_tower": {
+        "tower1": "fire_tower",
+        "tower2": "earth_tower",
+        "towers": [
+            "fire_tower",
+            "earth_tower"
+        ],
+        "elements": [
+            "fire",
+            "earth"
+        ],
+        "result": "magma_tower",
+        "result_name": "Magma Tower",
+        "fuse_cost": 180,
+        "unlocked": true,
+        "effects": [
+            "burn",
+            "stun"
+        ],
+        "description": "Fire + Earth -> Cataclysmic lava boulders causing massive Scorch Splash & Stun",
+        "result_tower": {
+            "name": "Magma Tower",
+            "type": "hybrid",
+            "elements": [
+                "fire",
+                "earth"
+            ],
+            "cost": 700,
+            "damage": 105.0,
+            "range": 180.0,
+            "attack_speed": 0.92,
+            "proj_speed": 9.0,
+            "splash_radius": 98.0,
+            "effects": [
+                "burn",
+                "stun"
+            ],
+            "appearance": {
+                "shape": "square",
+                "barrel_style": "cannon",
+                "aura_style": "flame",
+                "color": "#e84118",
+                "secondary_color": "#f6b93b",
+                "size": 26
+            }
+        }
+    },
+    "fire_tower+light_tower": {
+        "tower1": "fire_tower",
+        "tower2": "light_tower",
+        "towers": [
+            "fire_tower",
+            "light_tower"
+        ],
+        "elements": [
+            "fire",
+            "light"
+        ],
+        "result": "electricity_tower",
+        "result_name": "Electricity Tower",
+        "fuse_cost": 190,
+        "unlocked": true,
+        "effects": [
+            "burn",
+            "shock"
+        ],
+        "description": "Fire + Light -> High-voltage plasma arcs chaining between enemies with Burn & Shock",
+        "result_tower": {
+            "name": "Electricity Tower",
+            "type": "hybrid",
+            "elements": [
+                "fire",
+                "light"
+            ],
+            "cost": 710,
+            "damage": 78.0,
+            "range": 240.0,
+            "attack_speed": 1.5,
+            "proj_speed": 18.0,
+            "splash_radius": 45.0,
+            "effects": [
+                "burn",
+                "shock"
+            ],
+            "appearance": {
+                "shape": "star",
+                "barrel_style": "tesla",
+                "aura_style": "electric",
+                "color": "#ffa502",
+                "secondary_color": "#fff200",
+                "size": 26
+            }
+        }
+    },
+    "fire_tower+dark_tower": {
+        "tower1": "fire_tower",
+        "tower2": "dark_tower",
+        "towers": [
+            "fire_tower",
+            "dark_tower"
+        ],
+        "elements": [
+            "fire",
+            "dark"
+        ],
+        "result": "hellfire_tower",
+        "result_name": "Hellfire Tower",
+        "fuse_cost": 190,
+        "unlocked": true,
+        "effects": [
+            "burn",
+            "bleed"
+        ],
+        "description": "Fire + Darkness -> Piercing abyssal flame lance inflicting severe Burn & Bleed",
+        "result_tower": {
+            "name": "Hellfire Tower",
+            "type": "hybrid",
+            "elements": [
+                "fire",
+                "dark"
+            ],
+            "cost": 710,
+            "damage": 118.0,
+            "range": 260.0,
+            "attack_speed": 1.0,
+            "proj_speed": 17.0,
+            "splash_radius": 60.0,
+            "effects": [
+                "burn",
+                "bleed"
+            ],
+            "appearance": {
+                "shape": "diamond",
+                "barrel_style": "sniper",
+                "aura_style": "flame",
+                "color": "#c0392b",
+                "secondary_color": "#d6a2e8",
+                "size": 26
+            }
+        }
+    },
+    "water_tower+nature_tower": {
+        "tower1": "water_tower",
+        "tower2": "nature_tower",
+        "towers": [
+            "water_tower",
+            "nature_tower"
+        ],
+        "elements": [
+            "water",
+            "nature"
+        ],
+        "result": "well_tower",
+        "result_name": "Well Spring Tower",
+        "fuse_cost": 160,
         "unlocked": true,
         "effects": [
             "slow",
-            "freeze"
-        ],
-        "description": "Archer Guard + Frost Spire → Rapid-fire cryo-crossbow that freezes enemies solid",
-        "result_tower": {
-            "name": "Frostbite Ranger",
-            "type": "hybrid",
-            "cost": 450,
-            "damage": 48.0,
-            "range": 185.0,
-            "attack_speed": 1.65,
-            "proj_speed": 13.0,
-            "effects": [
-                "slow",
-                "freeze"
-            ],
-            "appearance": {
-                "shape": "crystal",
-                "barrel_style": "dual",
-                "aura_style": "frost",
-                "color": "#00cec9",
-                "secondary_color": "#a8e6cf",
-                "size": 24
-            }
-        }
-    },
-    "basic_tower+cannon_tower": {
-        "tower1": "basic_tower",
-        "tower2": "cannon_tower",
-        "towers": [
-            "basic_tower",
-            "cannon_tower"
-        ],
-        "result": "shrapnel_blaster",
-        "result_name": "Shrapnel Gattler",
-        "fuse_cost": 150,
-        "unlocked": true,
-        "effects": [
-            "burn",
-            "bleed"
-        ],
-        "description": "Archer Guard + Inferno Cannon → Rapid explosive flak cannon with splash & bleed",
-        "result_tower": {
-            "name": "Shrapnel Gattler",
-            "type": "hybrid",
-            "cost": 500,
-            "damage": 62.0,
-            "range": 170.0,
-            "attack_speed": 1.35,
-            "proj_speed": 12.0,
-            "splash_radius": 70.0,
-            "effects": [
-                "burn",
-                "bleed"
-            ],
-            "appearance": {
-                "shape": "octagon",
-                "barrel_style": "gatling",
-                "aura_style": "flame",
-                "color": "#e17055",
-                "secondary_color": "#ffeaa7",
-                "size": 25
-            }
-        }
-    },
-    "ice_tower+sniper_tower": {
-        "tower1": "ice_tower",
-        "tower2": "sniper_tower",
-        "towers": [
-            "ice_tower",
-            "sniper_tower"
-        ],
-        "result": "cryo_railgun",
-        "result_name": "Cryo Railgun",
-        "fuse_cost": 170,
-        "unlocked": true,
-        "effects": [
-            "freeze",
-            "bleed",
-            "slow"
-        ],
-        "description": "Frost Spire + Rail Sniper → Sub-zero sniper lance that shatters frozen armor",
-        "result_tower": {
-            "name": "Cryo Railgun",
-            "type": "hybrid",
-            "cost": 620,
-            "damage": 115.0,
-            "range": 340.0,
-            "attack_speed": 0.85,
-            "proj_speed": 20.0,
-            "effects": [
-                "freeze",
-                "bleed",
-                "slow"
-            ],
-            "appearance": {
-                "shape": "crystal",
-                "barrel_style": "sniper",
-                "aura_style": "frost",
-                "color": "#0984e3",
-                "secondary_color": "#dff9fb",
-                "size": 26
-            }
-        }
-    },
-    "cannon_tower+ice_tower": {
-        "tower1": "cannon_tower",
-        "tower2": "ice_tower",
-        "towers": [
-            "cannon_tower",
-            "ice_tower"
-        ],
-        "result": "thermal_mortar",
-        "result_name": "Thermal Shock Mortar",
-        "fuse_cost": 160,
-        "unlocked": true,
-        "effects": [
-            "burn",
-            "freeze",
-            "slow"
-        ],
-        "description": "Inferno Cannon + Frost Spire → Steam-blast artillery dealing massive AoE thermal shock",
-        "result_tower": {
-            "name": "Thermal Shock Mortar",
-            "type": "hybrid",
-            "cost": 580,
-            "damage": 78.0,
-            "range": 175.0,
-            "attack_speed": 1.05,
-            "proj_speed": 10.0,
-            "splash_radius": 85.0,
-            "effects": [
-                "burn",
-                "freeze",
-                "slow"
-            ],
-            "appearance": {
-                "shape": "octagon",
-                "barrel_style": "cannon",
-                "aura_style": "frost",
-                "color": "#6c5ce7",
-                "secondary_color": "#fab1a0",
-                "size": 26
-            }
-        }
-    },
-    "cannon_tower+venom_tower": {
-        "tower1": "cannon_tower",
-        "tower2": "venom_tower",
-        "towers": [
-            "cannon_tower",
-            "venom_tower"
-        ],
-        "result": "plague_artillery",
-        "result_name": "Plague Bombarder",
-        "fuse_cost": 160,
-        "unlocked": true,
-        "effects": [
-            "burn",
             "poison"
         ],
-        "description": "Inferno Cannon + Venom Alchemist → Bio-chemical mortar drenching wide areas in burning acid",
+        "description": "Water + Nature -> Rapid-fire venom geyser soaking enemies in Slow & Poison",
         "result_tower": {
-            "name": "Plague Bombarder",
+            "name": "Well Spring Tower",
             "type": "hybrid",
-            "cost": 600,
-            "damage": 72.0,
-            "range": 175.0,
-            "attack_speed": 1.1,
-            "proj_speed": 10.0,
-            "splash_radius": 80.0,
+            "elements": [
+                "water",
+                "nature"
+            ],
+            "cost": 680,
+            "damage": 56.0,
+            "range": 200.0,
+            "attack_speed": 1.55,
+            "proj_speed": 12.0,
+            "splash_radius": 65.0,
             "effects": [
-                "burn",
+                "slow",
                 "poison"
             ],
             "appearance": {
                 "shape": "hexagon",
                 "barrel_style": "cauldron",
-                "aura_style": "flame",
+                "aura_style": "frost",
                 "color": "#00b894",
-                "secondary_color": "#fd79a8",
+                "secondary_color": "#74b9ff",
                 "size": 26
             }
         }
     },
-    "tesla_tower+ice_tower": {
-        "tower1": "tesla_tower",
-        "tower2": "ice_tower",
+    "water_tower+earth_tower": {
+        "tower1": "water_tower",
+        "tower2": "earth_tower",
         "towers": [
-            "tesla_tower",
-            "ice_tower"
+            "water_tower",
+            "earth_tower"
         ],
-        "result": "blizzard_storm",
-        "result_name": "Tempest Blizzard Spire",
-        "fuse_cost": 180,
+        "elements": [
+            "water",
+            "earth"
+        ],
+        "result": "ice_tower",
+        "result_name": "Glacial Ice Tower",
+        "fuse_cost": 170,
         "unlocked": true,
         "effects": [
-            "shock",
-            "stun",
             "freeze",
             "slow"
         ],
-        "description": "Tesla Coil + Frost Spire → Superconductor storm spire that locks down entire waves",
+        "description": "Water + Earth -> Giant shattering glacier spikes freezing entire enemy packs",
         "result_tower": {
-            "name": "Tempest Blizzard Spire",
+            "name": "Glacial Ice Tower",
             "type": "hybrid",
-            "cost": 680,
-            "damage": 68.0,
-            "range": 190.0,
-            "attack_speed": 1.6,
-            "proj_speed": 15.0,
-            "splash_radius": 60.0,
+            "elements": [
+                "water",
+                "earth"
+            ],
+            "cost": 690,
+            "damage": 82.0,
+            "range": 195.0,
+            "attack_speed": 1.05,
+            "proj_speed": 11.0,
+            "splash_radius": 82.0,
+            "effects": [
+                "freeze",
+                "slow"
+            ],
+            "appearance": {
+                "shape": "crystal",
+                "barrel_style": "frost",
+                "aura_style": "frost",
+                "color": "#00cec9",
+                "secondary_color": "#f6b93b",
+                "size": 26
+            }
+        }
+    },
+    "water_tower+light_tower": {
+        "tower1": "water_tower",
+        "tower2": "light_tower",
+        "towers": [
+            "water_tower",
+            "light_tower"
+        ],
+        "elements": [
+            "water",
+            "light"
+        ],
+        "result": "storm_tower",
+        "result_name": "Storm Tempest Tower",
+        "fuse_cost": 190,
+        "unlocked": true,
+        "effects": [
+            "shock",
+            "freeze",
+            "slow"
+        ],
+        "description": "Water + Light -> Supercharged blizzard lightning locking waves in Shock & Freeze",
+        "result_tower": {
+            "name": "Storm Tempest Tower",
+            "type": "hybrid",
+            "elements": [
+                "water",
+                "light"
+            ],
+            "cost": 710,
+            "damage": 74.0,
+            "range": 240.0,
+            "attack_speed": 1.5,
+            "proj_speed": 17.0,
+            "splash_radius": 58.0,
             "effects": [
                 "shock",
-                "stun",
                 "freeze",
                 "slow"
             ],
@@ -269,134 +371,342 @@
                 "shape": "star",
                 "barrel_style": "tesla",
                 "aura_style": "electric",
-                "color": "#00cec9",
-                "secondary_color": "#fff200",
+                "color": "#00d2d3",
+                "secondary_color": "#fff6a9",
                 "size": 26
             }
         }
     },
-    "tesla_tower+sniper_tower": {
-        "tower1": "tesla_tower",
-        "tower2": "sniper_tower",
+    "water_tower+dark_tower": {
+        "tower1": "water_tower",
+        "tower2": "dark_tower",
         "towers": [
-            "tesla_tower",
-            "sniper_tower"
+            "water_tower",
+            "dark_tower"
         ],
-        "result": "thunder_lance",
-        "result_name": "Thunderbolt Railgun",
-        "fuse_cost": 190,
+        "elements": [
+            "water",
+            "dark"
+        ],
+        "result": "poison_tower",
+        "result_name": "Tidal Poison Tower",
+        "fuse_cost": 180,
         "unlocked": true,
         "effects": [
-            "shock",
+            "poison",
+            "confuse",
+            "slow"
+        ],
+        "description": "Water + Darkness -> Corrosive abyssal waves inflicting Poison, Slow & Confuse",
+        "result_tower": {
+            "name": "Tidal Poison Tower",
+            "type": "hybrid",
+            "elements": [
+                "water",
+                "dark"
+            ],
+            "cost": 700,
+            "damage": 76.0,
+            "range": 225.0,
+            "attack_speed": 1.25,
+            "proj_speed": 13.0,
+            "splash_radius": 72.0,
+            "effects": [
+                "poison",
+                "confuse",
+                "slow"
+            ],
+            "appearance": {
+                "shape": "crystal",
+                "barrel_style": "cauldron",
+                "aura_style": "arcane",
+                "color": "#3867d6",
+                "secondary_color": "#a55eea",
+                "size": 26
+            }
+        }
+    },
+    "nature_tower+earth_tower": {
+        "tower1": "nature_tower",
+        "tower2": "earth_tower",
+        "towers": [
+            "nature_tower",
+            "earth_tower"
+        ],
+        "elements": [
+            "nature",
+            "earth"
+        ],
+        "result": "quake_tower",
+        "result_name": "Quake Tower",
+        "fuse_cost": 170,
+        "unlocked": true,
+        "effects": [
             "stun",
             "bleed"
         ],
-        "description": "Tesla Coil + Rail Sniper → Electromagnetic rail-cannon with instant stun & armor piercing",
+        "description": "Nature + Earth -> Tectonic thorn shockwaves shaking the ground with Stun & Bleed",
         "result_tower": {
-            "name": "Thunderbolt Railgun",
+            "name": "Quake Tower",
             "type": "hybrid",
-            "cost": 750,
-            "damage": 135.0,
-            "range": 330.0,
-            "attack_speed": 1.0,
-            "proj_speed": 22.0,
+            "elements": [
+                "nature",
+                "earth"
+            ],
+            "cost": 690,
+            "damage": 88.0,
+            "range": 185.0,
+            "attack_speed": 1.15,
+            "proj_speed": 10.0,
+            "splash_radius": 92.0,
             "effects": [
-                "shock",
                 "stun",
                 "bleed"
+            ],
+            "appearance": {
+                "shape": "octagon",
+                "barrel_style": "cannon",
+                "aura_style": "ring",
+                "color": "#20bf6b",
+                "secondary_color": "#fa8231",
+                "size": 26
+            }
+        }
+    },
+    "nature_tower+light_tower": {
+        "tower1": "nature_tower",
+        "tower2": "light_tower",
+        "towers": [
+            "nature_tower",
+            "light_tower"
+        ],
+        "elements": [
+            "nature",
+            "light"
+        ],
+        "result": "life_tower",
+        "result_name": "Radiant Life Tower",
+        "fuse_cost": 180,
+        "unlocked": true,
+        "effects": [
+            "bleed",
+            "vulnerable"
+        ],
+        "description": "Nature + Light -> Blindingly fast solar-thorn volley shredding bosses with Vulnerable",
+        "result_tower": {
+            "name": "Radiant Life Tower",
+            "type": "hybrid",
+            "elements": [
+                "nature",
+                "light"
+            ],
+            "cost": 700,
+            "damage": 66.0,
+            "range": 255.0,
+            "attack_speed": 1.85,
+            "proj_speed": 19.0,
+            "splash_radius": 0.0,
+            "effects": [
+                "bleed",
+                "vulnerable"
+            ],
+            "appearance": {
+                "shape": "cross",
+                "barrel_style": "dual",
+                "aura_style": "arcane",
+                "color": "#26de81",
+                "secondary_color": "#fed330",
+                "size": 26
+            }
+        }
+    },
+    "nature_tower+dark_tower": {
+        "tower1": "nature_tower",
+        "tower2": "dark_tower",
+        "towers": [
+            "nature_tower",
+            "dark_tower"
+        ],
+        "elements": [
+            "nature",
+            "dark"
+        ],
+        "result": "disease_tower",
+        "result_name": "Disease Plague Tower",
+        "fuse_cost": 180,
+        "unlocked": true,
+        "effects": [
+            "poison",
+            "vulnerable"
+        ],
+        "description": "Nature + Darkness -> Blight cauldron blanketing areas in toxic Poison & Vulnerable",
+        "result_tower": {
+            "name": "Disease Plague Tower",
+            "type": "hybrid",
+            "elements": [
+                "nature",
+                "dark"
+            ],
+            "cost": 700,
+            "damage": 72.0,
+            "range": 215.0,
+            "attack_speed": 1.35,
+            "proj_speed": 12.0,
+            "splash_radius": 78.0,
+            "effects": [
+                "poison",
+                "vulnerable"
+            ],
+            "appearance": {
+                "shape": "hexagon",
+                "barrel_style": "cauldron",
+                "aura_style": "arcane",
+                "color": "#2ecc71",
+                "secondary_color": "#9b59b6",
+                "size": 26
+            }
+        }
+    },
+    "earth_tower+light_tower": {
+        "tower1": "earth_tower",
+        "tower2": "light_tower",
+        "towers": [
+            "earth_tower",
+            "light_tower"
+        ],
+        "elements": [
+            "earth",
+            "light"
+        ],
+        "result": "gunpowder_tower",
+        "result_name": "Gunpowder Railgun",
+        "fuse_cost": 200,
+        "unlocked": true,
+        "effects": [
+            "stun",
+            "vulnerable"
+        ],
+        "description": "Earth + Light -> Golden rail-mortar firing concussive beams with Stun & Splash",
+        "result_tower": {
+            "name": "Gunpowder Railgun",
+            "type": "hybrid",
+            "elements": [
+                "earth",
+                "light"
+            ],
+            "cost": 720,
+            "damage": 135.0,
+            "range": 295.0,
+            "attack_speed": 0.9,
+            "proj_speed": 21.0,
+            "splash_radius": 70.0,
+            "effects": [
+                "stun",
+                "vulnerable"
             ],
             "appearance": {
                 "shape": "cross",
                 "barrel_style": "sniper",
                 "aura_style": "electric",
                 "color": "#f39c12",
-                "secondary_color": "#74b9ff",
+                "secondary_color": "#fff6a9",
                 "size": 26
             }
         }
     },
-    "venom_tower+arcane_laser": {
-        "tower1": "venom_tower",
-        "tower2": "arcane_laser",
+    "earth_tower+dark_tower": {
+        "tower1": "earth_tower",
+        "tower2": "dark_tower",
         "towers": [
-            "venom_tower",
-            "arcane_laser"
+            "earth_tower",
+            "dark_tower"
         ],
-        "result": "void_blight_prism",
-        "result_name": "Necro-Arcane Prism",
-        "fuse_cost": 200,
+        "elements": [
+            "earth",
+            "dark"
+        ],
+        "result": "muck_tower",
+        "result_name": "Obsidian Muck Tower",
+        "fuse_cost": 190,
         "unlocked": true,
         "effects": [
-            "poison",
-            "burn",
-            "shock"
-        ],
-        "description": "Venom Alchemist + Arcane Prism → Hyper-speed toxic beam emitter melting boss health",
-        "result_tower": {
-            "name": "Necro-Arcane Prism",
-            "type": "hybrid",
-            "cost": 830,
-            "damage": 82.0,
-            "range": 225.0,
-            "attack_speed": 2.3,
-            "proj_speed": 20.0,
-            "effects": [
-                "poison",
-                "burn",
-                "shock"
-            ],
-            "appearance": {
-                "shape": "diamond",
-                "barrel_style": "prism",
-                "aura_style": "arcane",
-                "color": "#9b59b6",
-                "secondary_color": "#55efc4",
-                "size": 27
-            }
-        }
-    },
-    "arcane_laser+omega_turret": {
-        "tower1": "arcane_laser",
-        "tower2": "omega_turret",
-        "towers": [
-            "arcane_laser",
-            "omega_turret"
-        ],
-        "result": "celestial_citadel",
-        "result_name": "Celestial Apex Citadel",
-        "fuse_cost": 250,
-        "unlocked": true,
-        "effects": [
-            "burn",
-            "shock",
             "slow",
-            "bleed",
             "stun"
         ],
-        "description": "Arcane Prism + Omega Fortress → God-tier defense nexus unleashing devastating elemental barrages",
+        "description": "Earth + Darkness -> Heavy obsidian mire shells crushing speed with Slow & Stun",
         "result_tower": {
-            "name": "Celestial Apex Citadel",
-            "type": "ultimate",
-            "cost": 1400,
-            "damage": 165.0,
-            "range": 270.0,
-            "attack_speed": 2.4,
-            "proj_speed": 22.0,
-            "splash_radius": 75.0,
+            "name": "Obsidian Muck Tower",
+            "type": "hybrid",
+            "elements": [
+                "earth",
+                "dark"
+            ],
+            "cost": 710,
+            "damage": 94.0,
+            "range": 200.0,
+            "attack_speed": 1.1,
+            "proj_speed": 10.5,
+            "splash_radius": 86.0,
             "effects": [
-                "burn",
-                "shock",
                 "slow",
-                "bleed",
                 "stun"
             ],
             "appearance": {
-                "shape": "star",
-                "barrel_style": "gatling",
+                "shape": "square",
+                "barrel_style": "cannon",
                 "aura_style": "arcane",
-                "color": "#fd79a8",
-                "secondary_color": "#fff200",
-                "size": 30
+                "color": "#b33939",
+                "secondary_color": "#8e44ad",
+                "size": 26
+            }
+        }
+    },
+    "light_tower+dark_tower": {
+        "tower1": "light_tower",
+        "tower2": "dark_tower",
+        "towers": [
+            "light_tower",
+            "dark_tower"
+        ],
+        "elements": [
+            "light",
+            "dark"
+        ],
+        "result": "eclipse_tower",
+        "result_name": "Eclipse Magic Tower",
+        "fuse_cost": 220,
+        "unlocked": true,
+        "effects": [
+            "shock",
+            "vulnerable",
+            "confuse"
+        ],
+        "description": "Light + Darkness -> Cosmic twilight prism unleashing supreme Eclipse beams",
+        "result_tower": {
+            "name": "Eclipse Magic Tower",
+            "type": "hybrid",
+            "elements": [
+                "light",
+                "dark"
+            ],
+            "cost": 740,
+            "damage": 125.0,
+            "range": 280.0,
+            "attack_speed": 1.6,
+            "proj_speed": 22.0,
+            "splash_radius": 65.0,
+            "effects": [
+                "shock",
+                "vulnerable",
+                "confuse"
+            ],
+            "appearance": {
+                "shape": "star",
+                "barrel_style": "prism",
+                "aura_style": "arcane",
+                "color": "#f9ca24",
+                "secondary_color": "#9b59b6",
+                "size": 26
             }
         }
     }

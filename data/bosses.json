@@ -1,10 +1,11 @@
 {
     "forest_titan": {
-        "name": "Ancient Treant King",
+        "name": "Ancient Nature Titan",
         "type": "boss",
+        "element": "nature",
         "stats": {
-            "health": 1200,
-            "speed": 0.75,
+            "health": 1250,
+            "speed": 0.78,
             "armor": 30,
             "reward": 400
         },
@@ -26,15 +27,15 @@
             "feature_style": "crown",
             "aura_style": "ring",
             "color": "#27ae60",
-            "secondary_color": "#ffeaa7",
+            "secondary_color": "#b8e994",
             "size": 28
         },
-        "health": 1200,
-        "speed": 0.75,
+        "health": 1250,
+        "speed": 0.78,
         "armor": 30,
         "reward": 400,
         "color": "#27ae60",
-        "secondary_color": "#ffeaa7",
+        "secondary_color": "#b8e994",
         "shape": "octagon",
         "feature_style": "crown",
         "aura_style": "ring",
@@ -42,8 +43,9 @@
         "is_boss": true
     },
     "sand_emperor": {
-        "name": "Pharaoh Skorpius",
+        "name": "Earthquake Colossus",
         "type": "boss",
+        "element": "earth",
         "stats": {
             "health": 2400,
             "speed": 0.85,
@@ -53,7 +55,7 @@
         "phases": [
             {
                 "hp_threshold": 60,
-                "new_ability": "Summon Minions"
+                "new_ability": "Magic Shield"
             },
             {
                 "hp_threshold": 30,
@@ -61,18 +63,17 @@
             }
         ],
         "special_attacks": [
-            "Summon Minions",
             "Area Smash"
         ],
         "weaknesses": [
-            "Ice"
+            "Nature"
         ],
         "appearance": {
             "shape": "pentagon",
             "feature_style": "pincers",
-            "aura_style": "flame",
+            "aura_style": "ring",
             "color": "#d35400",
-            "secondary_color": "#f1c40f",
+            "secondary_color": "#f6b93b",
             "size": 30
         },
         "health": 2400,
@@ -80,20 +81,21 @@
         "armor": 50,
         "reward": 650,
         "color": "#d35400",
-        "secondary_color": "#f1c40f",
+        "secondary_color": "#f6b93b",
         "shape": "pentagon",
         "feature_style": "pincers",
-        "aura_style": "flame",
+        "aura_style": "ring",
         "size": 30,
         "is_boss": true
     },
     "frost_wyrm": {
-        "name": "Glacial Leviathan",
+        "name": "Tidal Water Leviathan",
         "type": "boss",
+        "element": "water",
         "stats": {
             "health": 3800,
-            "speed": 0.8,
-            "armor": 65,
+            "speed": 0.82,
+            "armor": 60,
             "reward": 900
         },
         "phases": [
@@ -103,27 +105,25 @@
             }
         ],
         "special_attacks": [
-            "Laser Beam",
-            "Area Smash"
+            "Tidal Wave"
         ],
         "weaknesses": [
-            "Fire",
-            "Lightning"
+            "Light"
         ],
         "appearance": {
             "shape": "crystal",
             "feature_style": "wings",
             "aura_style": "frost",
-            "color": "#00cec9",
-            "secondary_color": "#dff9fb",
+            "color": "#0984e3",
+            "secondary_color": "#74b9ff",
             "size": 32
         },
         "health": 3800,
-        "speed": 0.8,
-        "armor": 65,
+        "speed": 0.82,
+        "armor": 60,
         "reward": 900,
-        "color": "#00cec9",
-        "secondary_color": "#dff9fb",
+        "color": "#0984e3",
+        "secondary_color": "#74b9ff",
         "shape": "crystal",
         "feature_style": "wings",
         "aura_style": "frost",
@@ -131,18 +131,19 @@
         "is_boss": true
     },
     "dragon_boss": {
-        "name": "Ignis the Dragon Lord",
+        "name": "Ignis Fire Dragon",
         "type": "boss",
+        "element": "fire",
         "stats": {
-            "health": 5500,
-            "speed": 0.85,
-            "armor": 80,
+            "health": 5400,
+            "speed": 0.86,
+            "armor": 75,
             "reward": 1200
         },
         "phases": [
             {
                 "hp_threshold": 60,
-                "new_ability": "Meteor Shower"
+                "new_ability": "Speed Burst"
             },
             {
                 "hp_threshold": 25,
@@ -150,59 +151,102 @@
             }
         ],
         "special_attacks": [
-            "Meteor Shower",
-            "Summon Minions"
+            "Meteor Shower"
         ],
         "weaknesses": [
-            "Ice",
-            "Piercing"
+            "Water"
         ],
         "appearance": {
             "shape": "star",
             "feature_style": "horns",
             "aura_style": "flame",
-            "color": "#c0392b",
-            "secondary_color": "#ffd32a",
+            "color": "#ff4757",
+            "secondary_color": "#ffa502",
             "size": 34
         },
-        "health": 5500,
-        "speed": 0.85,
-        "armor": 80,
+        "health": 5400,
+        "speed": 0.86,
+        "armor": 75,
         "reward": 1200,
-        "color": "#c0392b",
-        "secondary_color": "#ffd32a",
+        "color": "#ff4757",
+        "secondary_color": "#ffa502",
         "shape": "star",
         "feature_style": "horns",
         "aura_style": "flame",
         "size": 34,
         "is_boss": true
     },
-    "void_overlord": {
-        "name": "Omega Void Overlord",
+    "light_archon": {
+        "name": "Radiant Solar Archon",
         "type": "boss",
+        "element": "light",
         "stats": {
-            "health": 8500,
+            "health": 6800,
             "speed": 0.9,
-            "armor": 100,
+            "armor": 85,
+            "reward": 1500
+        },
+        "phases": [
+            {
+                "hp_threshold": 60,
+                "new_ability": "Magic Shield"
+            },
+            {
+                "hp_threshold": 30,
+                "new_ability": "Regeneration"
+            }
+        ],
+        "special_attacks": [
+            "Solar Nova"
+        ],
+        "weaknesses": [
+            "Darkness"
+        ],
+        "appearance": {
+            "shape": "star",
+            "feature_style": "crown",
+            "aura_style": "electric",
+            "color": "#f9ca24",
+            "secondary_color": "#fff6a9",
+            "size": 35
+        },
+        "health": 6800,
+        "speed": 0.9,
+        "armor": 85,
+        "reward": 1500,
+        "color": "#f9ca24",
+        "secondary_color": "#fff6a9",
+        "shape": "star",
+        "feature_style": "crown",
+        "aura_style": "electric",
+        "size": 35,
+        "is_boss": true
+    },
+    "void_overlord": {
+        "name": "Eclipse Darkness Overlord",
+        "type": "boss",
+        "element": "dark",
+        "stats": {
+            "health": 8600,
+            "speed": 0.92,
+            "armor": 95,
             "reward": 2000
         },
         "phases": [
             {
                 "hp_threshold": 70,
-                "new_ability": "Summon Minions"
+                "new_ability": "Magic Shield"
             },
             {
                 "hp_threshold": 35,
-                "new_ability": "Heal"
+                "new_ability": "Regeneration"
             }
         ],
         "special_attacks": [
-            "Laser Beam",
-            "Meteor Shower",
-            "Heal"
+            "Void Rift"
         ],
         "weaknesses": [
-            "Lightning"
+            "Earth"
         ],
         "appearance": {
             "shape": "diamond",
@@ -212,9 +256,9 @@
             "secondary_color": "#fd79a8",
             "size": 36
         },
-        "health": 8500,
-        "speed": 0.9,
-        "armor": 100,
+        "health": 8600,
+        "speed": 0.92,
+        "armor": 95,
         "reward": 2000,
         "color": "#8e44ad",
         "secondary_color": "#fd79a8",

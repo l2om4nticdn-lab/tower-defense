@@ -1,7 +1,7 @@
 {
     "burn": {
         "type": "burn",
-        "damage_per_tick": 8.0,
+        "damage_per_tick": 9.0,
         "ticks_per_second": 2.0,
         "duration": 3.5,
         "stackable": true,
@@ -14,8 +14,8 @@
     },
     "slow": {
         "type": "slow",
-        "strength": 45.0,
-        "duration": 2.8,
+        "strength": 48.0,
+        "duration": 3.0,
         "stackable": false,
         "visual": "aura",
         "color": [
@@ -27,7 +27,7 @@
     "stun": {
         "type": "stun",
         "strength": 100.0,
-        "duration": 1.1,
+        "duration": 1.15,
         "stackable": false,
         "visual": "overlay",
         "color": [
@@ -38,7 +38,7 @@
     },
     "freeze": {
         "type": "freeze",
-        "damage_per_tick": 4.0,
+        "damage_per_tick": 5.0,
         "ticks_per_second": 1.0,
         "strength": 80.0,
         "duration": 2.0,
@@ -52,53 +52,65 @@
     },
     "bleed": {
         "type": "bleed",
-        "damage_per_tick": 7.0,
+        "damage_per_tick": 8.0,
         "ticks_per_second": 1.5,
         "duration": 4.0,
         "stackable": true,
         "visual": "particles",
         "color": [
-            200,
-            20,
-            20
+            220,
+            40,
+            60
         ]
     },
     "poison": {
         "type": "poison",
-        "damage_per_tick": 6.0,
+        "damage_per_tick": 7.0,
         "ticks_per_second": 1.5,
         "duration": 5.0,
         "stackable": true,
         "visual": "particles",
         "color": [
             100,
-            220,
-            40
+            235,
+            60
         ]
     },
     "shock": {
         "type": "shock",
-        "damage_per_tick": 10.0,
+        "damage_per_tick": 12.0,
         "ticks_per_second": 3.0,
-        "duration": 1.5,
+        "duration": 1.6,
         "stackable": false,
         "visual": "aura",
         "color": [
             255,
             240,
-            50
+            70
         ]
     },
     "confuse": {
         "type": "confuse",
         "strength": 50.0,
-        "duration": 2.0,
+        "duration": 2.2,
         "stackable": false,
         "visual": "particles",
         "color": [
             220,
             120,
             255
+        ]
+    },
+    "vulnerable": {
+        "type": "vulnerable",
+        "strength": 35.0,
+        "duration": 3.5,
+        "stackable": false,
+        "visual": "aura",
+        "color": [
+            255,
+            230,
+            120
         ]
     }
 }
