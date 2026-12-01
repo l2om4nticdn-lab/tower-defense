@@ -41,6 +41,9 @@
             <button type="button" id="btn-title-quick" class="menu-btn btn-blue">
               <span class="btn-icon">⚡</span> Quick Start (<span id="quick-stage-name">Stage 01</span>)
             </button>
+            <button type="button" id="btn-title-mp" class="menu-btn btn-crimson">
+              <span class="btn-icon">👥</span> Play with Friends (Multiplayer)
+            </button>
             <button type="button" id="btn-title-combos" class="menu-btn btn-purple">
               <span class="btn-icon">🔮</span> Tower Combination Guide (G)
             </button>
@@ -103,8 +106,9 @@
       <!-- Top HUD -->
       <header class="hud-top">
         <div class="hud-stats">
-          <div class="stat-chip stat-hp" title="Base Health">❤️ <span id="hud-hp">100</span></div>
-          <div class="stat-chip stat-money" title="Gold">💰 $<span id="hud-money">1000</span></div>
+          <div class="stat-chip stat-hp" title="Base Lives">❤️ <span id="hud-hp">100</span></div>
+          <div class="stat-chip stat-money" title="Gold">🪙 <span id="hud-money">1000</span></div>
+          <div class="stat-chip stat-lumber" id="hud-lumber-chip" title="Element Points (Lumber) — Spend on Element Altar below to unlock & power up Elements!">🪵 <span id="hud-lumber">1</span></div>
           <div class="stat-chip stat-towers" title="Towers Built">🗼 <span id="hud-towers">0/20</span></div>
         </div>
 
@@ -117,7 +121,8 @@
           <button type="button" id="btn-next-wave" class="hud-btn btn-emerald" title="Start Next Wave (W)">▶ Wave (W)</button>
           <button type="button" id="btn-auto-wave" class="hud-btn btn-slate" title="Toggle Auto-Wave (A)">Auto: OFF</button>
           <button type="button" id="btn-speed" class="hud-btn btn-slate" title="Game Speed (F)">x1 (F)</button>
-          <button type="button" id="btn-combos" class="hud-btn btn-purple" title="Tower Combinations (G)">🔮 Combos (G)</button>
+          <button type="button" id="btn-combos" class="hud-btn btn-purple" title="Element Recipes (G)">🔮 Combos</button>
+          <button type="button" id="btn-mp-lobby" class="hud-btn btn-amber" title="Play with Friends / Multiplayer">👥 Friends</button>
           <button type="button" id="btn-fullscreen" class="hud-btn btn-slate" title="Fullscreen (F11)">⛶</button>
           <button type="button" id="btn-maps" class="hud-btn btn-indigo" title="50 Stages (M)">🗺️ Maps</button>
           <button type="button" id="btn-esc-menu" class="hud-btn btn-crimson" title="System Menu (ESC)">☰ Menu</button>
@@ -147,6 +152,28 @@
         <!-- Wave / Event Banner -->
         <div id="wave-banner" class="wave-banner hidden">WAVE 1</div>
 
+        <!-- Warcraft III-Style Top-Right Multiplayer Multiboard / Leaderboard -->
+        <aside id="mp-leaderboard" class="wc3-multiboard hidden" aria-label="Multiplayer Leaderboard">
+          <div class="wc3-mb-head">
+            <span id="mp-mb-title">Level 1</span>
+            <span id="mp-mb-mode" class="wc3-mb-mode">VERSUS</span>
+          </div>
+          <div id="mp-mb-rows" class="wc3-mb-rows"></div>
+          <div class="wc3-mb-actions">
+            <button type="button" id="btn-mp-action" class="wc3-mb-btn">⚔️ Send Creep ($120)</button>
+            <button type="button" id="btn-mp-chat-toggle" class="wc3-mb-btn">💬 Chat</button>
+          </div>
+        </aside>
+
+        <!-- Warcraft III In-Game Chat Panel -->
+        <aside id="mp-chat-box" class="mp-chat-box hidden" aria-label="Multiplayer Chat">
+          <div id="mp-chat-messages" class="mp-chat-messages"></div>
+          <div class="mp-chat-input-row">
+            <input type="text" id="mp-chat-input" maxlength="120" placeholder="Chat with friends..." autocomplete="off">
+            <button type="button" id="btn-mp-chat-send" class="hud-btn btn-emerald">Send</button>
+          </div>
+        </aside>
+
         <!-- Mobile Tap-to-Cancel Placement Pill -->
         <button type="button" id="btn-cancel-place" class="cancel-place-pill hidden">✕ Cancel Placement</button>
 
@@ -154,12 +181,15 @@
         <div id="mobile-fs-toast" class="mobile-fs-toast hidden" role="status" aria-live="polite"></div>
       </div>
 
-      <!-- Bottom Shop + Selected Tower Panel -->
+      <!-- Bottom Shop + Element Altar + Selected Tower Panel (Warcraft III Stone Frame) -->
       <footer class="hud-bottom">
         <div class="shop-area">
-          <div class="shop-header">
-            <span>TOWER SHOP <span class="muted-text">(Keys 1–8 or Click/Tap)</span></span>
-            <span class="muted-text">Click placed tower: U=Upgrade &bull; X=Sell &bull; T=Aim &bull; C=Fuse &bull; RMB=Cancel</span>
+          <div class="altar-strip">
+            <div class="altar-label">
+              <span>✨ ELEMENT ALTAR</span>
+              <span id="altar-points-pill" class="altar-points-pill">🪵 1 Pt Ready — Pick an Element!</span>
+            </div>
+            <div id="element-altar-bar" class="element-altar-bar" aria-label="Element Summoning Altar"></div>
           </div>
           <div id="tower-shop" class="tower-shop"></div>
         </div>
@@ -258,6 +288,7 @@
         <div class="setting-row">
           <span>Gameplay Rules</span>
           <div class="setting-control-group">
+            <button type="button" id="set-element-mode-toggle" class="hud-btn btn-emerald">Element Build: CLASSIC</button>
             <button type="button" id="set-autowave-toggle" class="hud-btn btn-slate">Auto-Wave: OFF</button>
             <button type="button" id="set-sell-toggle" class="hud-btn btn-emerald">Sell Tower: ON</button>
             <button type="button" id="set-boss-toggle" class="hud-btn btn-emerald">Bosses: ON</button>
@@ -304,9 +335,73 @@
     </div>
   </dialog>
 
+  <!-- 5) Play with Friends — Multiplayer Room Lobby Dialog (WebRTC PeerJS) -->
+  <dialog id="mp-dialog" class="game-dialog" closedby="any" aria-labelledby="mp-dialog-title">
+    <div class="dialog-inner dialog-wide">
+      <div class="dialog-header-row">
+        <div>
+          <h1 id="mp-dialog-title" class="dialog-title">👥 PLAY WITH FRIENDS — ELEMENT TD LOBBY</h1>
+          <p class="dialog-sub">Create a Room &amp; share the 5-character code or Invite Link (up to 8 players on PC &amp; Mobile!)</p>
+        </div>
+        <button type="button" id="btn-mp-close-x" class="close-x-btn" aria-label="Close Multiplayer Lobby">✕</button>
+      </div>
+
+      <div id="mp-status-text" class="mp-status-banner">Enter your name to Create a Room or Join a Friend's Room!</div>
+
+      <!-- Setup View (before creating/joining) -->
+      <div id="mp-setup-panel" class="mp-setup-panel">
+        <div class="setting-row">
+          <label for="mp-player-name">Your Player Name</label>
+          <input type="text" id="mp-player-name" class="mp-input" maxlength="16" value="Commander" placeholder="Enter nickname...">
+        </div>
+
+        <div class="mp-split-cards">
+          <div class="mp-action-card">
+            <h3>🏠 Host New Room</h3>
+            <p class="muted-text">Pick stage &amp; mode, invite friends or add AI Bots!</p>
+            <select id="mp-mode-select" class="mp-select" aria-label="Multiplayer Mode">
+              <option value="versus">⚔️ Versus Race (Send Creeps + Leaderboard)</option>
+              <option value="coop">🤝 Co-op Allies (Share Gold + Defend Together)</option>
+            </select>
+            <select id="mp-stage-select" class="mp-select" aria-label="Stage Selection"></select>
+            <button type="button" id="btn-mp-create" class="menu-btn btn-emerald compact-btn">✨ Create Room</button>
+          </div>
+
+          <div class="mp-action-card">
+            <h3>🔗 Join Friend's Room</h3>
+            <p class="muted-text">Enter the 5-letter Room Code from your friend:</p>
+            <input type="text" id="mp-join-code" class="mp-input mp-code-input" maxlength="8" placeholder="e.g. FIRE7">
+            <button type="button" id="btn-mp-join" class="menu-btn btn-blue compact-btn">🚀 Join Room</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Room Lobby View -->
+      <div id="mp-room-panel" class="mp-room-panel hidden">
+        <div class="mp-room-header">
+          <div>
+            <span class="muted-text">ROOM CODE:</span>
+            <strong id="mp-room-code-display" class="mp-room-code-badge">-----</strong>
+          </div>
+          <button type="button" id="btn-mp-copy-link" class="hud-btn btn-blue">📋 Copy Invite Link</button>
+        </div>
+
+        <div id="mp-roster-list" class="mp-roster-list"></div>
+
+        <div class="mp-room-footer">
+          <button type="button" id="btn-mp-add-bot" class="hud-btn btn-purple">🤖 +Add AI Bot</button>
+          <button type="button" id="btn-mp-start" class="menu-btn btn-emerald compact-btn">▶ Start Match</button>
+          <button type="button" id="btn-mp-leave" class="hud-btn btn-crimson">🚪 Leave Room</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="sfx.js"></script>
   <script src="vfx.js"></script>
   <script src="renderer.js"></script>
+  <script src="multiplayer.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

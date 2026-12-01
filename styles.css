@@ -418,9 +418,10 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 14px;
-  background: rgba(18, 22, 34, 0.96);
-  border-bottom: 2px solid rgba(72, 219, 170, 0.65);
+  padding: 7px 14px;
+  background: linear-gradient(180deg, #2b2722 0%, #171513 100%);
+  border-bottom: 3px solid #9c7a3c;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.6);
   flex-shrink: 0;
   flex-wrap: wrap;
 }
@@ -442,6 +443,16 @@ button {
 
 .stat-hp { color: #ff7675; }
 .stat-money { color: var(--gold); }
+.stat-lumber {
+  color: #7bed9f;
+  border-color: rgba(123, 237, 159, 0.45);
+  cursor: pointer;
+}
+.stat-lumber.has-points {
+  background: linear-gradient(135deg, rgba(28, 92, 46, 0.95), rgba(18, 60, 32, 0.95));
+  border-color: #ffd859;
+  box-shadow: 0 0 12px rgba(255, 216, 89, 0.45);
+}
 .stat-towers { color: #81ecec; font-size: 0.86rem; }
 
 .hud-stage-info {
@@ -571,15 +582,112 @@ button {
   z-index: 5;
 }
 
-/* Bottom Shop & Inspector */
+/* Bottom Shop & Inspector (Warcraft III Carved Stone Command Frame) */
 .hud-bottom {
   display: flex;
   align-items: stretch;
   gap: 10px;
-  padding: 8px 12px;
-  background: rgba(18, 22, 34, 0.97);
-  border-top: 2px solid rgba(72, 219, 170, 0.65);
+  padding: 7px 12px;
+  background: linear-gradient(180deg, #25221e 0%, #151311 100%);
+  border-top: 3px solid #9c7a3c;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.65);
   flex-shrink: 0;
+}
+
+.altar-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: rgba(14, 13, 12, 0.72);
+  border: 1px solid rgba(180, 145, 76, 0.42);
+}
+
+.altar-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #f6d57a;
+  white-space: nowrap;
+}
+
+.altar-points-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(45, 52, 62, 0.85);
+  color: #b7c6db;
+}
+
+.altar-points-pill.ready {
+  background: linear-gradient(135deg, #27ae60, #1e8449);
+  color: #fff6b0;
+  border: 1px solid #ffd859;
+  box-shadow: 0 0 10px rgba(46, 204, 113, 0.45);
+}
+
+.element-altar-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.altar-orb-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: rgba(30, 32, 38, 0.95);
+  border: 1.5px solid rgba(120, 130, 150, 0.35);
+  color: #dce4f2;
+  font-size: 0.73rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.altar-orb-btn.unlocked {
+  background: rgba(38, 42, 54, 0.96);
+  color: #ffffff;
+}
+
+.altar-orb-btn.can-upgrade {
+  border-color: #ffd859 !important;
+  box-shadow: 0 0 10px rgba(255, 216, 89, 0.42);
+  animation: altarPulse 1.6s infinite ease-in-out;
+}
+
+.altar-orb-btn.maxed {
+  border-color: #ffd700 !important;
+  background: linear-gradient(135deg, rgba(82, 62, 18, 0.95), rgba(45, 34, 12, 0.95));
+  color: #fff2a8;
+}
+
+@keyframes altarPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+.shop-card.locked {
+  opacity: 0.52;
+  filter: grayscale(0.65);
+  border-style: dashed;
+}
+
+.shop-card-lock {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #ff9f43;
 }
 
 .shop-area {
@@ -1195,4 +1303,253 @@ body.immersive-mode .tower-inspector {
   .boss-hp-bar { top: 4px; padding: 4px 10px; }
   .boss-hp-track { height: 8px; }
   .wave-banner { top: 42px; padding: 4px 16px; font-size: 0.85rem; }
+  .altar-label span:first-child { display: none; }
+  .altar-orb-btn { padding: 2px 6px; font-size: 0.68rem; }
+}
+
+/* ==========================================
+   WARCRAFT III TOP-RIGHT MULTIBOARD & MULTIPLAYER LOBBY
+   ========================================== */
+.wc3-multiboard {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 8;
+  width: min(230px, 44vw);
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(14, 12, 10, 0.86);
+  border: 2px solid #9c7a3c;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+  font-size: 0.78rem;
+  color: #f2e8cf;
+}
+
+.wc3-mb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 4px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid rgba(180, 145, 76, 0.45);
+  font-weight: 900;
+  color: #ffd859;
+}
+
+.wc3-mb-mode {
+  font-size: 0.65rem;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(156, 122, 60, 0.3);
+  color: #ffeaa7;
+}
+
+.wc3-mb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.wc3-mb-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.wc3-mb-row.dead {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.wc3-mb-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.wc3-mb-els {
+  font-size: 0.68rem;
+  letter-spacing: -1px;
+}
+
+.wc3-mb-hp {
+  font-weight: 900;
+  color: #ffd859;
+  min-width: 28px;
+  text-align: right;
+}
+
+.wc3-mb-actions {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 5px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(180, 145, 76, 0.35);
+}
+
+.wc3-mb-btn {
+  padding: 4px 5px;
+  border-radius: 5px;
+  background: rgba(64, 52, 34, 0.92);
+  border: 1px solid #9c7a3c;
+  color: #fff2c2;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.wc3-mb-btn:hover { filter: brightness(1.18); }
+
+/* In-Game Chat Panel */
+.mp-chat-box {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 9;
+  width: min(310px, 84vw);
+  padding: 7px;
+  border-radius: 9px;
+  background: rgba(14, 15, 22, 0.9);
+  border: 1.5px solid #9c7a3c;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mp-chat-messages {
+  max-height: 120px;
+  overflow-y: auto;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mp-chat-input-row {
+  display: flex;
+  gap: 5px;
+}
+
+.mp-chat-input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(180, 145, 76, 0.5);
+  background: rgba(24, 28, 40, 0.95);
+  color: #fff;
+  font-size: 0.78rem;
+}
+
+/* Multiplayer Lobby Dialog */
+.mp-status-banner {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(34, 46, 72, 0.88);
+  border: 1px solid rgba(116, 185, 255, 0.45);
+  color: #a9e4ff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.mp-status-banner.error {
+  background: rgba(95, 28, 34, 0.88);
+  border-color: #ff7675;
+  color: #ffd0d0;
+}
+
+.mp-split-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.mp-action-card {
+  padding: 14px;
+  border-radius: 11px;
+  background: rgba(28, 34, 54, 0.9);
+  border: 1.5px solid rgba(156, 122, 60, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.mp-action-card h3 {
+  margin: 0;
+  color: #ffd859;
+  font-size: 1rem;
+}
+
+.mp-input, .mp-select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(140, 165, 215, 0.35);
+  background: #141929;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.mp-code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  text-align: center;
+  font-size: 1.1rem;
+}
+
+.mp-room-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(22, 28, 46, 0.92);
+  border: 1.5px solid #ffd859;
+  margin-bottom: 10px;
+}
+
+.mp-room-code-badge {
+  font-size: 1.35rem;
+  letter-spacing: 0.15em;
+  color: #ffd859;
+  margin-left: 6px;
+}
+
+.mp-roster-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mp-roster-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(34, 42, 66, 0.92);
+  border-left: 5px solid #ff4d4d;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.mp-room-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
 }

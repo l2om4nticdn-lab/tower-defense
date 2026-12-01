@@ -34,24 +34,39 @@ const ELEMENT_ICONS = {
 
 const THEME_PALETTES = {
   grassland: {
-    bg: '#1c2e24', grid: '#243a2e', path: '#8a7254', pathBorder: '#624e36',
-    accent: '#2ecc71', label: 'Emerald Grassland'
+    bg: '#236e29', bgDark: '#164d1d', bgLight: '#338f38',
+    grid: 'rgba(18, 52, 22, 0.28)',
+    cliffTop: '#9c8b68', cliffFace: '#665843', cliffDark: '#362d22',
+    path: '#57534e', pathInner: '#736c63', pathBorder: '#3a3530',
+    accent: '#4cd137', label: 'Lordaeron Grasslands'
   },
   desert: {
-    bg: '#3a2e1e', grid: '#483a26', path: '#c29e66', pathBorder: '#917042',
-    accent: '#f39c12', label: 'Scorching Desert'
+    bg: '#b58d52', bgDark: '#8f6b38', bgLight: '#cfa96c',
+    grid: 'rgba(92, 66, 30, 0.24)',
+    cliffTop: '#d6b076', cliffFace: '#8c6236', cliffDark: '#4f351b',
+    path: '#7d5c38', pathInner: '#9e774c', pathBorder: '#523b22',
+    accent: '#f39c12', label: 'Barrens Desert'
   },
   snow: {
-    bg: '#223042', grid: '#2e4056', path: '#96b2cd', pathBorder: '#6684a2',
-    accent: '#00cec9', label: 'Frozen Tundra'
+    bg: '#6d8fb0', bgDark: '#4c6d8f', bgLight: '#9bc0de',
+    grid: 'rgba(40, 65, 95, 0.24)',
+    cliffTop: '#c9e0f2', cliffFace: '#5a738f', cliffDark: '#2e4054',
+    path: '#4b5a6e', pathInner: '#687a91', pathBorder: '#2d3745',
+    accent: '#00cec9', label: 'Northrend Tundra'
   },
   lava: {
-    bg: '#2e1818', grid: '#402020', path: '#73443a', pathBorder: '#d64c2a',
-    accent: '#e74c3c', label: 'Molten Volcano'
+    bg: '#3b201e', bgDark: '#261211', bgLight: '#542c27',
+    grid: 'rgba(200, 65, 30, 0.22)',
+    cliffTop: '#874836', cliffFace: '#4d271f', cliffDark: '#24100d',
+    path: '#2e2426', pathInner: '#473330', pathBorder: '#b83c1c',
+    accent: '#ff5238', label: 'Blackrock Volcano'
   },
   void: {
-    bg: '#18142a', grid: '#261e40', path: '#604c8a', pathBorder: '#9b59b6',
-    accent: '#a29bfe', label: 'Void Dimension'
+    bg: '#241940', bgDark: '#170f2b', bgLight: '#37265e',
+    grid: 'rgba(145, 105, 235, 0.22)',
+    cliffTop: '#8e6ec9', cliffFace: '#4c3578', cliffDark: '#23163b',
+    path: '#2b2242', pathInner: '#413266', pathBorder: '#845ec2',
+    accent: '#a29bfe', label: 'Twisting Nether'
   }
 };
 
@@ -420,8 +435,8 @@ class WebRenderer {
     this.terrainCache = new Map();
   }
 
-  getTerrainCanvas(mapId, theme, width = 1200, height = 800) {
-    const key = `${mapId}_${theme}`;
+  getTerrainCanvas(mapId, theme, width = 1200, height = 800, path = null) {
+    const key = `${mapId}_${theme}_wc3v1`;
     if (this.terrainCache.has(key)) return this.terrainCache.get(key);
 
     const off = document.createElement('canvas');
@@ -429,14 +444,11 @@ class WebRenderer {
     off.height = height;
     const ctx = off.getContext('2d');
     const pal = THEME_PALETTES[theme] || THEME_PALETTES.grassland;
-    const bgRgb = parseHexRgb(pal.bg);
-    const patchDark = rgbStr(darkenRgb(bgRgb, 0.16));
-    const patchLight = rgbStr(lightenRgb(bgRgb, 0.09));
 
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, width, height);
 
-    // Deterministic seeded PRNG for consistent biome texture per stage
+    // Deterministic seeded PRNG for consistent Warcraft III fantasy terrain texture
     let seed = 0;
     for (let i = 0; i < key.length; i++) seed = ((seed << 5) - seed + key.charCodeAt(i)) | 0;
     const rand = () => {
@@ -444,50 +456,113 @@ class WebRenderer {
       return seed / 4294967296;
     };
 
-    // Organic terrain patches
-    for (let i = 0; i < 42; i++) {
-      const rx = 20 + rand() * (width - 40);
-      const ry = 20 + rand() * (height - 40);
-      const rw = 45 + rand() * 95;
-      const rh = 30 + rand() * 65;
-      ctx.fillStyle = rand() < 0.5 ? patchDark : patchLight;
+    // 1) Rich multi-tone organic ground patches (WC3 painterly terrain tiles)
+    for (let i = 0; i < 110; i++) {
+      const rx = rand() * width;
+      const ry = rand() * height;
+      const rw = 48 + rand() * 115;
+      const rh = 34 + rand() * 82;
+      ctx.fillStyle = rand() < 0.52 ? pal.bgDark : pal.bgLight;
+      ctx.globalAlpha = 0.24 + rand() * 0.22;
       ctx.beginPath();
       ctx.ellipse(rx, ry, rw * 0.5, rh * 0.5, rand() * Math.PI, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
 
-    // Soft grid
+    // 2) Subtle RTS build grid
     ctx.strokeStyle = pal.grid;
     ctx.lineWidth = 1;
-    ctx.globalAlpha = 0.7;
     for (let x = 0; x <= width; x += 40) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
     }
     for (let y = 0; y <= height; y += 40) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
     }
-    ctx.globalAlpha = 1;
 
-    // Biome micro-details
-    for (let i = 0; i < 85; i++) {
-      const tx = 15 + rand() * (width - 30);
-      const ty = 15 + rand() * (height - 30);
+    // 3) Biome grass blades / rocks / cracks
+    for (let i = 0; i < 220; i++) {
+      const tx = 10 + rand() * (width - 20);
+      const ty = 10 + rand() * (height - 20);
       if (theme === 'grassland') {
-        ctx.strokeStyle = '#347d47'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - 3, ty - 7); ctx.moveTo(tx, ty); ctx.lineTo(tx + 3, ty - 8); ctx.stroke();
+        ctx.strokeStyle = rand() < 0.5 ? '#15421a' : '#45ad4b';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty); ctx.lineTo(tx - 3, ty - 6);
+        ctx.moveTo(tx, ty); ctx.lineTo(tx + 2.5, ty - 7);
+        ctx.stroke();
       } else if (theme === 'desert') {
-        ctx.strokeStyle = '#5c4a2e'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(tx, ty, 10, Math.PI, 0); ctx.stroke();
+        ctx.strokeStyle = rand() < 0.5 ? '#755528' : '#e0c084';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(tx, ty, 8 + rand() * 6, Math.PI, 0); ctx.stroke();
       } else if (theme === 'snow') {
-        ctx.fillStyle = '#6285ad';
-        ctx.beginPath(); ctx.arc(tx, ty, 1.5 + rand(), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rand() < 0.6 ? '#d4eaff' : '#4b6c8c';
+        ctx.beginPath(); ctx.arc(tx, ty, 1.5 + rand() * 1.5, 0, Math.PI * 2); ctx.fill();
       } else if (theme === 'lava') {
-        ctx.strokeStyle = '#992e1e'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + (rand() - 0.5) * 20, ty + (rand() - 0.5) * 14); ctx.stroke();
+        ctx.strokeStyle = rand() < 0.35 ? '#e65525' : '#1f0d0c';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + (rand() - 0.5) * 22, ty + (rand() - 0.5) * 14); ctx.stroke();
       } else if (theme === 'void') {
-        ctx.fillStyle = rand() < 0.7 ? '#8872d8' : '#d2c2ff';
-        ctx.beginPath(); ctx.arc(tx, ty, 1.4 + rand() * 1.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rand() < 0.65 ? '#9c7ef0' : '#decfff';
+        ctx.beginPath(); ctx.arc(tx, ty, 1.3 + rand() * 1.4, 0, Math.PI * 2); ctx.fill();
       }
+    }
+
+    // 4) Warcraft III 2.5D Sunken Creep Trench with Sculpted Rocky Cliff Walls!
+    if (path && path.length >= 2) {
+      const trace = (ox = 0, oy = 0) => {
+        ctx.beginPath();
+        ctx.moveTo(path[0][0] + ox, path[0][1] + oy);
+        for (let i = 1; i < path.length; i++) ctx.lineTo(path[i][0] + ox, path[i][1] + oy);
+      };
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Outer grass-to-cliff rim & drop-off lip
+      trace(0, 0); ctx.strokeStyle = pal.cliffDark; ctx.lineWidth = 76; ctx.stroke();
+      trace(0, -3); ctx.strokeStyle = pal.cliffTop; ctx.lineWidth = 70; ctx.stroke();
+      // Extruded 2.5D rocky cliff wall (shifted down slightly to show top cliff face)
+      trace(0, 2); ctx.strokeStyle = pal.cliffFace; ctx.lineWidth = 62; ctx.stroke();
+      // Deep cliff interior shadow
+      trace(0, 4); ctx.strokeStyle = 'rgba(12, 14, 18, 0.72)'; ctx.lineWidth = 52; ctx.stroke();
+
+      // Sunken cobblestone / packed dirt creep road
+      trace(0, 2); ctx.strokeStyle = pal.pathBorder; ctx.lineWidth = 46; ctx.stroke();
+      trace(0, 2); ctx.strokeStyle = pal.path; ctx.lineWidth = 40; ctx.stroke();
+      trace(0, 2); ctx.strokeStyle = pal.pathInner; ctx.lineWidth = 24; ctx.stroke();
+
+      // Rocky cliff striations & cobblestones along every road segment
+      for (let i = 0; i < path.length - 1; i++) {
+        const [ax, ay] = path[i], [bx, by] = path[i + 1];
+        const dx = bx - ax, dy = by - ay;
+        const len = Math.hypot(dx, dy);
+        if (len < 1) continue;
+        const nx = -dy / len, ny = dx / len;
+        const steps = Math.max(2, Math.floor(len / 14));
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const px = ax + dx * t, py = ay + dy * t;
+          // Faceted cliff rocks along both sides of the trench
+          for (const side of [-1, 1]) {
+            const rx = px + nx * side * (29 + (rand() - 0.5) * 5);
+            const ry = py + ny * side * (29 + (rand() - 0.5) * 5);
+            ctx.fillStyle = rand() < 0.5 ? pal.cliffTop : pal.cliffDark;
+            ctx.globalAlpha = 0.55;
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, 4.5 + rand() * 3, 3 + rand() * 2.5, rand() * Math.PI, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Cobblestone pavers inside the sunken lane
+          const cx = px + (rand() - 0.5) * 24;
+          const cy = py + 2 + (rand() - 0.5) * 24;
+          ctx.fillStyle = rand() < 0.5 ? pal.pathBorder : pal.pathInner;
+          ctx.globalAlpha = 0.58;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 3.5 + rand() * 2.5, 2.5 + rand() * 2, rand() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
     }
 
     if (this.terrainCache.size > 16) this.terrainCache.clear();
@@ -497,42 +572,8 @@ class WebRenderer {
 
   drawPath(ctx, path, pal, tick, vfx) {
     if (!path || path.length < 2) return;
-    const borderRgb = parseHexRgb(pal.pathBorder);
-    const pathRgb = parseHexRgb(pal.path);
-    const shadowCol = rgbStr(darkenRgb(borderRgb, 0.4));
-    const innerCol = rgbStr(lightenRgb(pathRgb, 0.16));
-    const stoneCol = rgbStr(darkenRgb(pathRgb, 0.14));
 
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    const tracePath = () => {
-      ctx.beginPath();
-      ctx.moveTo(path[0][0], path[0][1]);
-      for (let i = 1; i < path.length; i++) ctx.lineTo(path[i][0], path[i][1]);
-    };
-
-    tracePath(); ctx.strokeStyle = shadowCol; ctx.lineWidth = 54; ctx.stroke();
-    tracePath(); ctx.strokeStyle = pal.pathBorder; ctx.lineWidth = 46; ctx.stroke();
-    tracePath(); ctx.strokeStyle = pal.path; ctx.lineWidth = 38; ctx.stroke();
-    tracePath(); ctx.strokeStyle = innerCol; ctx.lineWidth = 22; ctx.stroke();
-
-    // Cobblestone guide circles
-    ctx.strokeStyle = stoneCol;
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i < path.length - 1; i++) {
-      const [ax, ay] = path[i], [bx, by] = path[i + 1];
-      const len = Math.hypot(bx - ax, by - ay);
-      const steps = Math.max(1, Math.floor(len / 38));
-      for (let s = 1; s <= steps; s++) {
-        const t = s / (steps + 1);
-        ctx.beginPath();
-        ctx.arc(ax + (bx - ax) * t, ay + (by - ay) * t, 4.5, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-
-    // Animated Glowing Spawn Portal
+    // Animated Glowing WC3 Waygate Spawn Portal & Castle Bastion Keep
     const [sx, sy] = path[0];
     const [ex, ey] = path[path.length - 1];
     if (vfx) {
@@ -540,35 +581,42 @@ class WebRenderer {
       vfx.drawGlow(ctx, ex, ey, 60 + Math.cos(tick * 0.08) * 6, '#ff5252', 0.52);
     }
 
-    ctx.fillStyle = '#195a37'; ctx.beginPath(); ctx.arc(sx, sy, 26, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#2ecc71'; ctx.beginPath(); ctx.arc(sx, sy, 20, 0, Math.PI * 2); ctx.fill();
-    drawPolygon(ctx, getShapePoints('star', sx, sy, 18, tick * 0.045), null, '#a8ffcd', 2);
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(sx, sy, 26, 0, Math.PI * 2); ctx.stroke();
+    // Spawn Waygate Arch
+    ctx.fillStyle = '#2c2f36'; ctx.beginPath(); ctx.arc(sx, sy, 28, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#9aa3b2'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#145232'; ctx.beginPath(); ctx.arc(sx, sy, 21, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2ecc71'; ctx.beginPath(); ctx.arc(sx, sy, 15, 0, Math.PI * 2); ctx.fill();
+    drawPolygon(ctx, getShapePoints('star', sx, sy, 17, tick * 0.045), null, '#b8ffd6', 2);
 
-    // Castle Bastion Base
-    ctx.fillStyle = '#5a191e'; ctx.beginPath(); ctx.arc(ex, ey, 28, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#d23232'; ctx.beginPath(); ctx.arc(ex, ey, 22, 0, Math.PI * 2); ctx.fill();
-    drawPolygon(ctx, getShapePoints('octagon', ex, ey, 16, 0), null, '#ffc35a', 2);
-    for (const ca of [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4]) {
-      const tx = ex + Math.cos(ca) * 22, ty = ey + Math.sin(ca) * 22;
-      ctx.fillStyle = '#dcdce6'; ctx.beginPath(); ctx.arc(tx, ty, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#3c4150'; ctx.lineWidth = 1.2; ctx.stroke();
+    // End Medieval Fortress Keep
+    ctx.fillStyle = 'rgba(10, 12, 18, 0.55)';
+    ctx.beginPath(); ctx.ellipse(ex + 3, ey + 10, 30, 18, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#474c57'; ctx.fillRect(ex - 22, ey - 20, 44, 38);
+    ctx.strokeStyle = '#23262e'; ctx.lineWidth = 2; ctx.strokeRect(ex - 22, ey - 20, 44, 38);
+    ctx.fillStyle = '#b32828';
+    drawPolygon(ctx, [[ex, ey - 32], [ex + 24, ey - 16], [ex - 24, ey - 16]], '#c0392b', '#ffd26a', 2);
+    for (const [tx, ty] of [[ex - 20, ey - 18], [ex + 20, ey - 18], [ex - 20, ey + 16], [ex + 20, ey + 16]]) {
+      ctx.fillStyle = '#7f8694'; ctx.beginPath(); ctx.arc(tx, ty, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#23262e'; ctx.lineWidth = 1.5; ctx.stroke();
     }
   }
 
-  drawTowerSpots(ctx, spots, towers, tick) {
-    const pulse = 0.72 + 0.28 * Math.sin(tick * 0.06);
+  drawTowerSpots(ctx, spots, towers, tick, placing = false) {
+    const pulse = 0.68 + 0.32 * Math.sin(tick * 0.07);
     for (const [x, y] of spots) {
       if (towers.some(t => Math.hypot(t.x - x, t.y - y) < 20)) continue;
-      ctx.fillStyle = 'rgba(30, 58, 96, 0.48)';
-      ctx.beginPath(); ctx.arc(x, y, 17, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = `rgba(110, 195, 255, ${(0.58 * pulse).toFixed(2)})`;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(180, 230, 255, 0.45)';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.stroke();
+      const sz = 16;
+      // Warcraft III carved stone build pad (glows emerald green when placing!)
+      ctx.fillStyle = placing ? `rgba(46, 204, 113, ${(0.28 * pulse).toFixed(2)})` : 'rgba(28, 32, 38, 0.34)';
+      ctx.fillRect(x - sz, y - sz, sz * 2, sz * 2);
+      ctx.strokeStyle = placing ? `rgba(120, 255, 140, ${(0.92 * pulse).toFixed(2)})` : 'rgba(220, 210, 170, 0.42)';
+      ctx.lineWidth = placing ? 2.2 : 1.4;
+      ctx.strokeRect(x - sz, y - sz, sz * 2, sz * 2);
+      // Corner rivets
+      ctx.fillStyle = placing ? '#a8ffba' : 'rgba(235, 225, 185, 0.55)';
+      for (const [dx, dy] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) {
+        ctx.fillRect(x + dx - 1.5, y + dy - 1.5, 3, 3);
+      }
     }
   }
 
@@ -682,41 +730,111 @@ class WebRenderer {
     const colRgb = parseHexRgb(t.data.color, [60, 180, 75]);
     const secRgb = parseHexRgb(t.data.secondary_color, lightenRgb(colRgb, 0.45));
     const secStr = rgbStr(secRgb);
+    const colStr = rgbStr(colRgb);
     const shape = t.data.shape || 'circle';
     const bstyle = t.data.barrel_style || 'single';
     const aura = t.data.aura_style || 'none';
+    const els = (t.data.elements || []).filter(el => el && el !== 'neutral');
+    const s = t.size;
+    const isArrow = t.towerId === 'arrow_tower';
+    const isCannon = t.towerId === 'cannon_tower';
 
-    if (vfx && (aura !== 'none' || t.level >= 3)) {
-      vfx.drawGlow(ctx, t.x, t.y, t.size * 2.2, rgbStr(colRgb), 0.38);
+    if (vfx && (aura !== 'none' || t.level >= 3 || els.length >= 2)) {
+      vfx.drawGlow(ctx, t.x, t.y - 4, s * 2.35, colStr, els.length >= 2 ? 0.5 : 0.36);
     }
 
-    // Shadow & pedestal
-    ctx.fillStyle = '#121620'; ctx.beginPath(); ctx.arc(t.x, t.y + 2, t.size + 5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#242a38'; ctx.beginPath(); ctx.arc(t.x, t.y, t.size + 3, 0, Math.PI * 2); ctx.fill();
+    // 1) Warcraft III Directional Cast Shadow (2.5D isometric depth)
+    ctx.fillStyle = 'rgba(8, 12, 16, 0.58)';
+    ctx.beginPath();
+    ctx.ellipse(t.x + 5, t.y + 8, s + 6, Math.max(10, s * 0.62), 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    drawAura(ctx, aura, t.x, t.y, t.size, secStr, tick, false);
+    // 2) Carved Stone Keep Pedestal (3D Masonry Foundation)
+    const pad = s + 2;
+    ctx.fillStyle = '#3b3e47';
+    ctx.fillRect(t.x - pad, t.y - pad * 0.6 + 5, pad * 2, pad * 1.25);
+    ctx.fillStyle = '#626775';
+    ctx.fillRect(t.x - pad + 2, t.y - pad * 0.65, (pad - 2) * 2, pad * 1.15);
+    ctx.strokeStyle = '#1f2229';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(t.x - pad, t.y - pad * 0.65, pad * 2, pad * 1.3);
+    // Masonry parapet crenellations
+    ctx.fillStyle = '#8b92a3';
+    for (const dx of [-pad + 2, -4, pad - 7]) {
+      ctx.fillRect(t.x + dx, t.y - pad * 0.65 - 2, 5, 4);
+      ctx.fillRect(t.x + dx, t.y + pad * 0.65 - 3, 5, 4);
+    }
 
-    // 3-layer shaded body
-    drawShape(ctx, shape, rgbStr(darkenRgb(colRgb, 0.28)), t.x, t.y, t.size);
-    drawShape(ctx, shape, rgbStr(colRgb), t.x, t.y, Math.max(3, t.size * 0.82));
-    drawShape(ctx, shape, rgbStr(lightenRgb(colRgb, 0.35)), t.x, t.y, Math.max(2, t.size * 0.45));
-    drawShape(ctx, shape, t.level >= t.maxLevel ? '#ffd700' : secStr, t.x, t.y, t.size, 2);
+    drawAura(ctx, aura, t.x, t.y - 3, s, secStr, tick, false);
 
-    // Weapon barrel
-    drawBarrelVisual(ctx, bstyle, t.x, t.y, t.size, t.angle, rgbStr(colRgb), secStr, t.recoil, tick);
+    // 3) 2.5D Elevated Tower Body & Roof Spire
+    const topY = t.y - 8;
+    // Extruded vertical stone tower shaft
+    ctx.fillStyle = '#4e5463';
+    ctx.fillRect(t.x - s * 0.62, topY, s * 1.24, 13);
+    ctx.fillStyle = '#777e8f';
+    ctx.fillRect(t.x - s * 0.56, topY, s * 0.52, 12);
+    ctx.strokeStyle = '#20242d';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(t.x - s * 0.62, topY, s * 1.24, 13);
 
-    // Orbiting Glowing Elemental Orbs (Dota Element TD signature visual)
-    const els = (t.data.elements || []).filter(el => el && el !== 'neutral');
+    if (isArrow) {
+      // Classic WC3 Blue-Shingled Guard Watchtower Roof!
+      const roofPts = [[t.x, topY - s * 0.95], [t.x + s * 0.92, topY + 4], [t.x - s * 0.92, topY + 4]];
+      drawPolygon(ctx, roofPts, '#1e4fa8', '#0d2654', 1.8);
+      drawPolygon(ctx, [[t.x, topY - s * 0.95], [t.x + s * 0.3, topY + 4], [t.x - s * 0.55, topY + 4]], '#3b78e7', null, 0);
+      // Roof shingle lines
+      ctx.strokeStyle = 'rgba(10, 22, 48, 0.55)'; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(t.x - s * 0.5, topY - s * 0.2); ctx.lineTo(t.x + s * 0.5, topY - s * 0.2);
+      ctx.moveTo(t.x - s * 0.72, topY + 0.5); ctx.lineTo(t.x + s * 0.72, topY + 0.5);
+      ctx.stroke();
+      // Gold spire finial
+      ctx.fillStyle = '#ffd700'; ctx.beginPath(); ctx.arc(t.x, topY - s * 0.95, 2.8, 0, Math.PI * 2); ctx.fill();
+    } else if (isCannon) {
+      // Classic WC3 Heavy Iron Cannon Bastion
+      drawShape(ctx, 'octagon', '#363b45', t.x, topY, s * 0.88);
+      drawShape(ctx, 'octagon', '#5b6373', t.x, topY, s * 0.7);
+      drawShape(ctx, 'octagon', '#c49a6c', t.x, topY, s * 0.88, 1.8);
+    } else {
+      // Element Spire & Dual-Element Fantasy Citadel (Shaded Colored Roof/Crystal Shrine)
+      const darkStr = rgbStr(darkenRgb(colRgb, 0.32));
+      const lightStr = rgbStr(lightenRgb(colRgb, 0.36));
+      // Shingled Elemental Shrine Canopy
+      drawShape(ctx, shape, darkStr, t.x, topY, s * 0.92);
+      drawShape(ctx, shape, colStr, t.x, topY - 1, Math.max(4, s * 0.76));
+      drawShape(ctx, shape, lightStr, t.x - 2, topY - 3, Math.max(2, s * 0.4));
+      drawShape(ctx, shape, t.level >= t.maxLevel ? '#ffd700' : secStr, t.x, topY, s * 0.92, 2);
+    }
+
+    // 4) Weapon barrel / elemental focus mounted on tower top
+    drawBarrelVisual(ctx, bstyle, t.x, topY, s * 0.9, t.angle, colStr, secStr, t.recoil, tick);
+
+    // 5) WC3 Wooden Construction Scaffolding (briefly visible when first built!)
+    if (t.buildAnim > 0) {
+      const a = Math.min(1, t.buildAnim / 18);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = '#a87038'; ctx.lineWidth = 3;
+      ctx.strokeRect(t.x - s, t.y - s, s * 2, s * 2);
+      ctx.beginPath();
+      ctx.moveTo(t.x - s, t.y - s); ctx.lineTo(t.x + s, t.y + s);
+      ctx.moveTo(t.x + s, t.y - s); ctx.lineTo(t.x - s, t.y + s);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6) Orbiting Glowing Elemental Orbs (Dota Element TD signature visual)
     if (els.length > 0) {
       const orbCount = Math.max(els.length, Math.min(4, els.length + Math.floor((t.level - 1) / 2)));
-      const orbitR = t.size + 9;
+      const orbitR = s + 10;
       for (let oi = 0; oi < orbCount; oi++) {
         const elKey = els[oi % els.length];
         const ocol = ELEMENT_COLORS[elKey] || secStr;
         const ang = tick * 0.055 + (oi * Math.PI * 2) / orbCount;
         const ox = t.x + Math.cos(ang) * orbitR;
-        const oy = t.y + Math.sin(ang) * orbitR;
-        if (vfx) vfx.drawGlow(ctx, ox, oy, 15, ocol, 0.72);
+        const oy = topY + Math.sin(ang) * orbitR * 0.75;
+        if (vfx) vfx.drawGlow(ctx, ox, oy, 15, ocol, 0.75);
         ctx.fillStyle = ocol;
         ctx.beginPath(); ctx.arc(ox, oy, 4.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ffffff';
@@ -724,21 +842,24 @@ class WebRenderer {
       }
     }
 
-    // Level stars + number
-    if (t.level > 1) {
-      ctx.fillStyle = '#ffe150';
-      for (let lv = 0; lv < Math.min(5, t.level); lv++) {
-        const sa = -Math.PI / 2 + (lv - (t.level - 1) / 2) * 0.35;
-        ctx.beginPath();
-        ctx.arc(t.x + Math.cos(sa) * (t.size + 4), t.y - Math.sin(sa) * (t.size + 4), 2.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    // 7) WC3-style Green Rank Bar + Level badge
+    const barW = s * 1.9;
+    const barX = t.x - barW / 2;
+    const barY = topY - s - 9;
+    ctx.fillStyle = '#10141a';
+    ctx.fillRect(barX - 1, barY - 1, barW + 2, 5);
+    ctx.fillStyle = t.level >= t.maxLevel ? '#ffd700' : '#2ecc71';
+    ctx.fillRect(barX, barY, barW * (t.level / Math.max(1, t.maxLevel)), 3);
+
+    ctx.fillStyle = 'rgba(12, 16, 24, 0.85)';
+    ctx.beginPath(); ctx.arc(t.x + s * 0.72, t.y + s * 0.5, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = t.level >= t.maxLevel ? '#ffd700' : '#b8c4db';
+    ctx.lineWidth = 1.2; ctx.stroke();
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.font = 'bold 10px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(t.level), t.x, t.y + 1);
+    ctx.fillText(String(t.level), t.x + s * 0.72, t.y + s * 0.5 + 0.5);
   }
 
   drawEnemy(ctx, e, tick, vfx) {
@@ -751,31 +872,33 @@ class WebRenderer {
     const feat = e.data.feature_style || 'eyes';
     const aura = e.data.aura_style || 'none';
     const s = e.size;
+    const bob = e.canMove ? Math.abs(Math.sin(tick * 0.24 + e.x * 0.05)) * 2.4 : 0;
+    const drawY = e.y - bob;
 
     // Shadow & boss/aura glow
-    ctx.fillStyle = 'rgba(12, 16, 24, 0.65)';
-    ctx.beginPath(); ctx.ellipse(e.x, e.y + s * 0.72, s, Math.max(4, s * 0.32), 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(8, 12, 18, 0.68)';
+    ctx.beginPath(); ctx.ellipse(e.x + 2, e.y + s * 0.72, s * 1.05, Math.max(4.5, s * 0.36), 0, 0, Math.PI * 2); ctx.fill();
     if (vfx && (e.isBoss || aura !== 'none')) {
-      vfx.drawGlow(ctx, e.x, e.y, s * (e.isBoss ? 2.5 : 1.7), secStr, e.isBoss ? 0.52 : 0.32);
+      vfx.drawGlow(ctx, e.x, drawY, s * (e.isBoss ? 2.5 : 1.7), secStr, e.isBoss ? 0.52 : 0.32);
     }
 
-    drawAura(ctx, aura, e.x, e.y, s, secStr, tick, e.isBoss);
+    drawAura(ctx, aura, e.x, drawY, s, secStr, tick, e.isBoss);
 
     if (feat === 'wings') {
-      drawEnemyFeatureVisual(ctx, 'wings', e.x, e.y, s, e.facingAngle, colStr, secStr, tick);
+      drawEnemyFeatureVisual(ctx, 'wings', e.x, drawY, s, e.facingAngle, colStr, secStr, tick);
     }
 
     if (e.hitFlash > 0) {
-      drawShape(ctx, shape, '#ffffff', e.x, e.y, s + 1.5);
-      drawShape(ctx, shape, rgbStr(lightenRgb(colRgb, 0.65)), e.x, e.y, Math.max(3, s * 0.72));
+      drawShape(ctx, shape, '#ffffff', e.x, drawY, s + 1.5);
+      drawShape(ctx, shape, rgbStr(lightenRgb(colRgb, 0.65)), e.x, drawY, Math.max(3, s * 0.72));
     } else {
-      drawShape(ctx, shape, rgbStr(darkenRgb(colRgb, 0.3)), e.x, e.y, s);
-      drawShape(ctx, shape, colStr, e.x, e.y, Math.max(3, s * 0.82));
-      drawShape(ctx, shape, rgbStr(lightenRgb(colRgb, 0.35)), e.x, e.y, Math.max(2, s * 0.42));
-      drawShape(ctx, shape, secStr, e.x, e.y, s, e.isBoss ? 2.2 : 1.2);
+      drawShape(ctx, shape, rgbStr(darkenRgb(colRgb, 0.3)), e.x, drawY, s);
+      drawShape(ctx, shape, colStr, e.x, drawY, Math.max(3, s * 0.82));
+      drawShape(ctx, shape, rgbStr(lightenRgb(colRgb, 0.35)), e.x, drawY, Math.max(2, s * 0.42));
+      drawShape(ctx, shape, secStr, e.x, drawY, s, e.isBoss ? 2.2 : 1.2);
     }
 
-    drawEnemyFeatureVisual(ctx, feat === 'wings' ? 'eyes' : feat, e.x, e.y, s, e.facingAngle, colStr, secStr, tick);
+    drawEnemyFeatureVisual(ctx, feat === 'wings' ? 'eyes' : feat, e.x, drawY, s, e.facingAngle, colStr, secStr, tick);
 
     // Frozen crystal prism
     if (e.effects.some(ef => ef.type === 'freeze')) {
