@@ -27,7 +27,55 @@ class WebVFX {
     this.flashAlpha = 0;
     this.flashColor = '#ffffff';
     this.theme = 'grassland';
+    this._glowCache = new Map();
+    this._decalCache = new Map();
     this.setTheme('grassland');
+  }
+
+  _getGlowSprite(color) {
+    const key = String(color || '#ffffff');
+    let spr = this._glowCache.get(key);
+    if (spr) return spr;
+    if (this._glowCache.size > 48) this._glowCache.clear();
+    const sz = 64;
+    const c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const gctx = c.getContext('2d');
+    const grad = gctx.createRadialGradient(sz / 2, sz / 2, 0, sz / 2, sz / 2, sz / 2);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.28, key);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, sz, sz);
+    this._glowCache.set(key, c);
+    return c;
+  }
+
+  _getDecalSprite(kind) {
+    let spr = this._decalCache.get(kind);
+    if (spr) return spr;
+    const sz = 64;
+    const c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const gctx = c.getContext('2d');
+    const g = gctx.createRadialGradient(sz / 2, sz / 2, 2, sz / 2, sz / 2, sz / 2);
+    if (kind === 'frost') {
+      g.addColorStop(0, 'rgba(200, 250, 255, 0.48)');
+      g.addColorStop(0.7, 'rgba(80, 210, 255, 0.25)');
+      g.addColorStop(1, 'rgba(80, 210, 255, 0)');
+    } else if (kind === 'acid') {
+      g.addColorStop(0, 'rgba(180, 255, 90, 0.48)');
+      g.addColorStop(0.75, 'rgba(70, 200, 50, 0.28)');
+      g.addColorStop(1, 'rgba(40, 140, 20, 0)');
+    } else {
+      g.addColorStop(0, 'rgba(255, 110, 30, 0.34)');
+      g.addColorStop(0.45, 'rgba(20, 14, 12, 0.48)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    }
+    gctx.fillStyle = g;
+    gctx.fillRect(0, 0, sz, sz);
+    this._decalCache.set(kind, c);
+    return c;
   }
 
   clear() {
@@ -43,7 +91,7 @@ class WebVFX {
   setTheme(theme) {
     this.theme = theme || 'grassland';
     this.ambient = [];
-    const count = 42;
+    const count = 24;
     for (let i = 0; i < count; i++) {
       this.ambient.push(this._makeAmbient(true));
     }
@@ -135,8 +183,8 @@ class WebVFX {
         spark: opts.spark !== false
       });
     }
-    if (this.particles.length > 750) {
-      this.particles.splice(0, this.particles.length - 750);
+    if (this.particles.length > 320) {
+      this.particles.splice(0, this.particles.length - 320);
     }
   }
 
@@ -296,66 +344,43 @@ class WebVFX {
 
   drawGlow(ctx, x, y, radius, color, alpha = 0.45) {
     if (this.quality === 'low' || radius <= 2) return;
-    ctx.save();
+    const spr = this._getGlowSprite(color);
+    const prevComp = ctx.globalCompositeOperation;
+    const prevAlpha = ctx.globalAlpha;
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = alpha;
-    const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.28, color);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    ctx.drawImage(spr, x - radius, y - radius, radius * 2, radius * 2);
+    ctx.globalCompositeOperation = prevComp;
+    ctx.globalAlpha = prevAlpha;
   }
 
   drawDecals(ctx) {
+    if (!this.decals.length) return;
+    const prevAlpha = ctx.globalAlpha;
     for (const d of this.decals) {
       const fade = Math.min(1, d.life / 60);
-      ctx.save();
+      const spr = this._getDecalSprite(d.kind);
       ctx.globalAlpha = fade;
-      if (d.kind === 'frost') {
-        const g = ctx.createRadialGradient(d.x, d.y, 2, d.x, d.y, d.radius);
-        g.addColorStop(0, 'rgba(200, 250, 255, 0.45)');
-        g.addColorStop(0.7, 'rgba(80, 210, 255, 0.25)');
-        g.addColorStop(1, 'rgba(80, 210, 255, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (d.kind === 'acid') {
-        const g = ctx.createRadialGradient(d.x, d.y, 2, d.x, d.y, d.radius);
-        g.addColorStop(0, 'rgba(180, 255, 90, 0.48)');
-        g.addColorStop(0.75, 'rgba(70, 200, 50, 0.28)');
-        g.addColorStop(1, 'rgba(40, 140, 20, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        const g = ctx.createRadialGradient(d.x, d.y, 2, d.x, d.y, d.radius);
-        g.addColorStop(0, 'rgba(255, 110, 30, 0.34)');
-        g.addColorStop(0.45, 'rgba(20, 14, 12, 0.48)');
-        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
+      ctx.drawImage(spr, d.x - d.radius, d.y - d.radius, d.radius * 2, d.radius * 2);
     }
+    ctx.globalAlpha = prevAlpha;
   }
 
   drawForeground(ctx) {
-    // 1) Living Biome Weather
-    const ambCount = this.quality === 'high' ? this.ambient.length : (this.quality === 'medium' ? 20 : 8);
+    // 1) Living Biome Weather (using cached glow sprites for locked 60 FPS)
+    const ambCount = this.quality === 'high' ? this.ambient.length : (this.quality === 'medium' ? 14 : 6);
+    const useAmbGlow = this.quality !== 'low' && (this.theme === 'lava' || this.theme === 'void' || this.theme === 'grassland');
     ctx.save();
     for (let i = 0; i < ambCount; i++) {
       const a = this.ambient[i];
       const twinkle = 0.55 + 0.45 * Math.sin(a.phase * 1.8);
-      if (this.quality !== 'low' && (this.theme === 'lava' || this.theme === 'void' || this.theme === 'grassland')) {
-        this.drawGlow(ctx, a.x, a.y, a.size * 4.2, a.color, 0.35 * twinkle);
+      if (useAmbGlow) {
+        const spr = this._getGlowSprite(a.color);
+        const r = a.size * 3.8;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.34 * twinkle;
+        ctx.drawImage(spr, a.x - r, a.y - r, r * 2, r * 2);
+        ctx.globalCompositeOperation = 'source-over';
       }
       ctx.globalAlpha = a.alpha * twinkle;
       ctx.fillStyle = a.color;
@@ -433,14 +458,9 @@ class WebVFX {
       const fade = s.life / s.maxLife;
 
       if (s.fillAlpha > 0) {
-        ctx.globalAlpha = s.fillAlpha * fade;
-        const g = ctx.createRadialGradient(s.x, s.y, r * 0.25, s.x, s.y, r);
-        g.addColorStop(0, 'rgba(255,255,255,0)');
-        g.addColorStop(1, s.color);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
-        ctx.fill();
+        const spr = this._getGlowSprite(s.color);
+        ctx.globalAlpha = s.fillAlpha * 0.7 * fade;
+        ctx.drawImage(spr, s.x - r, s.y - r, r * 2, r * 2);
       }
 
       ctx.globalAlpha = 0.92 * fade;

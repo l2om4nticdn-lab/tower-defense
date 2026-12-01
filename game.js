@@ -283,7 +283,7 @@
       this.size = this.data.size;
       this.angle = 0;
       this.recoil = 0;
-      this.buildAnim = 24;
+      this.buildAnim = 30;
       this.refundRatio = refundRatio;
     }
 
@@ -451,6 +451,11 @@
       await this._loadAllData();
       this._applySavedSettings();
       this.availableTowers = Object.entries(this.data.towers || {}).slice(0, 8);
+      this.availableTowersNorm = this.availableTowers.map(([tid, tdata]) => ({ tid, norm: normalizeTower(tdata) }));
+      this._lastHudSig = '';
+      this._lastShopSig = '';
+      this._lastInspSig = '';
+      this._renderQueue = [];
 
       const params = new URLSearchParams(window.location.search);
       const urlMap = params.get('map');
@@ -481,22 +486,25 @@
         this.openMpDialog();
       }
 
-      // Fixed 60 FPS loop
+      // Smooth 60 FPS loop (capped catch-up steps to prevent micro-stutter hitches)
       let last = performance.now();
       let acc = 0;
       const step = 1000 / 60;
       const frame = (now) => {
-        const delta = Math.min(100, now - last);
+        const delta = Math.min(50, Math.max(0, now - last));
         last = now;
         acc += delta;
 
-        while (acc >= step) {
+        let subSteps = 0;
+        while (acc >= step && subSteps < 2) {
           this.tick++;
           if (this.screenMode === 'game') {
             this.updateGame();
           }
           acc -= step;
+          subSteps++;
         }
+        if (acc > step * 2) acc = 0;
 
         if (this.screenMode === 'game') {
           this.drawGame();
@@ -644,6 +652,8 @@
       this.selectedTowerData = null;
       this.selectedTowerObj = null;
 
+      this._lastHudSig = '';
+      this._lastShopSig = '';
       this._showBanner(this.currentMapName, 140);
       const qn = document.getElementById('quick-stage-name');
       if (qn) qn.textContent = this.currentMapName.split(':')[0];
@@ -1314,14 +1324,14 @@
       ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
       ctx.translate(shake.x, shake.y);
 
-      // 1) Cached procedural Warcraft III 2.5D biome terrain + sculpted cliff trench
-      ctx.drawImage(this.renderer.getTerrainCanvas(this.currentMapId, this.mapTheme, LOGICAL_W, LOGICAL_H, this.path), 0, 0);
+      // 1) Cached procedural Warcraft III 2.5D biome terrain + sculpted cliff trench + baked static props
+      ctx.drawImage(this.renderer.getTerrainCanvas(this.currentMapId, this.mapTheme, LOGICAL_W, LOGICAL_H, this.path, this.decorations), 0, 0);
 
-      // 2) Portal/Castle, Decals, Spots, Decorations
+      // 2) Portal/Castle, Decals, Spots, Animated/Interactive Decorations
       this.renderer.drawPath(ctx, this.path, pal, this.tick, this.vfx);
       this.vfx.drawDecals(ctx);
       this.renderer.drawTowerSpots(ctx, this.towerSpots, this.towers, this.tick, this.placingTower);
-      this.renderer.drawDecorations(ctx, this.decorations, this.obstacles, this.tick, this.vfx);
+      this.renderer.drawDecorations(ctx, this.decorations, this.obstacles, this.tick, this.vfx, true);
 
       // 3) Fusion Energy Links
       this._drawFusionLinks(ctx);
@@ -1337,10 +1347,18 @@
         ctx.restore();
       }
 
-      // 5) Entities
-      for (const e of this.enemies) this.renderer.drawEnemy(ctx, e, this.tick, this.vfx);
-      for (const t of this.towers) this.renderer.drawTower(ctx, t, this.tick, this.vfx);
-      for (const b of this.bullets) this.renderer.drawBullet(ctx, b, this.vfx);
+      // 5) True Y-Sorted 2.5D Entities (Towers, Scaffolding, and Monsters sorted by Y depth!)
+      const rq = this._renderQueue || (this._renderQueue = []);
+      rq.length = 0;
+      for (let i = 0; i < this.enemies.length; i++) rq.push({ kind: 0, y: this.enemies[i].y, ref: this.enemies[i] });
+      for (let i = 0; i < this.towers.length; i++) rq.push({ kind: 1, y: this.towers[i].y, ref: this.towers[i] });
+      rq.sort((a, b) => a.y - b.y);
+      for (let i = 0; i < rq.length; i++) {
+        const item = rq[i];
+        if (item.kind === 0) this.renderer.drawEnemy(ctx, item.ref, this.tick, this.vfx);
+        else this.renderer.drawTower(ctx, item.ref, this.tick, this.vfx);
+      }
+      for (let i = 0; i < this.bullets.length; i++) this.renderer.drawBullet(ctx, this.bullets[i], this.vfx);
 
       // 6) Placement Preview
       if (this.placingTower && this.selectedTowerData) {
@@ -1481,6 +1499,13 @@
     }
 
     _syncHUD() {
+      const rem = (!this.waveComplete && this.currentWave)
+        ? Object.values(this.currentWave.enemies || {}).reduce((a, b) => a + b, 0) + this.enemies.length + ((this.currentWave.boss && !this.bossSpawned) ? 1 : 0)
+        : 0;
+      const sig = `${this.health}|${this.money}|${this.elementPoints}|${this.elementBuildMode}|${this.towers.length}|${this.wave}|${this.score}|${this.kills}|${this.placingTower}|${this.paused}|${this.waveComplete}|${rem}|${this.autoWave}|${this.timeScale}|${this.difficulty}|${this.currentMapId}`;
+      if (sig === this._lastHudSig) return;
+      this._lastHudSig = sig;
+
       document.getElementById('hud-hp').textContent = this.health;
       document.getElementById('hud-money').textContent = this.money;
       const lumEl = document.getElementById('hud-lumber');
@@ -1712,12 +1737,17 @@
     }
 
     _updateShopAffordability() {
+      const elSig = ELEMENT_ORDER.map(e => this.elementLevels[e] || 0).join('');
+      const sig = `${this.money}|${this.placingTower}|${this.selectedTowerId}|${this.elementBuildMode}|${elSig}`;
+      if (sig === this._lastShopSig) return;
+      this._lastShopSig = sig;
+
       const cards = document.querySelectorAll('#tower-shop .shop-card');
+      const list = this.availableTowersNorm || this.availableTowers.map(([tid, tdata]) => ({ tid, norm: normalizeTower(tdata) }));
       cards.forEach((card, idx) => {
-        const pair = this.availableTowers[idx];
-        if (!pair) return;
-        const [tid, tdata] = pair;
-        const norm = normalizeTower(tdata);
+        const entry = list[idx];
+        if (!entry) return;
+        const { tid, norm } = entry;
         const unlocked = this.hasRequiredElements(norm.elements);
         card.classList.toggle('locked', !unlocked);
         card.classList.toggle('unaffordable', unlocked && this.money < norm.cost);
@@ -2515,6 +2545,16 @@
         this.sound.play('ui_click');
       });
       document.getElementById('btn-mp-action').addEventListener('click', () => this.handleMpActionButton());
+      const mbToggle = document.getElementById('btn-mp-mb-toggle');
+      if (mbToggle) {
+        mbToggle.addEventListener('click', () => {
+          const board = document.getElementById('mp-leaderboard');
+          if (!board) return;
+          const collapsed = board.classList.toggle('collapsed');
+          mbToggle.textContent = collapsed ? '▴' : '▾';
+          this.sound.play('ui_click');
+        });
+      }
       document.getElementById('btn-mp-chat-toggle').addEventListener('click', () => {
         const box = document.getElementById('mp-chat-box');
         if (box) {
