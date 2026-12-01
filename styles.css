@@ -31,16 +31,28 @@ html, body {
   background: var(--bg-deep);
   color: var(--text-main);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
 }
 
 .app-shell {
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100dvh;
+  height: var(--app-vh, 100dvh);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: radial-gradient(circle at 50% 0%, #1c2745 0%, #0d1220 70%);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+button {
+  touch-action: manipulation;
 }
 
 .hidden {
@@ -913,9 +925,97 @@ dialog.game-dialog[open] {
 }
 
 /* ==========================================
-   RESPONSIVE MOBILE / TABLET
+   MOBILE CANCEL PILL, TOAST & IMMERSIVE MODE
    ========================================== */
-@media (max-width: 980px) {
+.cancel-place-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 2px solid #ffd859;
+  background: rgba(214, 48, 49, 0.94);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.88rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.mobile-fs-toast {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: min(92vw, 460px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(14, 20, 36, 0.94);
+  border: 1.5px solid var(--gold);
+  color: #fff4c2;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+/* Immersive / Fullscreen mode (works identically on iOS Safari & Android Chrome) */
+body.immersive-mode .hud-top {
+  padding: 3px 8px;
+  gap: 5px;
+  background: rgba(12, 16, 28, 0.88);
+}
+
+body.immersive-mode .hud-stage-info {
+  display: none;
+}
+
+body.immersive-mode .stat-chip {
+  padding: 3px 7px;
+  font-size: 0.82rem;
+}
+
+body.immersive-mode .hud-btn {
+  padding: 5px 8px;
+  font-size: 0.76rem;
+}
+
+body.immersive-mode .hud-bottom {
+  padding: 4px 8px;
+  background: rgba(12, 16, 28, 0.9);
+}
+
+body.immersive-mode .shop-header {
+  display: none;
+}
+
+body.immersive-mode .shop-card {
+  flex: 0 0 86px;
+  padding: 4px 6px;
+}
+
+body.immersive-mode .shop-card-meta,
+body.immersive-mode .shop-card-eff {
+  display: none;
+}
+
+body.immersive-mode .tower-inspector {
+  position: fixed;
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  z-index: 15;
+  width: min(300px, 90vw);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+/* ==========================================
+   RESPONSIVE MOBILE / TABLET (iOS & Android)
+   ========================================== */
+@media (max-width: 980px), (max-height: 560px) {
   .title-columns {
     grid-template-columns: 1fr;
   }
@@ -928,13 +1028,86 @@ dialog.game-dialog[open] {
   .chapter-tabs {
     grid-template-columns: repeat(2, 1fr);
   }
-  .hud-bottom {
-    flex-direction: column;
-  }
-  .tower-inspector {
-    width: 100%;
+  .stage-grid {
+    grid-template-columns: 1fr;
   }
   .combo-grid {
     grid-template-columns: 1fr;
   }
+
+  /* Compact single-row scrollable Top HUD so the playfield stays huge */
+  .hud-top {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+  .hud-top::-webkit-scrollbar { display: none; }
+  .hud-stage-info { display: none; }
+  .hud-controls { flex-wrap: nowrap; gap: 4px; }
+  .stat-chip { padding: 4px 7px; font-size: 0.8rem; white-space: nowrap; }
+  .hud-btn { padding: 6px 8px; font-size: 0.76rem; }
+  .hud-score { min-width: auto; white-space: nowrap; }
+  .hud-wave { font-size: 0.82rem; }
+  .hud-kills { display: none; }
+
+  /* Compact Bottom Shop + Floating Tower Inspector */
+  .hud-bottom {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .shop-header {
+    display: none;
+  }
+  .tower-shop {
+    gap: 5px;
+    scrollbar-width: none;
+  }
+  .tower-shop::-webkit-scrollbar { display: none; }
+  .shop-card {
+    flex: 0 0 82px;
+    max-width: 92px;
+    padding: 4px 5px;
+  }
+  .shop-card-name { font-size: 0.68rem; }
+  .shop-card-key { display: none; }
+  .shop-card-cost { font-size: 0.76rem; }
+  .shop-card-icon { width: 26px; height: 26px; }
+  .shop-card-meta, .shop-card-eff { display: none; }
+
+  /* Float Inspector above the shop so canvas never shrinks when selecting a tower */
+  .tower-inspector {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 15;
+    width: min(340px, 94vw);
+    padding: 7px 9px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+  }
+
+  /* Canvas sized with exact 1200:800 aspect ratio via JS fitCanvas for 100% accurate touch taps */
+  #game-canvas {
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 1200 / 800;
+  }
+}
+
+/* Extra-tight phone landscape (e.g. iPhone/Android rotated horizontally) */
+@media (max-height: 460px) and (orientation: landscape) {
+  .title-banner { padding: 10px 14px; }
+  .game-logo { font-size: 1.5rem; }
+  .game-subtitle { display: none; }
+  .menu-btn { padding: 9px 14px; font-size: 0.9rem; }
+
+  .hud-top { padding: 2px 6px; }
+  .hud-bottom { padding: 2px 6px; }
+  .shop-card { flex: 0 0 74px; padding: 3px 4px; }
+  .shop-card-icon { width: 22px; height: 22px; }
+  .boss-hp-bar { top: 4px; padding: 4px 10px; }
+  .boss-hp-track { height: 8px; }
+  .wave-banner { top: 42px; padding: 4px 16px; font-size: 0.85rem; }
 }

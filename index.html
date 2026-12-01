@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1320">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TD Advanced">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
   <title>Tower Defense Advanced — 50 Stages Ultra-VFX Web Edition</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -138,6 +146,12 @@
 
         <!-- Wave / Event Banner -->
         <div id="wave-banner" class="wave-banner hidden">WAVE 1</div>
+
+        <!-- Mobile Tap-to-Cancel Placement Pill -->
+        <button type="button" id="btn-cancel-place" class="cancel-place-pill hidden">✕ Cancel Placement</button>
+
+        <!-- Fullscreen / iOS Immersive Toast -->
+        <div id="mobile-fs-toast" class="mobile-fs-toast hidden" role="status" aria-live="polite"></div>
       </div>
 
       <!-- Bottom Shop + Selected Tower Panel -->

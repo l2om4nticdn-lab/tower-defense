@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#223462"/>
+      <stop offset="100%" stop-color="#0d1322"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff4b0"/>
+      <stop offset="55%" stop-color="#ffd24d"/>
+      <stop offset="100%" stop-color="#ff8c28"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#81ecec" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#00b894" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#00b894" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="195" fill="url(#glow)"/>
+  <polygon points="256,82 396,178 344,352 168,352 116,178" fill="#17243d" stroke="url(#gold)" stroke-width="18" stroke-linejoin="round"/>
+  <polygon points="256,128 352,196 316,316 196,316 160,196" fill="#00b894" stroke="#a8ffdf" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="242" y="138" width="28" height="150" rx="12" fill="#222a3a" stroke="#fff4b0" stroke-width="6" transform="rotate(35 256 240)"/>
+  <circle cx="256" cy="240" r="34" fill="#0e1628" stroke="url(#gold)" stroke-width="10"/>
+  <circle cx="256" cy="240" r="14" fill="#81ecec"/>
+  <text x="256" y="446" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="62" fill="url(#gold)">TD 50</text>
+</svg>

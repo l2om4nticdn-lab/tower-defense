@@ -1260,6 +1260,9 @@
       if (mode === 'title') {
         this._updateTitleStatusPill();
       }
+      if (mode === 'game') {
+        requestAnimationFrame(() => this._syncViewportAndCanvas());
+      }
     }
 
     _showBanner(text, frames = 130) {
@@ -1297,6 +1300,9 @@
       const spdBtn = document.getElementById('btn-speed');
       spdBtn.textContent = `x${this.timeScale} (F)`;
       spdBtn.className = `hud-btn ${this.timeScale > 1 ? 'btn-amber' : 'btn-slate'}`;
+
+      const cancelPill = document.getElementById('btn-cancel-place');
+      if (cancelPill) cancelPill.classList.toggle('hidden', !this.placingTower);
     }
 
     _syncBossBar() {
@@ -1640,14 +1646,103 @@
       this.sound.play('ui_click');
     }
 
-    toggleFullscreen() {
-      try {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.();
-        } else {
-          document.exitFullscreen?.();
+    _isIOS() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    _isStandalonePWA() {
+      return window.matchMedia?.('(display-mode: fullscreen)').matches ||
+        window.matchMedia?.('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+    }
+
+    _showFsToast(msg, ms = 3600) {
+      const el = document.getElementById('mobile-fs-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(this._fsToastTimer);
+      this._fsToastTimer = setTimeout(() => el.classList.add('hidden'), ms);
+    }
+
+    _syncViewportAndCanvas() {
+      const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+      document.documentElement.style.setProperty('--app-vh', `${Math.round(vh)}px`);
+
+      const wrap = document.getElementById('canvas-wrap');
+      if (!wrap || !this.canvas) return;
+      const cw = wrap.clientWidth;
+      const ch = wrap.clientHeight;
+      if (cw <= 0 || ch <= 0) return;
+
+      const scale = Math.min(cw / LOGICAL_W, ch / LOGICAL_H);
+      this.canvas.style.width = `${Math.floor(LOGICAL_W * scale)}px`;
+      this.canvas.style.height = `${Math.floor(LOGICAL_H * scale)}px`;
+    }
+
+    _syncFullscreenButtons() {
+      const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const isImmersive = document.body.classList.contains('immersive-mode');
+      const active = isNativeFs || isImmersive;
+
+      const hudFs = document.getElementById('btn-fullscreen');
+      if (hudFs) {
+        hudFs.className = `hud-btn ${active ? 'btn-emerald' : 'btn-slate'}`;
+        hudFs.textContent = active ? '⤢' : '⛶';
+      }
+      const setFs = document.getElementById('set-fullscreen-btn');
+      if (setFs) {
+        setFs.className = `hud-btn ${active ? 'btn-emerald' : 'btn-slate'}`;
+        setFs.textContent = active ? '🖥️ Fullscreen: ON' : '🖥️ Fullscreen (F11)';
+      }
+    }
+
+    async toggleFullscreen() {
+      const root = document.documentElement;
+      const reqFs = root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen;
+      const exitFs = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+      const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const isImmersive = document.body.classList.contains('immersive-mode');
+
+      // 1) Android / Desktop / iPadOS with Fullscreen API support
+      if (reqFs && !this._isIOS()) {
+        try {
+          if (!isNativeFs) {
+            await reqFs.call(root, { navigationUI: 'hide' }).catch(() => reqFs.call(root));
+            document.body.classList.add('immersive-mode');
+            // Try locking landscape on mobile Android for wider playfield
+            if (window.innerWidth <= 980 && screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+          } else {
+            document.body.classList.remove('immersive-mode');
+            if (exitFs) await exitFs.call(document).catch(() => {});
+            if (screen.orientation && screen.orientation.unlock) {
+              try { screen.orientation.unlock(); } catch (_) {}
+            }
+          }
+        } catch (_) {
+          // Fallback to immersive mode if browser refuses native fullscreen
+          document.body.classList.toggle('immersive-mode');
         }
-      } catch (_) {}
+      } else {
+        // 2) iOS Safari / iPhone (no native Fullscreen API) -> Immersive Fullscreen + PWA tip
+        const nextState = !isImmersive;
+        document.body.classList.toggle('immersive-mode', nextState);
+        if (nextState) {
+          window.scrollTo(0, 1);
+          if (this._isIOS() && !this._isStandalonePWA()) {
+            this._showFsToast('📱 เปิดโหมดเต็มจอแล้ว! สำหรับ iPhone แบบไร้แถบ 100%: กดปุ่มแชร์ (Share) → เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)', 5000);
+          } else {
+            this._showFsToast('⛶ Fullscreen Mode ON', 1800);
+          }
+        }
+      }
+
+      this._syncFullscreenButtons();
+      requestAnimationFrame(() => this._syncViewportAndCanvas());
+      setTimeout(() => this._syncViewportAndCanvas(), 250);
     }
 
     // ==========================================
@@ -1743,6 +1838,37 @@
     _bindDOM() {
       // Unlock Web Audio on first pointer/key interaction
       window.addEventListener('pointerdown', () => this.sound.unlock(), { once: true });
+
+      // Keep canvas & mobile viewport perfectly sized across iOS/Android address bar & orientation changes
+      const onResize = () => {
+        this._syncViewportAndCanvas();
+        setTimeout(() => this._syncViewportAndCanvas(), 180);
+      };
+      window.addEventListener('resize', onResize);
+      window.addEventListener('orientationchange', onResize);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', onResize);
+      }
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) document.body.classList.remove('immersive-mode');
+        this._syncFullscreenButtons();
+        onResize();
+      });
+      document.addEventListener('webkitfullscreenchange', () => {
+        if (!document.webkitFullscreenElement) document.body.classList.remove('immersive-mode');
+        this._syncFullscreenButtons();
+        onResize();
+      });
+      requestAnimationFrame(() => this._syncViewportAndCanvas());
+
+      // Mobile Cancel Placement Pill
+      document.getElementById('btn-cancel-place').addEventListener('click', () => {
+        this.placingTower = false;
+        this.selectedTowerData = null;
+        this.sound.play('ui_click');
+        this._updateShopAffordability();
+        this._syncHUD();
+      });
 
       // Canvas pointer & touch
       this.canvas.addEventListener('pointermove', (e) => {

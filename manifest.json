@@ -1,0 +1,20 @@
+{
+  "name": "Tower Defense Advanced — 50 Stages Ultra-VFX",
+  "short_name": "TD Advanced",
+  "description": "50 Stages Campaign Tower Defense with Tower Fusion, Boss Battles, Procedural SFX, and Ultra-VFX",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0e1320",
+  "theme_color": "#0e1320",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
