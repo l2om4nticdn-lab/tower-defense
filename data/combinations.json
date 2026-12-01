@@ -1,0 +1,403 @@
+{
+    "basic_tower+sniper_tower": {
+        "tower1": "basic_tower",
+        "tower2": "sniper_tower",
+        "towers": [
+            "basic_tower",
+            "sniper_tower"
+        ],
+        "result": "hybrid_tower",
+        "result_name": "Hawkeye Ballista",
+        "fuse_cost": 150,
+        "unlocked": true,
+        "effects": [
+            "bleed"
+        ],
+        "description": " Archer Guard + Rail Sniper → Long-range piercing dual-ballista with heavy bleed",
+        "result_tower": {
+            "name": "Hawkeye Ballista",
+            "type": "hybrid",
+            "cost": 550,
+            "damage": 95.0,
+            "range": 320.0,
+            "attack_speed": 1.15,
+            "proj_speed": 18.0,
+            "effects": [
+                "bleed"
+            ],
+            "appearance": {
+                "shape": "cross",
+                "barrel_style": "dual",
+                "aura_style": "ring",
+                "color": "#00b894",
+                "secondary_color": "#81ecec",
+                "size": 25
+            }
+        }
+    },
+    "basic_tower+ice_tower": {
+        "tower1": "basic_tower",
+        "tower2": "ice_tower",
+        "towers": [
+            "basic_tower",
+            "ice_tower"
+        ],
+        "result": "frost_ranger",
+        "result_name": "Frostbite Ranger",
+        "fuse_cost": 140,
+        "unlocked": true,
+        "effects": [
+            "slow",
+            "freeze"
+        ],
+        "description": "Archer Guard + Frost Spire → Rapid-fire cryo-crossbow that freezes enemies solid",
+        "result_tower": {
+            "name": "Frostbite Ranger",
+            "type": "hybrid",
+            "cost": 450,
+            "damage": 48.0,
+            "range": 185.0,
+            "attack_speed": 1.65,
+            "proj_speed": 13.0,
+            "effects": [
+                "slow",
+                "freeze"
+            ],
+            "appearance": {
+                "shape": "crystal",
+                "barrel_style": "dual",
+                "aura_style": "frost",
+                "color": "#00cec9",
+                "secondary_color": "#a8e6cf",
+                "size": 24
+            }
+        }
+    },
+    "basic_tower+cannon_tower": {
+        "tower1": "basic_tower",
+        "tower2": "cannon_tower",
+        "towers": [
+            "basic_tower",
+            "cannon_tower"
+        ],
+        "result": "shrapnel_blaster",
+        "result_name": "Shrapnel Gattler",
+        "fuse_cost": 150,
+        "unlocked": true,
+        "effects": [
+            "burn",
+            "bleed"
+        ],
+        "description": "Archer Guard + Inferno Cannon → Rapid explosive flak cannon with splash & bleed",
+        "result_tower": {
+            "name": "Shrapnel Gattler",
+            "type": "hybrid",
+            "cost": 500,
+            "damage": 62.0,
+            "range": 170.0,
+            "attack_speed": 1.35,
+            "proj_speed": 12.0,
+            "splash_radius": 70.0,
+            "effects": [
+                "burn",
+                "bleed"
+            ],
+            "appearance": {
+                "shape": "octagon",
+                "barrel_style": "gatling",
+                "aura_style": "flame",
+                "color": "#e17055",
+                "secondary_color": "#ffeaa7",
+                "size": 25
+            }
+        }
+    },
+    "ice_tower+sniper_tower": {
+        "tower1": "ice_tower",
+        "tower2": "sniper_tower",
+        "towers": [
+            "ice_tower",
+            "sniper_tower"
+        ],
+        "result": "cryo_railgun",
+        "result_name": "Cryo Railgun",
+        "fuse_cost": 170,
+        "unlocked": true,
+        "effects": [
+            "freeze",
+            "bleed",
+            "slow"
+        ],
+        "description": "Frost Spire + Rail Sniper → Sub-zero sniper lance that shatters frozen armor",
+        "result_tower": {
+            "name": "Cryo Railgun",
+            "type": "hybrid",
+            "cost": 620,
+            "damage": 115.0,
+            "range": 340.0,
+            "attack_speed": 0.85,
+            "proj_speed": 20.0,
+            "effects": [
+                "freeze",
+                "bleed",
+                "slow"
+            ],
+            "appearance": {
+                "shape": "crystal",
+                "barrel_style": "sniper",
+                "aura_style": "frost",
+                "color": "#0984e3",
+                "secondary_color": "#dff9fb",
+                "size": 26
+            }
+        }
+    },
+    "cannon_tower+ice_tower": {
+        "tower1": "cannon_tower",
+        "tower2": "ice_tower",
+        "towers": [
+            "cannon_tower",
+            "ice_tower"
+        ],
+        "result": "thermal_mortar",
+        "result_name": "Thermal Shock Mortar",
+        "fuse_cost": 160,
+        "unlocked": true,
+        "effects": [
+            "burn",
+            "freeze",
+            "slow"
+        ],
+        "description": "Inferno Cannon + Frost Spire → Steam-blast artillery dealing massive AoE thermal shock",
+        "result_tower": {
+            "name": "Thermal Shock Mortar",
+            "type": "hybrid",
+            "cost": 580,
+            "damage": 78.0,
+            "range": 175.0,
+            "attack_speed": 1.05,
+            "proj_speed": 10.0,
+            "splash_radius": 85.0,
+            "effects": [
+                "burn",
+                "freeze",
+                "slow"
+            ],
+            "appearance": {
+                "shape": "octagon",
+                "barrel_style": "cannon",
+                "aura_style": "frost",
+                "color": "#6c5ce7",
+                "secondary_color": "#fab1a0",
+                "size": 26
+            }
+        }
+    },
+    "cannon_tower+venom_tower": {
+        "tower1": "cannon_tower",
+        "tower2": "venom_tower",
+        "towers": [
+            "cannon_tower",
+            "venom_tower"
+        ],
+        "result": "plague_artillery",
+        "result_name": "Plague Bombarder",
+        "fuse_cost": 160,
+        "unlocked": true,
+        "effects": [
+            "burn",
+            "poison"
+        ],
+        "description": "Inferno Cannon + Venom Alchemist → Bio-chemical mortar drenching wide areas in burning acid",
+        "result_tower": {
+            "name": "Plague Bombarder",
+            "type": "hybrid",
+            "cost": 600,
+            "damage": 72.0,
+            "range": 175.0,
+            "attack_speed": 1.1,
+            "proj_speed": 10.0,
+            "splash_radius": 80.0,
+            "effects": [
+                "burn",
+                "poison"
+            ],
+            "appearance": {
+                "shape": "hexagon",
+                "barrel_style": "cauldron",
+                "aura_style": "flame",
+                "color": "#00b894",
+                "secondary_color": "#fd79a8",
+                "size": 26
+            }
+        }
+    },
+    "tesla_tower+ice_tower": {
+        "tower1": "tesla_tower",
+        "tower2": "ice_tower",
+        "towers": [
+            "tesla_tower",
+            "ice_tower"
+        ],
+        "result": "blizzard_storm",
+        "result_name": "Tempest Blizzard Spire",
+        "fuse_cost": 180,
+        "unlocked": true,
+        "effects": [
+            "shock",
+            "stun",
+            "freeze",
+            "slow"
+        ],
+        "description": "Tesla Coil + Frost Spire → Superconductor storm spire that locks down entire waves",
+        "result_tower": {
+            "name": "Tempest Blizzard Spire",
+            "type": "hybrid",
+            "cost": 680,
+            "damage": 68.0,
+            "range": 190.0,
+            "attack_speed": 1.6,
+            "proj_speed": 15.0,
+            "splash_radius": 60.0,
+            "effects": [
+                "shock",
+                "stun",
+                "freeze",
+                "slow"
+            ],
+            "appearance": {
+                "shape": "star",
+                "barrel_style": "tesla",
+                "aura_style": "electric",
+                "color": "#00cec9",
+                "secondary_color": "#fff200",
+                "size": 26
+            }
+        }
+    },
+    "tesla_tower+sniper_tower": {
+        "tower1": "tesla_tower",
+        "tower2": "sniper_tower",
+        "towers": [
+            "tesla_tower",
+            "sniper_tower"
+        ],
+        "result": "thunder_lance",
+        "result_name": "Thunderbolt Railgun",
+        "fuse_cost": 190,
+        "unlocked": true,
+        "effects": [
+            "shock",
+            "stun",
+            "bleed"
+        ],
+        "description": "Tesla Coil + Rail Sniper → Electromagnetic rail-cannon with instant stun & armor piercing",
+        "result_tower": {
+            "name": "Thunderbolt Railgun",
+            "type": "hybrid",
+            "cost": 750,
+            "damage": 135.0,
+            "range": 330.0,
+            "attack_speed": 1.0,
+            "proj_speed": 22.0,
+            "effects": [
+                "shock",
+                "stun",
+                "bleed"
+            ],
+            "appearance": {
+                "shape": "cross",
+                "barrel_style": "sniper",
+                "aura_style": "electric",
+                "color": "#f39c12",
+                "secondary_color": "#74b9ff",
+                "size": 26
+            }
+        }
+    },
+    "venom_tower+arcane_laser": {
+        "tower1": "venom_tower",
+        "tower2": "arcane_laser",
+        "towers": [
+            "venom_tower",
+            "arcane_laser"
+        ],
+        "result": "void_blight_prism",
+        "result_name": "Necro-Arcane Prism",
+        "fuse_cost": 200,
+        "unlocked": true,
+        "effects": [
+            "poison",
+            "burn",
+            "shock"
+        ],
+        "description": "Venom Alchemist + Arcane Prism → Hyper-speed toxic beam emitter melting boss health",
+        "result_tower": {
+            "name": "Necro-Arcane Prism",
+            "type": "hybrid",
+            "cost": 830,
+            "damage": 82.0,
+            "range": 225.0,
+            "attack_speed": 2.3,
+            "proj_speed": 20.0,
+            "effects": [
+                "poison",
+                "burn",
+                "shock"
+            ],
+            "appearance": {
+                "shape": "diamond",
+                "barrel_style": "prism",
+                "aura_style": "arcane",
+                "color": "#9b59b6",
+                "secondary_color": "#55efc4",
+                "size": 27
+            }
+        }
+    },
+    "arcane_laser+omega_turret": {
+        "tower1": "arcane_laser",
+        "tower2": "omega_turret",
+        "towers": [
+            "arcane_laser",
+            "omega_turret"
+        ],
+        "result": "celestial_citadel",
+        "result_name": "Celestial Apex Citadel",
+        "fuse_cost": 250,
+        "unlocked": true,
+        "effects": [
+            "burn",
+            "shock",
+            "slow",
+            "bleed",
+            "stun"
+        ],
+        "description": "Arcane Prism + Omega Fortress → God-tier defense nexus unleashing devastating elemental barrages",
+        "result_tower": {
+            "name": "Celestial Apex Citadel",
+            "type": "ultimate",
+            "cost": 1400,
+            "damage": 165.0,
+            "range": 270.0,
+            "attack_speed": 2.4,
+            "proj_speed": 22.0,
+            "splash_radius": 75.0,
+            "effects": [
+                "burn",
+                "shock",
+                "slow",
+                "bleed",
+                "stun"
+            ],
+            "appearance": {
+                "shape": "star",
+                "barrel_style": "gatling",
+                "aura_style": "arcane",
+                "color": "#fd79a8",
+                "secondary_color": "#fff200",
+                "size": 30
+            }
+        }
+    }
+}

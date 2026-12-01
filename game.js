@@ -1,0 +1,1962 @@
+/**
+ * Tower Defense Advanced — 50 Stages Ultra-VFX Web Engine
+ * Reads directly from data/*.json (compatible with Game Manager & Map Editor exports)
+ */
+(() => {
+  'use strict';
+
+  const LOGICAL_W = 1200;
+  const LOGICAL_H = 800;
+  const PLAY_MIN_Y = 55;
+  const PLAY_MAX_Y = 740;
+  const GRID_SIZE = 40;
+  const TARGET_MODES = ['first', 'strong', 'weak', 'close'];
+  const STORAGE_SETTINGS_KEY = 'td_advanced_web_settings_v1';
+  const STORAGE_CLEARED_KEY = 'td_advanced_web_cleared_v1';
+
+  // ==========================================
+  // DATA NORMALIZERS (match Python engine)
+  // ==========================================
+  function normalizeTower(raw) {
+    const stats = raw.stats || {};
+    const app = raw.appearance || {};
+    const type = raw.type || 'basic';
+    const defaultSplash = type === 'cannon' ? 65 : 0;
+    const defaultBarrels = {
+      basic: 'single', sniper: 'sniper', cannon: 'cannon',
+      magic: 'prism', ultimate: 'gatling', hybrid: 'dual'
+    };
+    return {
+      name: String(raw.name || 'Tower').trim(),
+      type,
+      cost: Math.round(Number(stats.cost ?? raw.cost ?? 200)),
+      damage: Number(stats.damage ?? raw.damage ?? 15),
+      range: Number(stats.range ?? raw.range ?? 120),
+      attack_speed: Number(stats.attack_speed ?? raw.attack_speed ?? 1.0),
+      proj_speed: Number(stats.proj_speed ?? raw.proj_speed ?? 9.0),
+      splash_radius: Number(stats.splash_radius ?? raw.splash_radius ?? defaultSplash),
+      effects: Array.isArray(raw.effects) ? [...raw.effects] : [],
+      upgrades: raw.upgrades || { max_level: 5, cost_multiplier: 1.5, damage_bonus: 5 },
+      color: app.color || raw.color || '#27ae60',
+      secondary_color: app.secondary_color || raw.secondary_color || '#ffffff',
+      shape: app.shape || raw.shape || 'circle',
+      barrel_style: app.barrel_style || raw.barrel_style || defaultBarrels[type] || 'single',
+      aura_style: app.aura_style || raw.aura_style || 'none',
+      size: Math.round(Number(app.size ?? raw.size ?? 20)),
+      description: raw.description || ''
+    };
+  }
+
+  function normalizeEnemy(raw) {
+    const stats = raw.stats || {};
+    const app = raw.appearance || {};
+    const isBoss = Boolean(raw.is_boss);
+    const type = raw.type || 'normal';
+    const defaultFeats = {
+      normal: 'eyes', fast: 'horns', tank: 'armor', armored: 'armor',
+      magic: 'spikes', flying: 'wings', boss: 'crown'
+    };
+    const baseSize = Number(app.size ?? raw.size ?? 15);
+    return {
+      name: String(raw.name || 'Enemy'),
+      type,
+      health: Number(stats.health ?? raw.health ?? 50),
+      speed: Number(stats.speed ?? raw.speed ?? 1.5),
+      armor: Number(stats.armor ?? raw.armor ?? 0),
+      magic_resist: Number(stats.magic_resist ?? raw.magic_resist ?? 0),
+      reward: Number(stats.reward ?? raw.reward ?? 20),
+      is_boss: isBoss,
+      abilities: Array.isArray(raw.abilities) ? [...raw.abilities] : [],
+      phases: Array.isArray(raw.phases) ? [...raw.phases] : [],
+      color: app.color || raw.color || '#e74c3c',
+      secondary_color: app.secondary_color || raw.secondary_color || (isBoss ? '#ffd700' : '#ffffff'),
+      shape: app.shape || raw.shape || 'circle',
+      feature_style: app.feature_style || raw.feature_style || (isBoss ? 'crown' : (defaultFeats[type] || 'eyes')),
+      aura_style: app.aura_style || raw.aura_style || (isBoss ? 'flame' : 'none'),
+      size: Math.min(38, baseSize * (isBoss && baseSize < 25 ? 1.35 : 1))
+    };
+  }
+
+  function pointSegmentDist(px, py, a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    if (dx === 0 && dy === 0) return Math.hypot(px - a[0], py - a[1]);
+    const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+  }
+
+  // ==========================================
+  // ENTITIES: Enemy, Tower, Bullet
+  // ==========================================
+  class EnemyEntity {
+    constructor(path, rawData, healthMult = 1) {
+      this.data = normalizeEnemy(rawData);
+      this.path = path;
+      this.pathIndex = 0;
+      this.x = path[0][0];
+      this.y = path[0][1];
+      this.alive = true;
+      this.isBoss = this.data.is_boss;
+      this.name = this.data.name;
+      this.maxHealth = Math.max(1, this.data.health * healthMult);
+      this.health = this.maxHealth;
+      this.baseSpeed = this.data.speed;
+      this.currentSpeed = this.baseSpeed;
+      this.armor = this.data.armor;
+      this.reward = this.data.reward;
+      this.size = this.data.size;
+      this.canMove = true;
+      this.facingAngle = 0;
+      this.effects = [];
+      this.abilities = [...this.data.abilities];
+      this.phases = [...this.data.phases];
+      this.triggeredPhases = new Set();
+      this.shieldCharges = this.abilities.includes('Magic Shield') ? 2 : 0;
+      this.speedBurstTimer = 0;
+      this.damageTakenMult = 1.0;
+      this.hitFlash = 0;
+    }
+
+    getProgress() {
+      if (!this.path || this.pathIndex >= this.path.length - 1) return this.path.length * 10000;
+      const nxt = this.path[this.pathIndex + 1];
+      return this.pathIndex * 1000 - Math.hypot(nxt[0] - this.x, nxt[1] - this.y);
+    }
+
+    applyEffect(name, effectsCatalog) {
+      const cfg = (effectsCatalog && effectsCatalog[name]) || {};
+      const existing = this.effects.find(e => e.type === name);
+      const duration = Number(cfg.duration ?? (name === 'stun' ? 1.1 : name === 'freeze' ? 2.0 : 3.2));
+      const dpt = Number(cfg.damage_per_tick ?? (name === 'burn' ? 8 : name === 'bleed' ? 7 : name === 'poison' ? 6 : name === 'shock' ? 10 : 0));
+      const tps = Number(cfg.ticks_per_second ?? 2.0);
+      const slowPct = name === 'slow' ? Math.min(0.85, Number(cfg.strength ?? 45) / 100) : 0;
+
+      if (existing) {
+        existing.remaining = Math.max(existing.remaining, duration);
+        if (cfg.stackable && existing.stacks < 5) existing.stacks += 1;
+      } else {
+        this.effects.push({
+          type: name,
+          remaining: duration,
+          dpt,
+          tickInterval: tps > 0 ? 1 / tps : 0.5,
+          tickTimer: 0,
+          slowPct,
+          stacks: 1
+        });
+      }
+    }
+
+    takeDamage(dmg, applyArmor = true) {
+      if (!this.alive) return 0;
+      let actual = dmg;
+      if (applyArmor && this.shieldCharges > 0) {
+        this.shieldCharges -= 1;
+        actual *= 0.25;
+      }
+      if (applyArmor) {
+        actual *= 100 / (100 + Math.max(0, this.armor));
+      }
+      actual *= this.damageTakenMult;
+      const before = this.health;
+      this.health -= actual;
+      this.hitFlash = 4;
+      if (this.health <= 0) {
+        this.health = 0;
+        this.alive = false;
+      }
+      return Math.max(0, before - this.health);
+    }
+
+    update() {
+      if (!this.alive) return false;
+      if (this.hitFlash > 0) this.hitFlash--;
+
+      // Update status effects
+      let speedMult = 1.0;
+      this.canMove = true;
+      this.damageTakenMult = 1.0;
+      let dotDmg = 0;
+      const dt = 1 / 60;
+
+      for (let i = this.effects.length - 1; i >= 0; i--) {
+        const ef = this.effects[i];
+        ef.remaining -= dt;
+        if (ef.dpt > 0) {
+          ef.tickTimer += dt;
+          if (ef.tickTimer >= ef.tickInterval) {
+            ef.tickTimer -= ef.tickInterval;
+            dotDmg += ef.dpt * ef.stacks;
+          }
+        }
+        if (ef.type === 'slow') speedMult *= (1 - ef.slowPct);
+        else if (ef.type === 'stun' || ef.type === 'freeze') this.canMove = false;
+        else if (ef.type === 'vulnerable') this.damageTakenMult = 1.35;
+        if (ef.remaining <= 0) this.effects.splice(i, 1);
+      }
+      if (dotDmg > 0) this.takeDamage(dotDmg, false);
+      if (!this.alive) return false;
+
+      // Boss phases & abilities
+      const hpPct = (this.health / this.maxHealth) * 100;
+      this.phases.forEach((ph, idx) => {
+        if (!this.triggeredPhases.has(idx) && hpPct > 0 && hpPct <= Number(ph.hp_threshold || 0)) {
+          this.triggeredPhases.add(idx);
+          if (ph.new_ability && !this.abilities.includes(ph.new_ability)) {
+            this.abilities.push(ph.new_ability);
+          }
+          this.baseSpeed *= 1.12;
+        }
+      });
+
+      if (this.abilities.includes('Regeneration') && this.health < this.maxHealth) {
+        this.health = Math.min(this.maxHealth, this.health + (this.maxHealth * 0.012) / 60);
+      }
+
+      this.currentSpeed = this.baseSpeed * speedMult * (this.isBoss ? 0.72 : 1.0);
+      if (this.abilities.includes('Speed Burst')) {
+        this.speedBurstTimer = (this.speedBurstTimer + 1) % 240;
+        if (this.speedBurstTimer < 60) this.currentSpeed *= 1.35;
+      }
+
+      // Move along path
+      if (this.canMove && this.pathIndex < this.path.length - 1) {
+        const confused = this.effects.some(e => e.type === 'confuse');
+        let rem = this.currentSpeed * (confused ? 0.45 : 1.0);
+        while (rem > 0 && this.pathIndex < this.path.length - 1) {
+          const [tx, ty] = this.path[this.pathIndex + 1];
+          const dx = tx - this.x, dy = ty - this.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.001) this.facingAngle = Math.atan2(dy, dx);
+          if (dist <= rem) {
+            this.x = tx; this.y = ty;
+            rem -= dist;
+            this.pathIndex++;
+          } else {
+            this.x += (dx / dist) * rem;
+            this.y += (dy / dist) * rem;
+            rem = 0;
+          }
+        }
+      }
+      return true;
+    }
+  }
+
+  class TowerEntity {
+    constructor(x, y, id, rawData, refundRatio = 0.7) {
+      this.x = x;
+      this.y = y;
+      this.towerId = id;
+      this.data = normalizeTower(rawData);
+      this.level = 1;
+      this.maxLevel = Math.round(Number(this.data.upgrades.max_level ?? 5));
+      this.target = null;
+      this.targetMode = 'first';
+      this.cooldown = 0;
+      this.totalDamage = 0;
+      this.kills = 0;
+      this.size = this.data.size;
+      this.angle = 0;
+      this.recoil = 0;
+      this.refundRatio = refundRatio;
+    }
+
+    get damage() {
+      return this.data.damage + (this.level - 1) * Number(this.data.upgrades.damage_bonus ?? 5);
+    }
+    get range() {
+      return this.data.range + (this.level - 1) * 12;
+    }
+    get attackSpeed() {
+      return this.data.attack_speed * (1 + (this.level - 1) * 0.12);
+    }
+    get splashRadius() {
+      return this.data.splash_radius > 0 ? this.data.splash_radius + (this.level - 1) * 5 : 0;
+    }
+    get upgradeCost() {
+      const mult = Number(this.data.upgrades.cost_multiplier ?? 1.5);
+      return Math.floor(this.data.cost * Math.pow(mult, this.level - 1) * 0.6);
+    }
+    get sellValue() {
+      const mult = Number(this.data.upgrades.cost_multiplier ?? 1.5);
+      let spent = this.data.cost;
+      for (let lv = 1; lv < this.level; lv++) {
+        spent += Math.floor(this.data.cost * Math.pow(mult, lv - 1) * 0.6);
+      }
+      return Math.floor(spent * this.refundRatio);
+    }
+
+    canUpgrade() { return this.level < this.maxLevel; }
+    cycleTargetMode() {
+      const idx = TARGET_MODES.indexOf(this.targetMode);
+      this.targetMode = TARGET_MODES[(idx + 1) % TARGET_MODES.length];
+      return this.targetMode;
+    }
+
+    findTarget(enemies) {
+      const inRange = [];
+      for (const e of enemies) {
+        if (!e.alive) continue;
+        const d = Math.hypot(this.x - e.x, this.y - e.y);
+        if (d <= this.range) inRange.push({ e, d });
+      }
+      if (!inRange.length) { this.target = null; return; }
+      if (this.targetMode === 'strong') {
+        inRange.sort((a, b) => (b.e.health - a.e.health) || (b.e.getProgress() - a.e.getProgress()));
+      } else if (this.targetMode === 'weak') {
+        inRange.sort((a, b) => (a.e.health - b.e.health) || (b.e.getProgress() - a.e.getProgress()));
+      } else if (this.targetMode === 'close') {
+        inRange.sort((a, b) => a.d - b.d);
+      } else {
+        inRange.sort((a, b) => b.e.getProgress() - a.e.getProgress());
+      }
+      this.target = inRange[0].e;
+    }
+  }
+
+  class BulletEntity {
+    constructor(x, y, target, damage, speed, color, sourceTower, splashRadius, effects) {
+      this.x = x; this.y = y;
+      this.target = target;
+      this.damage = damage;
+      this.speed = Math.max(2, Number(speed) || 9);
+      this.color = color;
+      this.sourceTower = sourceTower;
+      this.splashRadius = splashRadius;
+      this.effects = effects || [];
+      this.alive = true;
+      this.trail = [];
+    }
+  }
+
+  // ==========================================
+  // MAIN GAME ENGINE CONTROLLER
+  // ==========================================
+  class TowerDefenseWebApp {
+    constructor() {
+      this.canvas = document.getElementById('game-canvas');
+      this.ctx = this.canvas.getContext('2d');
+      this.renderer = new window.WebRenderer();
+      this.vfx = new window.WebVFX(LOGICAL_W, LOGICAL_H);
+      this.sound = new window.WebSoundManager(true, 0.7);
+
+      this.data = {};
+      this.clearedMaps = this._loadClearedMaps();
+      this.userSettings = this._loadUserSettings();
+
+      this.currentMapId = 'stage_01';
+      this.currentMapName = 'Stage 01';
+      this.stageNumber = 1;
+      this.mapTheme = 'grassland';
+      this.stageSelectPage = 0;
+      this.hoveredMapId = 'stage_01';
+
+      this.path = [];
+      this.towerSpots = [];
+      this.decorations = [];
+      this.obstacles = [];
+      this.towers = [];
+      this.enemies = [];
+      this.bullets = [];
+
+      this.money = 1000;
+      this.health = 100;
+      this.maxTowers = 20;
+      this.allowSell = true;
+      this.enableBoss = true;
+      this.refundRatio = 0.7;
+      this.difficulty = 'normal';
+      this.enemyHealthMult = 1.0;
+      this.rewardMult = 1.0;
+
+      this.wave = 0;
+      this.targetWaves = 10;
+      this.kills = 0;
+      this.score = 0;
+      this.currentWave = null;
+      this.waveComplete = true;
+      this.bossSpawned = false;
+      this.spawnTimer = 0;
+      this.autoWave = false;
+      this.autoWaveDelay = 0;
+      this.timeScale = 1;
+      this.paused = false;
+      this.gameOver = false;
+      this.victory = false;
+      this.endlessMode = false;
+
+      this.availableTowers = [];
+      this.placingTower = false;
+      this.selectedTowerId = null;
+      this.selectedTowerData = null;
+      this.selectedTowerObj = null;
+      this.pointerPos = { x: 600, y: 400 };
+      this.tick = 0;
+      this.bannerTimer = 0;
+      this.screenMode = 'title'; // 'title' | 'stages' | 'game'
+
+      this._titleStars = Array.from({ length: 65 }, () => ({
+        x: Math.random(), y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.0005,
+        vy: -0.0002 - Math.random() * 0.0005,
+        r: 1 + Math.random() * 2.5,
+        c: ['#74b9ff', '#ffeaa7', '#a29bfe', '#55efc4'][Math.floor(Math.random() * 4)]
+      }));
+
+      this._bindDOM();
+      this._setupDialogFallback();
+      this._init();
+    }
+
+    async _init() {
+      await this._loadAllData();
+      this._applySavedSettings();
+      this.availableTowers = Object.entries(this.data.towers || {}).slice(0, 8);
+
+      const urlMap = new URLSearchParams(window.location.search).get('map');
+      if (urlMap && this.data.maps && this.data.maps[urlMap]) {
+        this.currentMapId = urlMap;
+        this.setupGame();
+        this.showScreen('game');
+      } else {
+        this.currentMapId = Object.keys(this.data.maps || {})[0] || 'stage_01';
+        this.setupGame();
+        this._populateTitleShowcases();
+        this._populateComboGuide();
+        this._buildStageSelector();
+        this.showScreen('title');
+      }
+
+      this._buildShopDOM();
+      this._syncHUD();
+
+      // Fixed 60 FPS loop
+      let last = performance.now();
+      let acc = 0;
+      const step = 1000 / 60;
+      const frame = (now) => {
+        const delta = Math.min(100, now - last);
+        last = now;
+        acc += delta;
+
+        while (acc >= step) {
+          this.tick++;
+          if (this.screenMode === 'game') {
+            this.updateGame();
+          }
+          acc -= step;
+        }
+
+        if (this.screenMode === 'game') {
+          this.drawGame();
+        } else if (this.screenMode === 'title') {
+          this._drawTitleBackground();
+        }
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    }
+
+    async _loadAllData() {
+      const files = ['towers', 'enemies', 'maps', 'waves', 'effects', 'combinations', 'settings', 'bosses'];
+      const results = await Promise.all(
+        files.map(async (f) => {
+          try {
+            const resp = await fetch(`data/${f}.json`, { cache: 'no-cache' });
+            if (!resp.ok) throw new Error(resp.statusText);
+            return [f, await resp.json()];
+          } catch (_) {
+            return [f, {}];
+          }
+        })
+      );
+      for (const [k, v] of results) this.data[k] = v || {};
+    }
+
+    _loadUserSettings() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_SETTINGS_KEY) || '{}');
+      } catch (_) { return {}; }
+    }
+
+    _saveUserSettings() {
+      const payload = {
+        sfx_enabled: this.sound.enabled,
+        sfx_volume: Number(this.sound.volume.toFixed(2)),
+        difficulty: this.difficulty,
+        vfx_quality: this.vfx.quality,
+        shake_enabled: this.vfx.shakeEnabled,
+        allow_sell: this.allowSell,
+        enable_boss: this.enableBoss,
+        auto_wave: this.autoWave
+      };
+      try { localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(payload)); } catch (_) {}
+      this._updateTitleStatusPill();
+    }
+
+    _loadClearedMaps() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(STORAGE_CLEARED_KEY) || '[]'));
+      } catch (_) { return new Set(); }
+    }
+
+    _saveClearedMaps() {
+      try { localStorage.setItem(STORAGE_CLEARED_KEY, JSON.stringify([...this.clearedMaps])); } catch (_) {}
+    }
+
+    _applySavedSettings() {
+      const base = this.data.settings || {};
+      const rules = base.rules || {};
+      const saved = this.userSettings || {};
+
+      this.sound.enabled = saved.sfx_enabled ?? (base.sfx_enabled ?? true);
+      this.sound.setVolume(saved.sfx_volume ?? (base.sfx_volume ?? 0.7));
+      this.vfx.quality = saved.vfx_quality ?? (base.particles || 'high');
+      this.vfx.shakeEnabled = saved.shake_enabled ?? true;
+      this.allowSell = saved.allow_sell ?? (rules.allow_sell ?? true);
+      this.enableBoss = saved.enable_boss ?? (rules.enable_boss ?? true);
+      this.autoWave = saved.auto_wave ?? false;
+      this.setDifficulty(saved.difficulty ?? (base.difficulty || 'normal'), false);
+    }
+
+    setDifficulty(diff, save = true) {
+      const d = ['easy', 'normal', 'hard', 'insane'].includes(String(diff).toLowerCase())
+        ? String(diff).toLowerCase() : 'normal';
+      this.difficulty = d;
+      this.enemyHealthMult = { easy: 0.85, normal: 1.0, hard: 1.35, insane: 1.75 }[d];
+      this.rewardMult = { easy: 1.25, normal: 1.0, hard: 0.9, insane: 0.8 }[d];
+      if (save) this._saveUserSettings();
+      this._syncSettingsUI();
+      this._syncHUD();
+    }
+
+    // ==========================================
+    // GAME SETUP & WAVE LOGIC
+    // ==========================================
+    setupGame() {
+      const base = this.data.settings || {};
+      const rules = base.rules || {};
+      const mapData = (this.data.maps && this.data.maps[this.currentMapId]) || Object.values(this.data.maps || {})[0] || {
+        name: 'Default Stage', stage: 1, theme: 'grassland',
+        path: [[80, 360], [420, 360], [420, 200], [820, 200], [820, 500], [1120, 500]],
+        tower_spots: [[240, 280], [240, 440], [560, 280], [720, 360], [960, 420]],
+        decorations: [], obstacles: []
+      };
+
+      this.money = Math.round(Number(rules.start_money ?? base.starting_money ?? 1000));
+      this.health = Math.round(Number(rules.start_health ?? base.starting_health ?? 100));
+      this.maxTowers = Math.round(Number(rules.max_towers ?? 20));
+      this.refundRatio = Math.max(0.1, Math.min(1.0, Number(rules.refund_percent ?? 70) / 100));
+
+      this.currentMapName = mapData.name || this.currentMapId;
+      this.stageNumber = Math.round(Number(mapData.stage || 1));
+      this.mapTheme = mapData.theme || 'grassland';
+      this.targetWaves = Math.round(Number(mapData.waves_to_win || (10 + Math.floor(this.stageNumber / 10) * 5)));
+
+      this.path = (mapData.path || []).map(p => [Number(p[0]), Number(p[1])]);
+      this.towerSpots = (mapData.tower_spots || []).map(p => [Number(p[0]), Number(p[1])]);
+      this.decorations = JSON.parse(JSON.stringify(mapData.decorations || []));
+      this.obstacles = (mapData.obstacles || []).map(p => [Number(p[0]), Number(p[1])]);
+
+      this.towers = [];
+      this.enemies = [];
+      this.bullets = [];
+      this.vfx.clear();
+      this.vfx.setTheme(this.mapTheme);
+
+      this.wave = 0;
+      this.kills = 0;
+      this.score = 0;
+      this.currentWave = null;
+      this.waveComplete = true;
+      this.bossSpawned = false;
+      this.spawnTimer = 0;
+      this.autoWaveDelay = 0;
+      this.paused = false;
+      this.gameOver = false;
+      this.victory = false;
+      this.endlessMode = false;
+      this.placingTower = false;
+      this.selectedTowerId = null;
+      this.selectedTowerData = null;
+      this.selectedTowerObj = null;
+
+      this._showBanner(this.currentMapName, 140);
+      const qn = document.getElementById('quick-stage-name');
+      if (qn) qn.textContent = this.currentMapName.split(':')[0];
+      this._syncHUD();
+      this._syncInspector();
+      this._updateShopAffordability();
+    }
+
+    startNextWave() {
+      if (!this.waveComplete || this.gameOver || this.paused) return;
+      this.wave++;
+      this.waveComplete = false;
+      this.bossSpawned = false;
+      this.sound.play('wave_start');
+
+      const waveKey = `wave_${this.wave}`;
+      if (this.data.waves && this.data.waves[waveKey]) {
+        this.currentWave = JSON.parse(JSON.stringify(this.data.waves[waveKey]));
+      } else {
+        this.currentWave = this._generateRandomWave();
+      }
+      if (!this.enableBoss) this.currentWave.boss = null;
+
+      const evs = this.currentWave.special_events || [];
+      this._showBanner(`WAVE ${this.wave}${evs.length ? ` (${evs.join(', ')})` : ''}`, 140);
+      this._syncHUD();
+    }
+
+    _generateRandomWave() {
+      const allEnemies = Object.entries(this.data.enemies || {});
+      const regulars = allEnemies.filter(([, d]) => !d.is_boss).map(([k]) => k);
+      const bosses = allEnemies.filter(([, d]) => d.is_boss).map(([k]) => k);
+      const enemies = {};
+      const total = Math.min(6 + this.wave * 3, 65);
+      for (let i = 0; i < total; i++) {
+        const pick = regulars[Math.floor(Math.random() * regulars.length)] || 'normal_enemy';
+        enemies[pick] = (enemies[pick] || 0) + 1;
+      }
+      const boss = (this.enableBoss && this.wave % 5 === 0 && bosses.length)
+        ? bosses[(Math.floor(this.wave / 5) - 1) % bosses.length] : null;
+      return {
+        number: this.wave,
+        enemies,
+        boss,
+        reward: (100 + this.wave * 50) * (boss ? 2 : 1),
+        special_events: []
+      };
+    }
+
+    updateGame() {
+      if (this.bannerTimer > 0) {
+        this.bannerTimer--;
+        if (this.bannerTimer === 0) document.getElementById('wave-banner').classList.add('hidden');
+      }
+
+      if (this.paused || this.gameOver || (this.victory && !this.endlessMode)) {
+        this.vfx.update();
+        return;
+      }
+
+      if (this.autoWave && this.waveComplete && this.towers.length > 0) {
+        this.autoWaveDelay++;
+        if (this.autoWaveDelay >= 90) {
+          this.autoWaveDelay = 0;
+          this.startNextWave();
+        }
+      } else {
+        this.autoWaveDelay = 0;
+      }
+
+      for (let step = 0; step < this.timeScale; step++) {
+        this._spawnEnemies();
+        this._updateEnemies();
+        this._updateTowers();
+        this._updateBullets();
+        this.vfx.update();
+      }
+
+      if (this.tick % 4 === 0) {
+        this._syncHUD();
+        this._syncBossBar();
+        this._syncInspector();
+        this._updateShopAffordability();
+      }
+    }
+
+    _spawnEnemies() {
+      if (!this.currentWave || this.waveComplete) return;
+      const evs = this.currentWave.special_events || [];
+      let interval = this.currentWave.boss ? 44 : 54;
+      if (evs.includes('Faster Spawn') || evs.includes('Swarm Attack')) interval = Math.floor(interval * 0.65);
+
+      this.spawnTimer++;
+      if (this.spawnTimer < Math.max(15, interval)) return;
+      this.spawnTimer = 0;
+
+      let waveScale = (1 + (this.wave - 1) * 0.14) * this.enemyHealthMult;
+      if (evs.includes('Double Health')) waveScale *= 1.5;
+
+      const counts = this.currentWave.enemies || {};
+      for (const [etype, cnt] of Object.entries(counts)) {
+        if (cnt > 0) {
+          counts[etype]--;
+          const edata = (this.data.enemies || {})[etype];
+          if (edata) {
+            this.enemies.push(new EnemyEntity(this.path, edata, waveScale));
+          }
+          break;
+        }
+      }
+
+      const remaining = Object.values(counts).reduce((a, b) => a + b, 0);
+      const bossId = this.currentWave.boss;
+      if (remaining === 0 && bossId && !this.bossSpawned) {
+        const bdata = (this.data.enemies || {})[bossId] || (this.data.bosses || {})[bossId];
+        if (bdata) {
+          const boss = new EnemyEntity(this.path, bdata, waveScale);
+          boss.isBoss = true;
+          this.enemies.push(boss);
+          this.bossSpawned = true;
+          this._showBanner(`👑 BOSS: ${boss.name}!`, 190);
+          this.sound.play('boss_spawn');
+          this.vfx.addShake(9);
+          this.vfx.addFlash('#ff5252', 0.25);
+          this.vfx.spawnShockwave(boss.x, boss.y, 125, '#ff7675', 28, 6, 0.3);
+        }
+      }
+
+      if (remaining === 0 && (!bossId || this.bossSpawned) && !this.enemies.some(e => e.alive)) {
+        this.waveComplete = true;
+        const reward = Math.floor((this.currentWave.reward || 100) * this.rewardMult);
+        this.money += reward;
+        this.score += reward;
+        this.vfx.spawnText(LOGICAL_W / 2, 130, `Wave ${this.wave} Clear! +$${reward}`, '#64ff9a', 70, true);
+
+        if (this.wave >= this.targetWaves && !this.endlessMode) {
+          this.victory = true;
+          this.clearedMaps.add(this.currentMapId);
+          this._saveClearedMaps();
+          this.sound.play('victory');
+          this.vfx.spawnShockwave(LOGICAL_W / 2, LOGICAL_H / 2, 320, '#ffd859', 36, 7, 0.2);
+          this._openResultDialog(true);
+        } else {
+          this.sound.play('wave_clear');
+        }
+      }
+    }
+
+    _updateEnemies() {
+      for (let i = this.enemies.length - 1; i >= 0; i--) {
+        const e = this.enemies[i];
+        if (!e.update()) {
+          this.enemies.splice(i, 1);
+          const reward = Math.floor(e.reward * this.rewardMult);
+          this.money += reward;
+          this.kills++;
+          this.score += reward * 10;
+          this.vfx.spawnParticles(e.x, e.y, e.data.color, e.isBoss ? 44 : 18, e.isBoss ? 4.8 : 3.0);
+          this.vfx.spawnText(e.x, e.y - 12, `+$${reward}`, '#ffe57f', 32, false);
+
+          if (e.isBoss) {
+            this.money += reward;
+            this.vfx.spawnBossDeath(e.x, e.y, e.data.secondary_color);
+            this.vfx.spawnText(e.x, e.y - 32, `👑 BOSS SLAIN! +$${reward}`, '#ffbe76', 75, true);
+            this.sound.play('boss_death');
+          } else {
+            this.vfx.spawnShockwave(e.x, e.y, e.size * 2.2, e.data.color, 13, 3, 0.18);
+            this.sound.play('enemy_death');
+          }
+        } else if (e.pathIndex >= this.path.length - 1) {
+          const dmg = e.isBoss ? 20 : 10;
+          this.health = Math.max(0, this.health - dmg);
+          this.enemies.splice(i, 1);
+          const [ex, ey] = this.path[this.path.length - 1];
+          this.vfx.spawnText(ex, ey - 22, `-${dmg} HP!`, '#ff5252', 52, true);
+          this.vfx.addShake(e.isBoss ? 11 : 6.5);
+          this.vfx.addFlash('#ff3b3b', 0.3);
+          this.vfx.spawnShockwave(ex, ey, 95, '#ff5252', 20, 5, 0.25);
+
+          if (this.health <= 0) {
+            this.gameOver = true;
+            this.sound.play('game_over');
+            this._openResultDialog(false);
+          } else {
+            this.sound.play('base_hit');
+          }
+        }
+      }
+    }
+
+    _updateTowers() {
+      for (const t of this.towers) {
+        if (t.recoil > 0) t.recoil = Math.max(0, t.recoil - 0.6);
+        if (t.cooldown > 0) t.cooldown--;
+
+        if (!t.target || !t.target.alive || Math.hypot(t.x - t.target.x, t.y - t.target.y) > t.range) {
+          t.findTarget(this.enemies);
+        }
+        if (t.target && t.target.alive) {
+          t.angle = Math.atan2(t.target.y - t.y, t.target.x - t.x);
+          if (t.cooldown <= 0 && Math.hypot(t.x - t.target.x, t.y - t.target.y) <= t.range) {
+            this._towerShoot(t);
+          }
+        }
+      }
+    }
+
+    _towerShoot(t) {
+      const tipX = t.x + Math.cos(t.angle) * (t.size + 8);
+      const tipY = t.y + Math.sin(t.angle) * (t.size + 8);
+      const b = new BulletEntity(
+        tipX, tipY, t.target, t.damage, t.data.proj_speed,
+        t.data.color, t, t.splashRadius, t.data.effects
+      );
+      this.bullets.push(b);
+      for (const ef of t.data.effects) t.target.applyEffect(ef, this.data.effects);
+
+      // Weapon-specific Ultra-VFX!
+      const bstyle = String(t.data.barrel_style || 'single').toLowerCase();
+      this.vfx.spawnMuzzleFlash(tipX, tipY, t.angle, t.data.secondary_color, 24);
+      if (bstyle === 'sniper') {
+        this.vfx.spawnBeam(tipX, tipY, t.target.x, t.target.y, t.data.secondary_color, 'railgun', 15, 4.5);
+        this.vfx.addShake(2.6);
+      } else if (bstyle === 'tesla') {
+        this.vfx.spawnBeam(t.x, t.y, t.target.x, t.target.y, t.data.secondary_color, 'lightning', 12, 3.5);
+        // Chain lightning arc to a nearby enemy
+        for (const other of this.enemies) {
+          if (other !== t.target && other.alive && Math.hypot(other.x - t.target.x, other.y - t.target.y) <= 105) {
+            this.vfx.spawnBeam(t.target.x, t.target.y, other.x, other.y, '#81ecec', 'lightning', 10, 2.4);
+            const dealt = other.takeDamage(t.damage * 0.35);
+            t.totalDamage += dealt;
+            if (!other.alive) t.kills++;
+            break;
+          }
+        }
+      } else if (bstyle === 'prism') {
+        this.vfx.spawnBeam(tipX, tipY, t.target.x, t.target.y, t.data.secondary_color, 'laser', 11, 5.5);
+      } else if (bstyle === 'frost') {
+        this.vfx.spawnShockwave(t.target.x, t.target.y, 38, '#a5f0ff', 13, 3, 0.25);
+      }
+
+      this.sound.playTowerShoot(t.data);
+      t.recoil = 5.0;
+      t.cooldown = Math.max(1, Math.floor(60 / Math.max(0.1, t.attackSpeed)));
+    }
+
+    _updateBullets() {
+      for (let i = this.bullets.length - 1; i >= 0; i--) {
+        const b = this.bullets[i];
+        if (!b.alive || !b.target || !b.target.alive) {
+          this.bullets.splice(i, 1);
+          continue;
+        }
+        b.trail.push([b.x, b.y]);
+        if (b.trail.length > 5) b.trail.shift();
+
+        const dx = b.target.x - b.x, dy = b.target.y - b.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= b.speed) {
+          this._onBulletHit(b);
+          this.bullets.splice(i, 1);
+        } else {
+          b.x += (dx / dist) * b.speed;
+          b.y += (dy / dist) * b.speed;
+        }
+      }
+    }
+
+    _onBulletHit(b) {
+      const wasAlive = b.target.alive;
+      const dealt = b.target.takeDamage(b.damage);
+      if (b.sourceTower) {
+        b.sourceTower.totalDamage += dealt;
+        if (wasAlive && !b.target.alive) b.sourceTower.kills++;
+      }
+      if (b.target.alive) {
+        for (const ef of b.effects) b.target.applyEffect(ef, this.data.effects);
+      }
+
+      const effs = b.effects.map(e => String(e).toLowerCase());
+      if (b.splashRadius > 0) {
+        for (const other of this.enemies) {
+          if (other === b.target || !other.alive) continue;
+          if (Math.hypot(other.x - b.target.x, other.y - b.target.y) <= b.splashRadius) {
+            const oAlive = other.alive;
+            const sd = other.takeDamage(b.damage * 0.55);
+            if (b.sourceTower) {
+              b.sourceTower.totalDamage += sd;
+              if (oAlive && !other.alive) b.sourceTower.kills++;
+            }
+            if (other.alive) for (const ef of b.effects) other.applyEffect(ef, this.data.effects);
+          }
+        }
+        const kind = (effs.includes('freeze') || effs.includes('slow')) ? 'frost'
+          : (effs.includes('poison') ? 'acid' : 'scorch');
+        this.vfx.spawnExplosion(b.target.x, b.target.y, b.splashRadius, b.color, kind);
+        this.sound.play('explosion');
+      } else {
+        this.vfx.spawnParticles(b.target.x, b.target.y, b.color, 7, 2.5, { life: 16 });
+        if (effs.includes('poison')) this.vfx.spawnDecal(b.target.x, b.target.y, 18, 'acid', 130);
+        else if (effs.includes('freeze')) this.vfx.spawnDecal(b.target.x, b.target.y, 18, 'frost', 120);
+        if (dealt >= 55) {
+          this.vfx.spawnText(b.target.x, b.target.y - 14, `${Math.round(dealt)}!`, '#fff099', 24, true);
+        }
+        this.sound.play('hit');
+      }
+    }
+
+    // ==========================================
+    // TOWER PLACEMENT, UPGRADE, SELL, FUSION
+    // ==========================================
+    selectShopTower(index) {
+      if (index < 0 || index >= this.availableTowers.length) return;
+      const [tid, tdata] = this.availableTowers[index];
+      const norm = normalizeTower(tdata);
+      if (this.money >= norm.cost) {
+        this.placingTower = true;
+        this.selectedTowerId = tid;
+        this.selectedTowerData = tdata;
+        this.selectedTowerObj = null;
+        this.sound.play('ui_click');
+        this._syncInspector();
+        this._updateShopAffordability();
+        this._syncHUD();
+      } else {
+        this.vfx.spawnText(LOGICAL_W / 2, LOGICAL_H - 60, `Need $${norm.cost}!`, '#ff6b6b', 42, true);
+        this.sound.play('error');
+      }
+    }
+
+    getNearestSpot(x, y) {
+      if (!this.towerSpots.length) return null;
+      let best = null, bestD = GRID_SIZE;
+      for (const sp of this.towerSpots) {
+        const d = Math.hypot(sp[0] - x, sp[1] - y);
+        if (d <= bestD) { best = sp; bestD = d; }
+      }
+      return best;
+    }
+
+    isValidTowerPos(x, y) {
+      if (y < PLAY_MIN_Y || y > PLAY_MAX_Y) return false;
+      let cx = x, cy = y;
+      if (this.towerSpots.length) {
+        const sp = this.getNearestSpot(x, y);
+        if (!sp) return false;
+        [cx, cy] = sp;
+      }
+      for (let i = 0; i < this.path.length - 1; i++) {
+        if (pointSegmentDist(cx, cy, this.path[i], this.path[i + 1]) < 36) return false;
+      }
+      for (const t of this.towers) {
+        if (Math.hypot(t.x - cx, t.y - cy) < 36) return false;
+      }
+      for (const d of this.decorations) {
+        if (d.properties && d.properties.block_tower && Math.hypot(d.position[0] - cx, d.position[1] - cy) < 32) return false;
+      }
+      for (const o of this.obstacles) {
+        if (Math.hypot(o[0] - cx, o[1] - cy) < 32) return false;
+      }
+      return true;
+    }
+
+    placeTower(x, y) {
+      if (this.towers.length >= this.maxTowers) {
+        this.vfx.spawnText(x, y, 'Max Towers!', '#ff6b6b', 40, true);
+        this.sound.play('error');
+        return;
+      }
+      const norm = normalizeTower(this.selectedTowerData);
+      if (this.money < norm.cost) { this.sound.play('error'); return; }
+      const sp = this.getNearestSpot(x, y);
+      const [px, py] = sp || [x, y];
+      const tower = new TowerEntity(px, py, this.selectedTowerId, this.selectedTowerData, this.refundRatio);
+      this.towers.push(tower);
+      this.money -= norm.cost;
+      this.placingTower = false;
+      this.selectedTowerData = null;
+      this.selectedTowerObj = tower;
+
+      this.vfx.spawnParticles(px, py, tower.data.color, 18, 2.8);
+      this.vfx.spawnShockwave(px, py, 56, tower.data.secondary_color, 16, 3.5, 0.22);
+      this.sound.play('build');
+      this._syncHUD();
+      this._syncInspector();
+      this._updateShopAffordability();
+    }
+
+    upgradeSelectedTower() {
+      const t = this.selectedTowerObj;
+      if (!t) return;
+      if (!t.canUpgrade()) {
+        this.vfx.spawnText(t.x, t.y - 22, 'MAX LEVEL', '#ffd859', 36);
+        this.sound.play('error');
+        return;
+      }
+      const cost = t.upgradeCost;
+      if (this.money >= cost) {
+        this.money -= cost;
+        t.level++;
+        this.vfx.spawnParticles(t.x, t.y, '#ffd859', 22, 3.2);
+        this.vfx.spawnShockwave(t.x, t.y, 70, '#ffeaa7', 18, 4, 0.25);
+        this.vfx.spawnText(t.x, t.y - 24, `Lv.${t.level}!`, '#55efc4', 42, true);
+        this.sound.play('upgrade');
+        this._syncHUD();
+        this._syncInspector();
+        this._updateShopAffordability();
+      } else {
+        this.vfx.spawnText(t.x, t.y - 22, `Need $${cost}`, '#ff6b6b', 36);
+        this.sound.play('error');
+      }
+    }
+
+    sellSelectedTower() {
+      const t = this.selectedTowerObj;
+      if (!t || !this.allowSell) { this.sound.play('error'); return; }
+      const val = t.sellValue;
+      this.money += val;
+      this.vfx.spawnParticles(t.x, t.y, '#ffd859', 14, 2.5);
+      this.vfx.spawnText(t.x, t.y - 18, `+$${val}`, '#ffd859', 38, true);
+      this.towers = this.towers.filter(item => item !== t);
+      this.selectedTowerObj = null;
+      this.sound.play('sell');
+      this._syncHUD();
+      this._syncInspector();
+      this._updateShopAffordability();
+    }
+
+    findCombinablePartners(tower) {
+      const combos = this.data.combinations || {};
+      if (!tower) return [];
+      const matches = [];
+      for (const other of this.towers) {
+        if (other === tower) continue;
+        const dist = Math.hypot(other.x - tower.x, other.y - tower.y);
+        if (dist > 165) continue;
+        for (const cdata of Object.values(combos)) {
+          if ((tower.towerId === cdata.tower1 && other.towerId === cdata.tower2) ||
+              (tower.towerId === cdata.tower2 && other.towerId === cdata.tower1)) {
+            matches.push({ dist, other, cdata });
+            break;
+          }
+        }
+      }
+      matches.sort((a, b) => a.dist - b.dist);
+      return matches;
+    }
+
+    getRecipesForTower(towerId) {
+      const combos = this.data.combinations || {};
+      const out = [];
+      for (const cdata of Object.values(combos)) {
+        if (towerId === cdata.tower1 || towerId === cdata.tower2) {
+          const partnerId = towerId === cdata.tower1 ? cdata.tower2 : cdata.tower1;
+          const pName = ((this.data.towers || {})[partnerId] || {}).name || partnerId;
+          const resName = cdata.result_name || (cdata.result_tower && cdata.result_tower.name) || cdata.result;
+          out.push({ partnerId, partnerName: pName, resultName: resName, fuseCost: Number(cdata.fuse_cost ?? 150) });
+        }
+      }
+      return out;
+    }
+
+    combineSelectedTower() {
+      const t1 = this.selectedTowerObj;
+      if (!t1) return;
+      const matches = this.findCombinablePartners(t1);
+      if (!matches.length) {
+        const recs = this.getRecipesForTower(t1.towerId);
+        const hint = recs.length ? `Place ${recs[0].partnerName} nearby!` : 'No combo partner nearby!';
+        this.vfx.spawnText(t1.x, t1.y - 26, hint, '#ffbe76', 50);
+        this.sound.play('error');
+        return;
+      }
+      const { other: t2, cdata } = matches[0];
+      const fuseCost = Number(cdata.fuse_cost ?? 150);
+      if (this.money < fuseCost) {
+        this.vfx.spawnText(t1.x, t1.y - 26, `Fuse needs $${fuseCost}!`, '#ff6b6b', 42);
+        this.sound.play('error');
+        return;
+      }
+
+      this.money -= fuseCost;
+      const resId = cdata.result || 'hybrid_tower';
+      const resRaw = (this.data.towers && this.data.towers[resId]) || cdata.result_tower || {
+        name: cdata.result_name || resId.replace(/_/g, ' '),
+        type: 'hybrid',
+        cost: t1.data.cost + t2.data.cost,
+        damage: (t1.damage + t2.damage) * 1.25,
+        range: Math.max(t1.range, t2.range) * 1.15,
+        attack_speed: Math.max(t1.attackSpeed, t2.attackSpeed) * 1.15,
+        proj_speed: Math.max(t1.data.proj_speed, t2.data.proj_speed),
+        splash_radius: Math.max(t1.splashRadius, t2.splashRadius),
+        effects: [...new Set([...t1.data.effects, ...t2.data.effects, ...(cdata.effects || [])])],
+        color: '#fd79a8', secondary_color: '#ffeaa7', shape: 'star', barrel_style: 'dual', aura_style: 'arcane', size: 26
+      };
+
+      const fused = new TowerEntity(t1.x, t1.y, resId, resRaw, this.refundRatio);
+      fused.level = Math.max(t1.level, t2.level);
+
+      this.towers = this.towers.filter(item => item !== t2);
+      const idx = this.towers.indexOf(t1);
+      if (idx >= 0) this.towers[idx] = fused;
+      this.selectedTowerObj = fused;
+
+      this.vfx.spawnFusionPillar(fused.x, fused.y, fused.data.secondary_color);
+      this.vfx.spawnText(fused.x, fused.y - 28, `⚡ FUSED: ${fused.data.name}!`, '#ffe27a', 75, true);
+      this.sound.play('combine');
+      this._syncHUD();
+      this._syncInspector();
+      this._updateShopAffordability();
+    }
+
+    // ==========================================
+    // RENDERING
+    // ==========================================
+    drawGame() {
+      const ctx = this.ctx;
+      const pal = window.THEME_PALETTES[this.mapTheme] || window.THEME_PALETTES.grassland;
+      const shake = this.vfx.getShakeOffset();
+
+      ctx.save();
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+      ctx.translate(shake.x, shake.y);
+
+      // 1) Cached procedural biome terrain
+      ctx.drawImage(this.renderer.getTerrainCanvas(this.currentMapId, this.mapTheme, LOGICAL_W, LOGICAL_H), 0, 0);
+
+      // 2) Road, Decals, Spots, Decorations
+      this.renderer.drawPath(ctx, this.path, pal, this.tick, this.vfx);
+      this.vfx.drawDecals(ctx);
+      this.renderer.drawTowerSpots(ctx, this.towerSpots, this.towers, this.tick);
+      this.renderer.drawDecorations(ctx, this.decorations, this.obstacles, this.tick, this.vfx);
+
+      // 3) Fusion Energy Links
+      this._drawFusionLinks(ctx);
+
+      // 4) Selected Tower Range
+      if (this.selectedTowerObj) {
+        const t = this.selectedTowerObj;
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.strokeStyle = t.data.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(t.x, t.y, t.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 5) Entities
+      for (const e of this.enemies) this.renderer.drawEnemy(ctx, e, this.tick, this.vfx);
+      for (const t of this.towers) this.renderer.drawTower(ctx, t, this.tick, this.vfx);
+      for (const b of this.bullets) this.renderer.drawBullet(ctx, b, this.vfx);
+
+      // 6) Placement Preview
+      if (this.placingTower && this.selectedTowerData) {
+        this._drawPlacementPreview(ctx);
+      }
+
+      // 7) Ultra-VFX Foreground (Weather, Beams, Lightning, Shockwaves, Sparks, Damage Text)
+      this.vfx.drawForeground(ctx);
+
+      ctx.restore();
+    }
+
+    _drawFusionLinks(ctx) {
+      const pulse = Math.sin(this.tick * 0.14) * 35;
+      if (this.selectedTowerObj && this.towers.includes(this.selectedTowerObj)) {
+        const t1 = this.selectedTowerObj;
+        const matches = this.findCombinablePartners(t1);
+        matches.forEach(({ other: t2, cdata }, idx) => {
+          const isPrimary = idx === 0;
+          const col = isPrimary ? `rgb(255, ${Math.min(255, Math.round(195 + pulse))}, 90)` : '#b482f0';
+          ctx.strokeStyle = col;
+          ctx.lineWidth = isPrimary ? 3.5 : 2;
+          ctx.beginPath(); ctx.moveTo(t1.x, t1.y); ctx.lineTo(t2.x, t2.y); ctx.stroke();
+
+          // Flowing light orbs
+          for (let k = 0; k < 3; k++) {
+            const f = ((this.tick * 0.025) + k / 3) % 1;
+            const ox = t1.x + (t2.x - t1.x) * f, oy = t1.y + (t2.y - t1.y) * f;
+            this.vfx.drawGlow(ctx, ox, oy, 18, col, 0.7);
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(ox, oy, 3, 0, Math.PI * 2); ctx.fill();
+          }
+
+          ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(t2.x, t2.y, t2.size + 8, 0, Math.PI * 2); ctx.stroke();
+
+          if (isPrimary) {
+            const mx = (t1.x + t2.x) / 2, my = (t1.y + t2.y) / 2;
+            const resName = cdata.result_name || (cdata.result_tower && cdata.result_tower.name) || cdata.result;
+            const lbl = `⚡ [C] ${resName} ($${cdata.fuse_cost ?? 150})`;
+            ctx.font = 'bold 12px system-ui, sans-serif';
+            const tw = ctx.measureText(lbl).width + 14;
+            ctx.fillStyle = 'rgba(26, 18, 44, 0.92)';
+            ctx.fillRect(mx - tw / 2, my - 11, tw, 22);
+            ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+            ctx.strokeRect(mx - tw / 2, my - 11, tw, 22);
+            ctx.fillStyle = '#fff5a0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(lbl, mx, my);
+          }
+        });
+      } else if (this.placingTower && this.selectedTowerId) {
+        const sp = this.getNearestSpot(this.pointerPos.x, this.pointerPos.y);
+        const [px, py] = sp || [this.pointerPos.x, this.pointerPos.y];
+        const combos = this.data.combinations || {};
+        for (const other of this.towers) {
+          if (Math.hypot(other.x - px, other.y - py) > 165) continue;
+          for (const cdata of Object.values(combos)) {
+            if ((this.selectedTowerId === cdata.tower1 && other.towerId === cdata.tower2) ||
+                (this.selectedTowerId === cdata.tower2 && other.towerId === cdata.tower1)) {
+              ctx.strokeStyle = '#9eeeff'; ctx.lineWidth = 2.2;
+              ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(other.x, other.y); ctx.stroke();
+              ctx.beginPath(); ctx.arc(other.x, other.y, other.size + 7, 0, Math.PI * 2); ctx.stroke();
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    _drawPlacementPreview(ctx) {
+      const { x, y } = this.pointerPos;
+      if (y < PLAY_MIN_Y - 10 || y > PLAY_MAX_Y + 10) return;
+      const sp = this.getNearestSpot(x, y);
+      const [px, py] = sp || [x, y];
+      const valid = this.isValidTowerPos(x, y);
+      const norm = normalizeTower(this.selectedTowerData);
+      const col = this.money < norm.cost ? '#999999' : (valid ? '#64ff78' : '#ff5a5a');
+
+      ctx.save();
+      ctx.fillStyle = valid ? 'rgba(100,255,120,0.14)' : 'rgba(255,90,90,0.14)';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, py, norm.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      window.drawShape(ctx, norm.shape, norm.color, px, py, norm.size);
+      window.drawShape(ctx, norm.shape, col, px, py, norm.size + 2, 2);
+      window.drawBarrelVisual(ctx, norm.barrel_style, px, py, norm.size, 0, norm.color, norm.secondary_color, 0, this.tick);
+      ctx.restore();
+    }
+
+    _drawTitleBackground() {
+      const c = document.getElementById('title-bg-canvas');
+      if (!c) return;
+      if (c.width !== window.innerWidth || c.height !== window.innerHeight) {
+        c.width = window.innerWidth;
+        c.height = window.innerHeight;
+      }
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const s of this._titleStars) {
+        s.x = (s.x + s.vx + 1) % 1;
+        s.y = (s.y + s.vy + 1) % 1;
+        const sx = s.x * c.width, sy = s.y * c.height;
+        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, s.r * 5);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.35, s.c);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(sx, sy, s.r * 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // ==========================================
+    // UI SYNC, SHOWCASES, STAGE SELECTOR, DIALOGS
+    // ==========================================
+    showScreen(mode) {
+      this.screenMode = mode;
+      document.getElementById('title-screen').classList.toggle('active', mode === 'title');
+      document.getElementById('stage-select-screen').classList.toggle('active', mode === 'stages');
+      if (mode === 'stages') {
+        this._buildStageSelector();
+      }
+      if (mode === 'title') {
+        this._updateTitleStatusPill();
+      }
+    }
+
+    _showBanner(text, frames = 130) {
+      const el = document.getElementById('wave-banner');
+      el.textContent = text;
+      el.classList.remove('hidden');
+      this.bannerTimer = frames;
+    }
+
+    _syncHUD() {
+      document.getElementById('hud-hp').textContent = this.health;
+      document.getElementById('hud-money').textContent = this.money;
+      document.getElementById('hud-towers').textContent = `${this.towers.length}/${this.maxTowers}`;
+      document.getElementById('hud-stage-title').textContent = `${this.currentMapName} (${this.difficulty[0].toUpperCase() + this.difficulty.slice(1)})`;
+      document.getElementById('hud-wave').textContent = `Wave ${this.wave}/${this.targetWaves}`;
+      document.getElementById('hud-kills').textContent = `Score: ${this.score} | Kills: ${this.kills}`;
+
+      let status = 'Ready — Press W or click [▶ Wave] to start';
+      if (this.placingTower) status = 'Placing tower: Click/Tap glowing blue spot | Right-click to cancel';
+      else if (this.paused) status = 'PAUSED — Press SPACE or ESC to resume';
+      else if (!this.waveComplete && this.currentWave) {
+        const rem = Object.values(this.currentWave.enemies || {}).reduce((a, b) => a + b, 0);
+        const bossLeft = (this.currentWave.boss && !this.bossSpawned) ? 1 : 0;
+        status = `Wave ${this.wave}/${this.targetWaves} Active — ${rem + this.enemies.length + bossLeft} enemies remaining`;
+      }
+      document.getElementById('hud-status').textContent = status;
+
+      const waveBtn = document.getElementById('btn-next-wave');
+      waveBtn.className = `hud-btn ${this.waveComplete ? 'btn-emerald' : 'btn-dim'}`;
+
+      const autoBtn = document.getElementById('btn-auto-wave');
+      autoBtn.textContent = `Auto: ${this.autoWave ? 'ON' : 'OFF'}`;
+      autoBtn.className = `hud-btn ${this.autoWave ? 'btn-blue' : 'btn-slate'}`;
+
+      const spdBtn = document.getElementById('btn-speed');
+      spdBtn.textContent = `x${this.timeScale} (F)`;
+      spdBtn.className = `hud-btn ${this.timeScale > 1 ? 'btn-amber' : 'btn-slate'}`;
+    }
+
+    _syncBossBar() {
+      const bar = document.getElementById('boss-hp-bar');
+      const boss = this.enemies.find(e => e.alive && e.isBoss);
+      if (!boss) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      document.getElementById('boss-hp-name').textContent = `👑 BOSS: ${boss.name}`;
+      document.getElementById('boss-hp-numbers').textContent = `${Math.ceil(boss.health)} / ${Math.ceil(boss.maxHealth)}`;
+      document.getElementById('boss-hp-fill').style.width = `${Math.max(0, (boss.health / boss.maxHealth) * 100)}%`;
+    }
+
+    _syncInspector() {
+      const panel = document.getElementById('tower-inspector');
+      const t = this.selectedTowerObj;
+      if (!t || !this.towers.includes(t)) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      document.getElementById('insp-name').textContent = `${t.data.name} Lv.${t.level}/${t.maxLevel}`;
+      document.getElementById('insp-stats-mini').textContent = `Kills:${t.kills} | Dmg:${Math.round(t.totalDamage)}`;
+      document.getElementById('insp-stats').textContent = `DMG ${Math.round(t.damage)} | RNG ${Math.round(t.range)} | SPD ${t.attackSpeed.toFixed(1)}`;
+
+      const upBtn = document.getElementById('btn-upgrade');
+      if (t.canUpgrade()) {
+        upBtn.textContent = `Up $${t.upgradeCost} (U)`;
+        upBtn.className = `insp-btn ${this.money >= t.upgradeCost ? 'btn-emerald' : 'btn-dim'}`;
+      } else {
+        upBtn.textContent = 'MAX LVL';
+        upBtn.className = 'insp-btn btn-dim';
+      }
+
+      const sellBtn = document.getElementById('btn-sell');
+      sellBtn.textContent = `Sell $${t.sellValue} (X)`;
+      sellBtn.disabled = !this.allowSell;
+
+      document.getElementById('btn-target').textContent = `Aim: ${t.targetMode[0].toUpperCase() + t.targetMode.slice(1)} (T)`;
+
+      const fuseBtn = document.getElementById('btn-fuse');
+      const matches = this.findCombinablePartners(t);
+      if (matches.length) {
+        const { other, cdata } = matches[0];
+        const cost = Number(cdata.fuse_cost ?? 150);
+        const rName = cdata.result_name || (cdata.result_tower && cdata.result_tower.name) || cdata.result;
+        fuseBtn.textContent = `⚡ Fuse + ${other.data.name} → ${rName} ($${cost}) [C]`;
+        fuseBtn.className = `insp-fuse-btn ${this.money >= cost ? 'ready' : ''}`;
+      } else {
+        const recs = this.getRecipesForTower(t.towerId);
+        fuseBtn.textContent = recs.length
+          ? `Combo: Place ${recs[0].partnerName} nearby → ${recs[0].resultName}`
+          : 'Hybrid / Ultimate Tower — Press [G] for Recipes';
+        fuseBtn.className = 'insp-fuse-btn';
+      }
+    }
+
+    _buildShopDOM() {
+      const wrap = document.getElementById('tower-shop');
+      wrap.innerHTML = '';
+      this.availableTowers.forEach(([tid, tdata], idx) => {
+        const norm = normalizeTower(tdata);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'shop-card';
+        btn.dataset.index = String(idx);
+        btn.style.borderColor = norm.color;
+        const effStr = norm.effects.slice(0, 2).map(e => e.slice(0, 3).toUpperCase()).join(',') || norm.type.toUpperCase();
+        btn.innerHTML = `
+          <div class="shop-card-top">
+            <span class="shop-card-name">${norm.name}</span>
+            <span class="shop-card-key">${idx + 1}</span>
+          </div>
+          <div class="shop-card-mid">
+            <span class="shop-card-cost">$${norm.cost}</span>
+            <canvas class="shop-card-icon" width="44" height="44"></canvas>
+          </div>
+          <div class="shop-card-meta">DMG:${Math.round(norm.damage)} RNG:${Math.round(norm.range)}</div>
+          <div class="shop-card-eff">${effStr}</div>
+        `;
+        this.renderer.drawMiniIcon(btn.querySelector('canvas'), norm, false);
+        btn.addEventListener('click', () => this.selectShopTower(idx));
+        wrap.appendChild(btn);
+      });
+    }
+
+    _updateShopAffordability() {
+      const cards = document.querySelectorAll('#tower-shop .shop-card');
+      cards.forEach((card, idx) => {
+        const pair = this.availableTowers[idx];
+        if (!pair) return;
+        const [tid, tdata] = pair;
+        const norm = normalizeTower(tdata);
+        card.classList.toggle('unaffordable', this.money < norm.cost);
+        card.classList.toggle('selected', this.placingTower && this.selectedTowerId === tid);
+      });
+    }
+
+    _populateTitleShowcases() {
+      const tList = document.getElementById('showcase-towers-list');
+      const bList = document.getElementById('showcase-bosses-list');
+      tList.innerHTML = '';
+      bList.innerHTML = '';
+
+      Object.values(this.data.towers || {}).slice(0, 4).forEach(raw => {
+        const norm = normalizeTower(raw);
+        const row = document.createElement('div');
+        row.className = 'showcase-item';
+        row.innerHTML = `<canvas width="64" height="64"></canvas><div class="showcase-item-info"><strong>${norm.name}</strong><span>DMG ${Math.round(norm.damage)} • RNG ${Math.round(norm.range)} • $${norm.cost}</span></div>`;
+        this.renderer.drawMiniIcon(row.querySelector('canvas'), norm, false);
+        tList.appendChild(row);
+      });
+
+      const allEn = Object.values(this.data.enemies || {});
+      const ordered = [...allEn.filter(e => e.is_boss), ...allEn.filter(e => !e.is_boss)].slice(0, 4);
+      ordered.forEach(raw => {
+        const norm = normalizeEnemy(raw);
+        const row = document.createElement('div');
+        row.className = 'showcase-item';
+        row.innerHTML = `<canvas width="64" height="64"></canvas><div class="showcase-item-info"><strong style="color:${norm.is_boss ? '#ffd859' : '#fff'}">${norm.name}</strong><span>${norm.is_boss ? '👑 CHAPTER BOSS' : `HP ${Math.round(norm.health)} • SPD ${norm.speed.toFixed(1)}`}</span></div>`;
+        this.renderer.drawMiniIcon(row.querySelector('canvas'), norm, true);
+        bList.appendChild(row);
+      });
+    }
+
+    _populateComboGuide() {
+      const grid = document.getElementById('combo-grid');
+      grid.innerHTML = '';
+      const combos = Object.values(this.data.combinations || {});
+      const towers = this.data.towers || {};
+
+      for (const cdata of combos) {
+        const t1 = normalizeTower(towers[cdata.tower1] || { name: cdata.tower1 });
+        const t2 = normalizeTower(towers[cdata.tower2] || { name: cdata.tower2 });
+        const res = normalizeTower(cdata.result_tower || towers[cdata.result] || {
+          name: cdata.result_name || cdata.result, color: '#fd79a8', secondary_color: '#ffeaa7', shape: 'star', barrel_style: 'dual'
+        });
+
+        const card = document.createElement('div');
+        card.className = 'combo-card';
+        card.innerHTML = `
+          <div class="combo-visual">
+            <canvas class="c1" width="44" height="44"></canvas>
+            <span class="combo-op">+</span>
+            <canvas class="c2" width="44" height="44"></canvas>
+            <span class="combo-op">&rarr;</span>
+            <canvas class="c3" width="44" height="44"></canvas>
+          </div>
+          <div class="combo-info">
+            <strong>${res.name} (Fuse $${cdata.fuse_cost ?? 150})</strong>
+            <div class="combo-stats">DMG:${Math.round(res.damage)} RNG:${Math.round(res.range)} • ${res.effects.map(e => e.toUpperCase()).join(', ') || 'HYBRID'}</div>
+            <div class="combo-desc">${t1.name} + ${t2.name}</div>
+          </div>
+        `;
+        this.renderer.drawMiniIcon(card.querySelector('.c1'), t1, false);
+        this.renderer.drawMiniIcon(card.querySelector('.c2'), t2, false);
+        this.renderer.drawMiniIcon(card.querySelector('.c3'), res, false);
+        grid.appendChild(card);
+      }
+    }
+
+    _buildStageSelector() {
+      const maps = Object.entries(this.data.maps || {});
+      const totalPages = Math.max(1, Math.ceil(maps.length / 10));
+      this.stageSelectPage = Math.max(0, Math.min(totalPages - 1, this.stageSelectPage));
+
+      const chapters = [
+        'Ch.1 Grassland (1–10)', 'Ch.2 Desert (11–20)',
+        'Ch.3 Tundra (21–30)', 'Ch.4 Volcano (31–40)', 'Ch.5 Void (41–50)'
+      ];
+      const tabs = document.getElementById('chapter-tabs');
+      tabs.innerHTML = '';
+      for (let p = 0; p < totalPages; p++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chapter-tab ${p === this.stageSelectPage ? 'active' : ''}`;
+        btn.textContent = chapters[p] || `Chapter ${p + 1}`;
+        btn.addEventListener('click', () => {
+          this.stageSelectPage = p;
+          this.sound.play('ui_click');
+          this._buildStageSelector();
+        });
+        tabs.appendChild(btn);
+      }
+
+      const grid = document.getElementById('stage-grid');
+      grid.innerHTML = '';
+      const slice = maps.slice(this.stageSelectPage * 10, this.stageSelectPage * 10 + 10);
+      if (slice.length && !slice.some(([id]) => id === this.hoveredMapId)) {
+        this.hoveredMapId = slice[0][0];
+      }
+
+      slice.forEach(([mapId, mdata]) => {
+        const pal = window.THEME_PALETTES[mdata.theme] || window.THEME_PALETTES.grassland;
+        const cleared = this.clearedMaps.has(mapId);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `stage-card ${mapId === this.hoveredMapId ? 'active' : ''}`;
+        card.style.borderLeftColor = pal.accent;
+        card.innerHTML = `
+          <div class="stage-card-title">${mdata.name || mapId}</div>
+          <div class="stage-card-meta">
+            <span>${pal.label} • ${String(mdata.difficulty || 'normal').toUpperCase()}</span>
+            <span class="cleared-pill">${cleared ? '★ CLEARED' : `${(mdata.tower_spots || []).length} Spots`}</span>
+          </div>
+        `;
+        card.addEventListener('mouseenter', () => this._updateMinimapPreview(mapId));
+        card.addEventListener('focus', () => this._updateMinimapPreview(mapId));
+        card.addEventListener('click', () => {
+          this.sound.play('ui_click');
+          this.currentMapId = mapId;
+          this.setupGame();
+          this.showScreen('game');
+        });
+        grid.appendChild(card);
+      });
+
+      if (this.hoveredMapId) this._updateMinimapPreview(this.hoveredMapId);
+    }
+
+    _updateMinimapPreview(mapId) {
+      const mdata = (this.data.maps || {})[mapId];
+      if (!mdata) return;
+      this.hoveredMapId = mapId;
+      const pal = window.THEME_PALETTES[mdata.theme] || window.THEME_PALETTES.grassland;
+      document.getElementById('minimap-title').textContent = mdata.name || mapId;
+      document.getElementById('minimap-meta').innerHTML = `
+        <strong>Biome:</strong> ${pal.label} &bull; <strong>Difficulty:</strong> ${String(mdata.difficulty || 'normal').toUpperCase()}<br>
+        <strong>Tower Spots:</strong> ${(mdata.tower_spots || []).length} &bull; <strong>Waypoints:</strong> ${(mdata.path || []).length} &bull; <strong>Decorations:</strong> ${(mdata.decorations || []).length}
+      `;
+      this.renderer.drawMinimap(document.getElementById('minimap-canvas'), mdata);
+    }
+
+    _updateTitleStatusPill() {
+      const el = document.getElementById('title-status-pill');
+      if (!el) return;
+      el.textContent = `SFX: ${this.sound.enabled ? 'ON' : 'MUTED'} (${Math.round(this.sound.volume * 100)}%) • Difficulty: ${this.difficulty.toUpperCase()} • VFX: ${this.vfx.quality.toUpperCase()}`;
+    }
+
+    _syncSettingsUI() {
+      const sfxBtn = document.getElementById('set-sfx-toggle');
+      sfxBtn.textContent = `SFX: ${this.sound.enabled ? 'ON' : 'MUTED'}`;
+      sfxBtn.className = `hud-btn ${this.sound.enabled ? 'btn-emerald' : 'btn-crimson'}`;
+
+      const pct = Math.round(this.sound.volume * 100);
+      document.getElementById('set-volume').value = String(pct);
+      document.getElementById('set-volume-val').textContent = `${pct}%`;
+
+      document.querySelectorAll('#set-difficulty-group .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.diff === this.difficulty);
+      });
+      document.querySelectorAll('#set-vfx-group .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.vfx === this.vfx.quality);
+      });
+
+      const shk = document.getElementById('set-shake-toggle');
+      shk.textContent = `Screen Shake: ${this.vfx.shakeEnabled ? 'ON' : 'OFF'}`;
+      shk.className = `hud-btn ${this.vfx.shakeEnabled ? 'btn-emerald' : 'btn-slate'}`;
+
+      const aw = document.getElementById('set-autowave-toggle');
+      aw.textContent = `Auto-Wave: ${this.autoWave ? 'ON' : 'OFF'}`;
+      aw.className = `hud-btn ${this.autoWave ? 'btn-blue' : 'btn-slate'}`;
+
+      const sl = document.getElementById('set-sell-toggle');
+      sl.textContent = `Sell Tower: ${this.allowSell ? 'ON' : 'OFF'}`;
+      sl.className = `hud-btn ${this.allowSell ? 'btn-emerald' : 'btn-crimson'}`;
+
+      const bs = document.getElementById('set-boss-toggle');
+      bs.textContent = `Bosses: ${this.enableBoss ? 'ON' : 'OFF'}`;
+      bs.className = `hud-btn ${this.enableBoss ? 'btn-emerald' : 'btn-crimson'}`;
+    }
+
+    openEscMenu() {
+      if (this.screenMode !== 'game') return;
+      this.paused = true;
+      this.placingTower = false;
+      this.selectedTowerData = null;
+      document.getElementById('esc-dialog-sub').textContent =
+        `${this.currentMapName} • Wave ${this.wave}/${this.targetWaves} • Difficulty: ${this.difficulty.toUpperCase()}`;
+      const dlg = document.getElementById('esc-dialog');
+      if (!dlg.open) dlg.showModal();
+      this.sound.play('ui_click');
+      this._syncHUD();
+    }
+
+    openSettingsDialog() {
+      this._syncSettingsUI();
+      const dlg = document.getElementById('settings-dialog');
+      if (!dlg.open) dlg.showModal();
+      this.sound.play('ui_click');
+    }
+
+    openComboDialog() {
+      const dlg = document.getElementById('combo-dialog');
+      if (!dlg.open) dlg.showModal();
+      this.sound.play('ui_click');
+    }
+
+    _openResultDialog(isVictory) {
+      const dlg = document.getElementById('result-dialog');
+      const title = document.getElementById('result-dialog-title');
+      const stats = document.getElementById('result-dialog-stats');
+      const acts = document.getElementById('result-dialog-actions');
+
+      title.textContent = isVictory ? `🏆 STAGE CLEARED!` : '💀 GAME OVER';
+      title.style.color = isVictory ? '#55efc4' : '#ff7675';
+      stats.textContent = `${this.currentMapName} • Wave ${this.wave} • Kills: ${this.kills} • Score: ${this.score}`;
+      acts.innerHTML = '';
+
+      const addBtn = (label, cls, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `menu-btn ${cls}`;
+        b.textContent = label;
+        b.addEventListener('click', () => { dlg.close(); fn(); });
+        acts.appendChild(b);
+      };
+
+      if (isVictory) {
+        addBtn('▶ Next Stage (N)', 'btn-emerald', () => this.goToNextStage());
+        addBtn('♾️ Keep Playing — Endless (E)', 'btn-blue', () => {
+          this.victory = false; this.endlessMode = true; this.sound.play('ui_click');
+        });
+      } else {
+        addBtn('🔄 Restart Stage (R)', 'btn-emerald', () => { this.sound.play('ui_click'); this.setupGame(); });
+      }
+      addBtn('🗺️ Select Stage — 50 Stages (M)', 'btn-indigo', () => { this.sound.play('ui_click'); this.showScreen('stages'); });
+      addBtn('🏠 Return to Start Screen', 'btn-slate', () => { this.sound.play('ui_click'); this.showScreen('title'); });
+
+      if (!dlg.open) dlg.showModal();
+    }
+
+    goToNextStage() {
+      const ids = Object.keys(this.data.maps || {});
+      if (!ids.length) return;
+      const idx = ids.indexOf(this.currentMapId);
+      this.currentMapId = ids[(idx + 1) % ids.length];
+      this.setupGame();
+      this.sound.play('ui_click');
+    }
+
+    toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      } catch (_) {}
+    }
+
+    // ==========================================
+    // INPUT & EVENT BINDINGS
+    // ==========================================
+    _toLogicalPos(clientX, clientY) {
+      const rect = this.canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(LOGICAL_W, ((clientX - rect.left) / rect.width) * LOGICAL_W)),
+        y: Math.max(0, Math.min(LOGICAL_H, ((clientY - rect.top) / rect.height) * LOGICAL_H))
+      };
+    }
+
+    _handleCanvasTap(x, y) {
+      this.sound.unlock();
+      if (this.placingTower && this.selectedTowerData) {
+        if (this.isValidTowerPos(x, y)) {
+          this.placeTower(x, y);
+        } else {
+          this.vfx.spawnText(x, y, 'Invalid Spot!', '#ff6b6b', 32);
+          this.sound.play('error');
+        }
+        return;
+      }
+
+      // Breakable crates / collectible crystals
+      for (let i = this.decorations.length - 1; i >= 0; i--) {
+        const dec = this.decorations[i];
+        const props = dec.properties || {};
+        if ((props.breakable || props.resource) && Math.hypot(dec.position[0] - x, dec.position[1] - y) <= 24) {
+          const bonus = props.resource ? 50 : 25;
+          this.money += bonus;
+          this.decorations.splice(i, 1);
+          this.vfx.spawnParticles(dec.position[0], dec.position[1], '#74e8ff', 18, 3.2);
+          this.vfx.spawnShockwave(dec.position[0], dec.position[1], 45, '#74e8ff', 14, 3, 0.25);
+          this.vfx.spawnText(dec.position[0], dec.position[1] - 10, `+$${bonus}!`, '#81ecec', 42, true);
+          this.sound.play('sell');
+          this._syncHUD();
+          this._updateShopAffordability();
+          return;
+        }
+      }
+
+      // Select placed tower
+      this.selectedTowerObj = null;
+      for (const t of this.towers) {
+        if (Math.hypot(t.x - x, t.y - y) <= t.size + 10) {
+          this.selectedTowerObj = t;
+          this.sound.play('ui_click');
+          break;
+        }
+      }
+      this._syncInspector();
+    }
+
+    _setupDialogFallback() {
+      // Modern Web Guidance light-dismiss fallback for browsers without closedBy
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = (e, dlg) => {
+          const r = dlg.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        document.querySelectorAll('dialog[closedby="any"]').forEach(dlg => {
+          let downOutside = false;
+          dlg.addEventListener('pointerdown', e => { downOutside = outside(e, dlg); });
+          dlg.addEventListener('pointerup', e => { if (downOutside && outside(e, dlg)) dlg.close(); });
+        });
+      }
+
+      const escDlg = document.getElementById('esc-dialog');
+      escDlg.addEventListener('close', () => {
+        escDlg.returnValue = '';
+        if (this.screenMode === 'game' && !document.getElementById('settings-dialog').open &&
+            !document.getElementById('combo-dialog').open) {
+          this.paused = false;
+          this._syncHUD();
+        }
+      });
+
+      const setDlg = document.getElementById('settings-dialog');
+      setDlg.addEventListener('close', () => {
+        setDlg.returnValue = '';
+        this._saveUserSettings();
+      });
+
+      const comboDlg = document.getElementById('combo-dialog');
+      comboDlg.addEventListener('close', () => { comboDlg.returnValue = ''; });
+
+      const resDlg = document.getElementById('result-dialog');
+      resDlg.addEventListener('close', () => { resDlg.returnValue = ''; });
+    }
+
+    _bindDOM() {
+      // Unlock Web Audio on first pointer/key interaction
+      window.addEventListener('pointerdown', () => this.sound.unlock(), { once: true });
+
+      // Canvas pointer & touch
+      this.canvas.addEventListener('pointermove', (e) => {
+        this.pointerPos = this._toLogicalPos(e.clientX, e.clientY);
+      });
+      this.canvas.addEventListener('pointerdown', (e) => {
+        if (e.button === 2) {
+          this.placingTower = false;
+          this.selectedTowerData = null;
+          this.selectedTowerObj = null;
+          this._syncInspector();
+          this._updateShopAffordability();
+          return;
+        }
+        const p = this._toLogicalPos(e.clientX, e.clientY);
+        this.pointerPos = p;
+        this._handleCanvasTap(p.x, p.y);
+      });
+      this.canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      // Title screen buttons
+      document.getElementById('btn-title-campaign').addEventListener('click', () => {
+        this.sound.play('ui_click'); this.showScreen('stages');
+      });
+      document.getElementById('btn-title-quick').addEventListener('click', () => {
+        this.setupGame(); this.showScreen('game'); this.sound.play('wave_start');
+      });
+      document.getElementById('btn-title-combos').addEventListener('click', () => this.openComboDialog());
+      document.getElementById('btn-title-settings').addEventListener('click', () => this.openSettingsDialog());
+      document.getElementById('btn-title-fullscreen').addEventListener('click', () => {
+        this.sound.play('ui_click'); this.toggleFullscreen();
+      });
+
+      // Stage select buttons
+      document.getElementById('btn-stages-back').addEventListener('click', () => {
+        this.sound.play('ui_click'); this.showScreen('title');
+      });
+      document.getElementById('btn-stages-settings').addEventListener('click', () => this.openSettingsDialog());
+      document.getElementById('btn-stages-fullscreen').addEventListener('click', () => {
+        this.sound.play('ui_click'); this.toggleFullscreen();
+      });
+      document.getElementById('btn-launch-hovered').addEventListener('click', () => {
+        this.sound.play('ui_click');
+        this.currentMapId = this.hoveredMapId || 'stage_01';
+        this.setupGame();
+        this.showScreen('game');
+      });
+
+      // Top HUD buttons
+      document.getElementById('btn-next-wave').addEventListener('click', () => this.startNextWave());
+      document.getElementById('btn-auto-wave').addEventListener('click', () => {
+        this.autoWave = !this.autoWave; this._saveUserSettings(); this.sound.play('ui_click'); this._syncHUD();
+      });
+      document.getElementById('btn-speed').addEventListener('click', () => {
+        this.timeScale = this.timeScale === 1 ? 2 : (this.timeScale === 2 ? 4 : 1);
+        this.sound.play('ui_click'); this._syncHUD();
+      });
+      document.getElementById('btn-combos').addEventListener('click', () => this.openComboDialog());
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        this.sound.play('ui_click'); this.toggleFullscreen();
+      });
+      document.getElementById('btn-maps').addEventListener('click', () => {
+        this.sound.play('ui_click'); this.showScreen('stages');
+      });
+      document.getElementById('btn-esc-menu').addEventListener('click', () => this.openEscMenu());
+
+      // Inspector buttons
+      document.getElementById('btn-upgrade').addEventListener('click', () => this.upgradeSelectedTower());
+      document.getElementById('btn-sell').addEventListener('click', () => this.sellSelectedTower());
+      document.getElementById('btn-target').addEventListener('click', () => {
+        if (!this.selectedTowerObj) return;
+        const m = this.selectedTowerObj.cycleTargetMode();
+        this.sound.play('ui_click');
+        this.vfx.spawnText(this.selectedTowerObj.x, this.selectedTowerObj.y - 24, `Aim: ${m.toUpperCase()}`, '#81ecec', 34);
+        this._syncInspector();
+      });
+      document.getElementById('btn-fuse').addEventListener('click', () => this.combineSelectedTower());
+
+      // ESC System Menu actions
+      const escDlg = document.getElementById('esc-dialog');
+      document.getElementById('btn-esc-resume').addEventListener('click', () => {
+        this.sound.play('ui_click'); escDlg.close();
+      });
+      document.getElementById('btn-esc-restart').addEventListener('click', () => {
+        this.sound.play('ui_click'); escDlg.close(); this.setupGame();
+      });
+      document.getElementById('btn-esc-stages').addEventListener('click', () => {
+        this.sound.play('ui_click'); escDlg.close(); this.showScreen('stages');
+      });
+      document.getElementById('btn-esc-combos').addEventListener('click', () => {
+        this.openComboDialog();
+      });
+      document.getElementById('btn-esc-settings').addEventListener('click', () => {
+        this.openSettingsDialog();
+      });
+      document.getElementById('btn-esc-title').addEventListener('click', () => {
+        this.sound.play('ui_click'); escDlg.close(); this.showScreen('title');
+      });
+
+      // Settings modal controls
+      const setDlg = document.getElementById('settings-dialog');
+      document.getElementById('btn-settings-close-x').addEventListener('click', () => setDlg.close());
+      document.getElementById('btn-settings-done').addEventListener('click', () => {
+        this.sound.play('ui_click'); setDlg.close();
+      });
+      document.getElementById('set-sfx-toggle').addEventListener('click', () => {
+        this.sound.toggleMute(); this._saveUserSettings(); this._syncSettingsUI(); this.sound.play('ui_click');
+      });
+      document.getElementById('set-test-sound').addEventListener('click', () => {
+        if (!this.sound.enabled) this.sound.toggleMute();
+        if (this.sound.volume < 0.1) this.sound.setVolume(0.7);
+        this._saveUserSettings(); this._syncSettingsUI(); this.sound.play('combine');
+      });
+      document.getElementById('set-volume').addEventListener('input', (e) => {
+        this.sound.setVolume(Number(e.target.value) / 100);
+        document.getElementById('set-volume-val').textContent = `${e.target.value}%`;
+        this._saveUserSettings();
+      });
+      document.querySelectorAll('#set-difficulty-group .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => { this.setDifficulty(btn.dataset.diff); this.sound.play('ui_click'); });
+      });
+      document.querySelectorAll('#set-vfx-group .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.vfx.quality = btn.dataset.vfx; this._saveUserSettings(); this._syncSettingsUI(); this.sound.play('ui_click');
+        });
+      });
+      document.getElementById('set-shake-toggle').addEventListener('click', () => {
+        this.vfx.shakeEnabled = !this.vfx.shakeEnabled; this._saveUserSettings(); this._syncSettingsUI(); this.sound.play('ui_click');
+      });
+      document.getElementById('set-fullscreen-btn').addEventListener('click', () => {
+        this.sound.play('ui_click'); this.toggleFullscreen();
+      });
+      document.getElementById('set-autowave-toggle').addEventListener('click', () => {
+        this.autoWave = !this.autoWave; this._saveUserSettings(); this._syncSettingsUI(); this._syncHUD(); this.sound.play('ui_click');
+      });
+      document.getElementById('set-sell-toggle').addEventListener('click', () => {
+        this.allowSell = !this.allowSell; this._saveUserSettings(); this._syncSettingsUI(); this._syncInspector(); this.sound.play('ui_click');
+      });
+      document.getElementById('set-boss-toggle').addEventListener('click', () => {
+        this.enableBoss = !this.enableBoss; this._saveUserSettings(); this._syncSettingsUI(); this.sound.play('ui_click');
+      });
+
+      document.getElementById('btn-combo-close').addEventListener('click', () => {
+        this.sound.play('ui_click'); document.getElementById('combo-dialog').close();
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        const anyDialogOpen = Boolean(document.querySelector('dialog[open]'));
+
+        if (e.key === 'F11') {
+          e.preventDefault();
+          this.toggleFullscreen();
+          return;
+        }
+        if (e.key === 'Escape') {
+          if (anyDialogOpen) return; // Native <dialog> handles Esc cleanly!
+          if (this.screenMode === 'game') {
+            if (this.placingTower) {
+              this.placingTower = false;
+              this.selectedTowerData = null;
+              this._updateShopAffordability();
+              this._syncHUD();
+            } else {
+              this.openEscMenu();
+            }
+          } else if (this.screenMode === 'stages') {
+            this.showScreen('title');
+          }
+          return;
+        }
+        if (anyDialogOpen) return;
+
+        if (this.screenMode === 'title') {
+          if (key === 'g') this.openComboDialog();
+          else if (key === 's') this.openSettingsDialog();
+          else if (e.key === 'Enter') this.showScreen('stages');
+          return;
+        }
+        if (this.screenMode === 'stages') {
+          if (key === 's') this.openSettingsDialog();
+          else if (key === 'h') this.showScreen('title');
+          return;
+        }
+
+        // Gameplay hotkeys
+        if (key >= '1' && key <= '8') this.selectShopTower(Number(key) - 1);
+        else if (key === 'w') this.startNextWave();
+        else if (key === 'a') {
+          this.autoWave = !this.autoWave; this._saveUserSettings(); this.sound.play('ui_click'); this._syncHUD();
+        } else if (key === 'f') {
+          this.timeScale = this.timeScale === 1 ? 2 : (this.timeScale === 2 ? 4 : 1);
+          this.sound.play('ui_click'); this._syncHUD();
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          this.paused = !this.paused; this.sound.play('ui_click'); this._syncHUD();
+        } else if (key === 'u') this.upgradeSelectedTower();
+        else if (key === 'x') this.sellSelectedTower();
+        else if (key === 'c') this.combineSelectedTower();
+        else if (key === 't' && this.selectedTowerObj) {
+          const m = this.selectedTowerObj.cycleTargetMode();
+          this.sound.play('ui_click');
+          this.vfx.spawnText(this.selectedTowerObj.x, this.selectedTowerObj.y - 24, `Aim: ${m.toUpperCase()}`, '#81ecec', 34);
+          this._syncInspector();
+        } else if (key === 'g') this.openComboDialog();
+        else if (key === 'm') { this.sound.play('ui_click'); this.showScreen('stages'); }
+        else if (key === 'r' && (this.gameOver || this.victory)) this.setupGame();
+        else if (key === 'n' && this.victory) this.goToNextStage();
+      });
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    window.tdWebApp = new TowerDefenseWebApp();
+  });
+})();

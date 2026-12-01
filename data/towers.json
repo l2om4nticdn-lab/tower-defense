@@ -1,0 +1,311 @@
+{
+    "basic_tower": {
+        "name": "Archer Guard",
+        "type": "basic",
+        "description": "Balanced physical crossbow bastion with fast reload and low cost",
+        "stats": {
+            "cost": 150,
+            "damage": 24.0,
+            "range": 145.0,
+            "attack_speed": 1.35,
+            "proj_speed": 10.0
+        },
+        "effects": [],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.45,
+            "damage_bonus": 8.0
+        },
+        "appearance": {
+            "shape": "pentagon",
+            "barrel_style": "single",
+            "aura_style": "ring",
+            "color": "#27ae60",
+            "secondary_color": "#a8e6cf",
+            "size": 21
+        },
+        "cost": 150,
+        "damage": 24.0,
+        "range": 145.0,
+        "attack_speed": 1.35,
+        "color": "#27ae60",
+        "secondary_color": "#a8e6cf",
+        "shape": "pentagon",
+        "barrel_style": "single",
+        "aura_style": "ring",
+        "size": 21
+    },
+    "sniper_tower": {
+        "name": "Rail Sniper",
+        "type": "sniper",
+        "description": "Extreme range high-caliber railgun sniper that causes bleed",
+        "stats": {
+            "cost": 350,
+            "damage": 65.0,
+            "range": 310.0,
+            "attack_speed": 0.55,
+            "proj_speed": 16.0
+        },
+        "effects": [
+            "bleed"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.5,
+            "damage_bonus": 22.0
+        },
+        "appearance": {
+            "shape": "cross",
+            "barrel_style": "sniper",
+            "aura_style": "ring",
+            "color": "#2980b9",
+            "secondary_color": "#74b9ff",
+            "size": 24
+        },
+        "cost": 350,
+        "damage": 65.0,
+        "range": 310.0,
+        "attack_speed": 0.55,
+        "color": "#2980b9",
+        "secondary_color": "#74b9ff",
+        "shape": "cross",
+        "barrel_style": "sniper",
+        "aura_style": "ring",
+        "size": 24
+    },
+    "cannon_tower": {
+        "name": "Inferno Cannon",
+        "type": "cannon",
+        "description": "Heavy octagonal siege mortar with explosive shells that burn nearby enemies",
+        "stats": {
+            "cost": 300,
+            "damage": 38.0,
+            "range": 140.0,
+            "attack_speed": 0.8,
+            "proj_speed": 8.0,
+            "splash_radius": 65.0
+        },
+        "effects": [
+            "burn"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.5,
+            "damage_bonus": 12.0
+        },
+        "appearance": {
+            "shape": "octagon",
+            "barrel_style": "cannon",
+            "aura_style": "flame",
+            "color": "#d63031",
+            "secondary_color": "#fab1a0",
+            "size": 25
+        },
+        "cost": 300,
+        "damage": 38.0,
+        "range": 140.0,
+        "attack_speed": 0.8,
+        "color": "#d63031",
+        "secondary_color": "#fab1a0",
+        "shape": "octagon",
+        "barrel_style": "cannon",
+        "aura_style": "flame",
+        "size": 25
+    },
+    "ice_tower": {
+        "name": "Frost Spire",
+        "type": "magic",
+        "description": "Crystalline glacier obelisk that chills and freezes enemies with triple shards",
+        "stats": {
+            "cost": 220,
+            "damage": 16.0,
+            "range": 145.0,
+            "attack_speed": 1.1,
+            "proj_speed": 9.0
+        },
+        "effects": [
+            "slow",
+            "freeze"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.45,
+            "damage_bonus": 6.0
+        },
+        "appearance": {
+            "shape": "crystal",
+            "barrel_style": "frost",
+            "aura_style": "frost",
+            "color": "#00cec9",
+            "secondary_color": "#dff9fb",
+            "size": 23
+        },
+        "cost": 220,
+        "damage": 16.0,
+        "range": 145.0,
+        "attack_speed": 1.1,
+        "color": "#00cec9",
+        "secondary_color": "#dff9fb",
+        "shape": "crystal",
+        "barrel_style": "frost",
+        "aura_style": "frost",
+        "size": 23
+    },
+    "tesla_tower": {
+        "name": "Tesla Coil",
+        "type": "magic",
+        "description": "Star-shaped high-voltage dynamo that shocks and stuns targets",
+        "stats": {
+            "cost": 400,
+            "damage": 32.0,
+            "range": 155.0,
+            "attack_speed": 1.4,
+            "proj_speed": 14.0
+        },
+        "effects": [
+            "shock",
+            "stun"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.55,
+            "damage_bonus": 11.0
+        },
+        "appearance": {
+            "shape": "star",
+            "barrel_style": "tesla",
+            "aura_style": "electric",
+            "color": "#f1c40f",
+            "secondary_color": "#fff200",
+            "size": 24
+        },
+        "cost": 400,
+        "damage": 32.0,
+        "range": 155.0,
+        "attack_speed": 1.4,
+        "color": "#f1c40f",
+        "secondary_color": "#fff200",
+        "shape": "star",
+        "barrel_style": "tesla",
+        "aura_style": "electric",
+        "size": 24
+    },
+    "venom_tower": {
+        "name": "Venom Alchemist",
+        "type": "magic",
+        "description": "Hexagonal alchemy vat launching corrosive acid flasks with deadly poison",
+        "stats": {
+            "cost": 280,
+            "damage": 20.0,
+            "range": 150.0,
+            "attack_speed": 1.2,
+            "proj_speed": 9.5
+        },
+        "effects": [
+            "poison"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.45,
+            "damage_bonus": 7.0
+        },
+        "appearance": {
+            "shape": "hexagon",
+            "barrel_style": "cauldron",
+            "aura_style": "ring",
+            "color": "#8e44ad",
+            "secondary_color": "#55efc4",
+            "size": 22
+        },
+        "cost": 280,
+        "damage": 20.0,
+        "range": 150.0,
+        "attack_speed": 1.2,
+        "color": "#8e44ad",
+        "secondary_color": "#55efc4",
+        "shape": "hexagon",
+        "barrel_style": "cauldron",
+        "aura_style": "ring",
+        "size": 22
+    },
+    "arcane_laser": {
+        "name": "Arcane Prism",
+        "type": "magic",
+        "description": "Floating diamond sanctuary focusing rapid-fire arcane beams",
+        "stats": {
+            "cost": 550,
+            "damage": 45.0,
+            "range": 200.0,
+            "attack_speed": 2.0,
+            "proj_speed": 18.0
+        },
+        "effects": [
+            "burn",
+            "shock"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.6,
+            "damage_bonus": 15.0
+        },
+        "appearance": {
+            "shape": "diamond",
+            "barrel_style": "prism",
+            "aura_style": "arcane",
+            "color": "#e84393",
+            "secondary_color": "#fd79a8",
+            "size": 25
+        },
+        "cost": 550,
+        "damage": 45.0,
+        "range": 200.0,
+        "attack_speed": 2.0,
+        "color": "#e84393",
+        "secondary_color": "#fd79a8",
+        "shape": "diamond",
+        "barrel_style": "prism",
+        "aura_style": "arcane",
+        "size": 25
+    },
+    "omega_turret": {
+        "name": "Omega Fortress",
+        "type": "ultimate",
+        "description": "Supreme star citadel armed with a tri-barrel gatling cannon",
+        "stats": {
+            "cost": 800,
+            "damage": 85.0,
+            "range": 240.0,
+            "attack_speed": 1.6,
+            "proj_speed": 15.0,
+            "splash_radius": 50.0
+        },
+        "effects": [
+            "burn",
+            "slow",
+            "bleed"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.65,
+            "damage_bonus": 28.0
+        },
+        "appearance": {
+            "shape": "star",
+            "barrel_style": "gatling",
+            "aura_style": "flame",
+            "color": "#ff7675",
+            "secondary_color": "#ffeaa7",
+            "size": 28
+        },
+        "cost": 800,
+        "damage": 85.0,
+        "range": 240.0,
+        "attack_speed": 1.6,
+        "color": "#ff7675",
+        "secondary_color": "#ffeaa7",
+        "shape": "star",
+        "barrel_style": "gatling",
+        "aura_style": "flame",
+        "size": 28
+    }
+}

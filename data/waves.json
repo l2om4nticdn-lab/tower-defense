@@ -1,0 +1,709 @@
+{
+    "wave_1": {
+        "number": 1,
+        "enemies": {
+            "normal_enemy": 7
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 145
+    },
+    "wave_2": {
+        "number": 2,
+        "enemies": {
+            "normal_enemy": 9,
+            "fast_enemy": 6
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 190
+    },
+    "wave_3": {
+        "number": 3,
+        "enemies": {
+            "normal_enemy": 11,
+            "fast_enemy": 7,
+            "tank_enemy": 2
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 235
+    },
+    "wave_4": {
+        "number": 4,
+        "enemies": {
+            "normal_enemy": 13,
+            "fast_enemy": 9,
+            "tank_enemy": 3
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 280
+    },
+    "wave_5": {
+        "number": 5,
+        "enemies": {
+            "normal_enemy": 15,
+            "fast_enemy": 10,
+            "tank_enemy": 3
+        },
+        "special_events": [
+            "Mini-Boss"
+        ],
+        "boss": "forest_titan",
+        "reward": 650
+    },
+    "wave_6": {
+        "number": 6,
+        "enemies": {
+            "normal_enemy": 17,
+            "fast_enemy": 12,
+            "tank_enemy": 4,
+            "armored_knight": 1
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 370
+    },
+    "wave_7": {
+        "number": 7,
+        "enemies": {
+            "normal_enemy": 19,
+            "fast_enemy": 13,
+            "tank_enemy": 4,
+            "armored_knight": 1
+        },
+        "special_events": [
+            "Faster Spawn"
+        ],
+        "boss": null,
+        "reward": 415
+    },
+    "wave_8": {
+        "number": 8,
+        "enemies": {
+            "normal_enemy": 21,
+            "fast_enemy": 15,
+            "tank_enemy": 5,
+            "armored_knight": 2,
+            "troll_berserker": 1
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 460
+    },
+    "wave_9": {
+        "number": 9,
+        "enemies": {
+            "normal_enemy": 23,
+            "fast_enemy": 16,
+            "tank_enemy": 5,
+            "armored_knight": 2,
+            "troll_berserker": 1
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 505
+    },
+    "wave_10": {
+        "number": 10,
+        "enemies": {
+            "normal_enemy": 25,
+            "fast_enemy": 18,
+            "tank_enemy": 6,
+            "armored_knight": 3,
+            "troll_berserker": 2
+        },
+        "special_events": [
+            "Swarm Attack"
+        ],
+        "boss": "sand_emperor",
+        "reward": 1100
+    },
+    "wave_11": {
+        "number": 11,
+        "enemies": {
+            "normal_enemy": 27,
+            "fast_enemy": 19,
+            "tank_enemy": 6,
+            "armored_knight": 3,
+            "troll_berserker": 2
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 595
+    },
+    "wave_12": {
+        "number": 12,
+        "enemies": {
+            "normal_enemy": 29,
+            "fast_enemy": 21,
+            "tank_enemy": 7,
+            "armored_knight": 4,
+            "troll_berserker": 3,
+            "void_stalker": 1
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 640
+    },
+    "wave_13": {
+        "number": 13,
+        "enemies": {
+            "normal_enemy": 31,
+            "fast_enemy": 22,
+            "tank_enemy": 7,
+            "armored_knight": 4,
+            "troll_berserker": 3,
+            "void_stalker": 1
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 685
+    },
+    "wave_14": {
+        "number": 14,
+        "enemies": {
+            "normal_enemy": 33,
+            "fast_enemy": 24,
+            "tank_enemy": 8,
+            "armored_knight": 5,
+            "troll_berserker": 4,
+            "void_stalker": 2
+        },
+        "special_events": [
+            "Faster Spawn"
+        ],
+        "boss": null,
+        "reward": 730
+    },
+    "wave_15": {
+        "number": 15,
+        "enemies": {
+            "normal_enemy": 35,
+            "fast_enemy": 25,
+            "tank_enemy": 8,
+            "armored_knight": 5,
+            "troll_berserker": 4,
+            "void_stalker": 2
+        },
+        "special_events": [
+            "Mini-Boss"
+        ],
+        "boss": "frost_wyrm",
+        "reward": 1550
+    },
+    "wave_16": {
+        "number": 16,
+        "enemies": {
+            "normal_enemy": 37,
+            "fast_enemy": 27,
+            "tank_enemy": 9,
+            "armored_knight": 6,
+            "troll_berserker": 5,
+            "void_stalker": 3
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 820
+    },
+    "wave_17": {
+        "number": 17,
+        "enemies": {
+            "normal_enemy": 39,
+            "fast_enemy": 28,
+            "tank_enemy": 9,
+            "armored_knight": 6,
+            "troll_berserker": 5,
+            "void_stalker": 3
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 865
+    },
+    "wave_18": {
+        "number": 18,
+        "enemies": {
+            "normal_enemy": 41,
+            "fast_enemy": 30,
+            "tank_enemy": 10,
+            "armored_knight": 7,
+            "troll_berserker": 6,
+            "void_stalker": 4
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 910
+    },
+    "wave_19": {
+        "number": 19,
+        "enemies": {
+            "normal_enemy": 43,
+            "fast_enemy": 31,
+            "tank_enemy": 10,
+            "armored_knight": 7,
+            "troll_berserker": 6,
+            "void_stalker": 4
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 955
+    },
+    "wave_20": {
+        "number": 20,
+        "enemies": {
+            "normal_enemy": 45,
+            "fast_enemy": 33,
+            "tank_enemy": 11,
+            "armored_knight": 8,
+            "troll_berserker": 7,
+            "void_stalker": 5
+        },
+        "special_events": [
+            "Swarm Attack"
+        ],
+        "boss": "dragon_boss",
+        "reward": 2000
+    },
+    "wave_21": {
+        "number": 21,
+        "enemies": {
+            "normal_enemy": 47,
+            "fast_enemy": 34,
+            "tank_enemy": 11,
+            "armored_knight": 8,
+            "troll_berserker": 7,
+            "void_stalker": 5
+        },
+        "special_events": [
+            "Faster Spawn"
+        ],
+        "boss": null,
+        "reward": 1045
+    },
+    "wave_22": {
+        "number": 22,
+        "enemies": {
+            "normal_enemy": 49,
+            "fast_enemy": 36,
+            "tank_enemy": 12,
+            "armored_knight": 9,
+            "troll_berserker": 8,
+            "void_stalker": 6
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1090
+    },
+    "wave_23": {
+        "number": 23,
+        "enemies": {
+            "normal_enemy": 51,
+            "fast_enemy": 37,
+            "tank_enemy": 12,
+            "armored_knight": 9,
+            "troll_berserker": 8,
+            "void_stalker": 6
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1135
+    },
+    "wave_24": {
+        "number": 24,
+        "enemies": {
+            "normal_enemy": 53,
+            "fast_enemy": 39,
+            "tank_enemy": 13,
+            "armored_knight": 10,
+            "troll_berserker": 9,
+            "void_stalker": 7
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1180
+    },
+    "wave_25": {
+        "number": 25,
+        "enemies": {
+            "normal_enemy": 55,
+            "fast_enemy": 40,
+            "tank_enemy": 13,
+            "armored_knight": 10,
+            "troll_berserker": 9,
+            "void_stalker": 7
+        },
+        "special_events": [
+            "Mini-Boss"
+        ],
+        "boss": "void_overlord",
+        "reward": 2450
+    },
+    "wave_26": {
+        "number": 26,
+        "enemies": {
+            "normal_enemy": 57,
+            "fast_enemy": 42,
+            "tank_enemy": 14,
+            "armored_knight": 11,
+            "troll_berserker": 10,
+            "void_stalker": 8
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1270
+    },
+    "wave_27": {
+        "number": 27,
+        "enemies": {
+            "normal_enemy": 59,
+            "fast_enemy": 43,
+            "tank_enemy": 14,
+            "armored_knight": 11,
+            "troll_berserker": 10,
+            "void_stalker": 8
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1315
+    },
+    "wave_28": {
+        "number": 28,
+        "enemies": {
+            "normal_enemy": 61,
+            "fast_enemy": 45,
+            "tank_enemy": 15,
+            "armored_knight": 12,
+            "troll_berserker": 11,
+            "void_stalker": 9
+        },
+        "special_events": [
+            "Faster Spawn"
+        ],
+        "boss": null,
+        "reward": 1360
+    },
+    "wave_29": {
+        "number": 29,
+        "enemies": {
+            "normal_enemy": 63,
+            "fast_enemy": 46,
+            "tank_enemy": 15,
+            "armored_knight": 12,
+            "troll_berserker": 11,
+            "void_stalker": 9
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1405
+    },
+    "wave_30": {
+        "number": 30,
+        "enemies": {
+            "normal_enemy": 65,
+            "fast_enemy": 48,
+            "tank_enemy": 16,
+            "armored_knight": 13,
+            "troll_berserker": 12,
+            "void_stalker": 10
+        },
+        "special_events": [
+            "Swarm Attack"
+        ],
+        "boss": "forest_titan",
+        "reward": 2900
+    },
+    "wave_31": {
+        "number": 31,
+        "enemies": {
+            "normal_enemy": 67,
+            "fast_enemy": 49,
+            "tank_enemy": 16,
+            "armored_knight": 13,
+            "troll_berserker": 12,
+            "void_stalker": 10
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1495
+    },
+    "wave_32": {
+        "number": 32,
+        "enemies": {
+            "normal_enemy": 69,
+            "fast_enemy": 51,
+            "tank_enemy": 17,
+            "armored_knight": 14,
+            "troll_berserker": 13,
+            "void_stalker": 11
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1540
+    },
+    "wave_33": {
+        "number": 33,
+        "enemies": {
+            "normal_enemy": 71,
+            "fast_enemy": 52,
+            "tank_enemy": 17,
+            "armored_knight": 14,
+            "troll_berserker": 13,
+            "void_stalker": 11
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1585
+    },
+    "wave_34": {
+        "number": 34,
+        "enemies": {
+            "normal_enemy": 73,
+            "fast_enemy": 54,
+            "tank_enemy": 18,
+            "armored_knight": 15,
+            "troll_berserker": 14,
+            "void_stalker": 12
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1630
+    },
+    "wave_35": {
+        "number": 35,
+        "enemies": {
+            "normal_enemy": 75,
+            "fast_enemy": 55,
+            "tank_enemy": 18,
+            "armored_knight": 15,
+            "troll_berserker": 14,
+            "void_stalker": 12
+        },
+        "special_events": [
+            "Mini-Boss",
+            "Faster Spawn"
+        ],
+        "boss": "sand_emperor",
+        "reward": 3350
+    },
+    "wave_36": {
+        "number": 36,
+        "enemies": {
+            "normal_enemy": 77,
+            "fast_enemy": 57,
+            "tank_enemy": 19,
+            "armored_knight": 16,
+            "troll_berserker": 15,
+            "void_stalker": 13
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1720
+    },
+    "wave_37": {
+        "number": 37,
+        "enemies": {
+            "normal_enemy": 79,
+            "fast_enemy": 58,
+            "tank_enemy": 19,
+            "armored_knight": 16,
+            "troll_berserker": 15,
+            "void_stalker": 13
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1765
+    },
+    "wave_38": {
+        "number": 38,
+        "enemies": {
+            "normal_enemy": 81,
+            "fast_enemy": 60,
+            "tank_enemy": 20,
+            "armored_knight": 17,
+            "troll_berserker": 16,
+            "void_stalker": 14
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1810
+    },
+    "wave_39": {
+        "number": 39,
+        "enemies": {
+            "normal_enemy": 83,
+            "fast_enemy": 61,
+            "tank_enemy": 20,
+            "armored_knight": 17,
+            "troll_berserker": 16,
+            "void_stalker": 14
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1855
+    },
+    "wave_40": {
+        "number": 40,
+        "enemies": {
+            "normal_enemy": 85,
+            "fast_enemy": 63,
+            "tank_enemy": 21,
+            "armored_knight": 18,
+            "troll_berserker": 17,
+            "void_stalker": 15
+        },
+        "special_events": [
+            "Swarm Attack"
+        ],
+        "boss": "frost_wyrm",
+        "reward": 3800
+    },
+    "wave_41": {
+        "number": 41,
+        "enemies": {
+            "normal_enemy": 87,
+            "fast_enemy": 64,
+            "tank_enemy": 21,
+            "armored_knight": 18,
+            "troll_berserker": 17,
+            "void_stalker": 15
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 1945
+    },
+    "wave_42": {
+        "number": 42,
+        "enemies": {
+            "normal_enemy": 89,
+            "fast_enemy": 66,
+            "tank_enemy": 22,
+            "armored_knight": 19,
+            "troll_berserker": 18,
+            "void_stalker": 16
+        },
+        "special_events": [
+            "Faster Spawn"
+        ],
+        "boss": null,
+        "reward": 1990
+    },
+    "wave_43": {
+        "number": 43,
+        "enemies": {
+            "normal_enemy": 91,
+            "fast_enemy": 67,
+            "tank_enemy": 22,
+            "armored_knight": 19,
+            "troll_berserker": 18,
+            "void_stalker": 16
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 2035
+    },
+    "wave_44": {
+        "number": 44,
+        "enemies": {
+            "normal_enemy": 93,
+            "fast_enemy": 69,
+            "tank_enemy": 23,
+            "armored_knight": 20,
+            "troll_berserker": 19,
+            "void_stalker": 17
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 2080
+    },
+    "wave_45": {
+        "number": 45,
+        "enemies": {
+            "normal_enemy": 95,
+            "fast_enemy": 70,
+            "tank_enemy": 23,
+            "armored_knight": 20,
+            "troll_berserker": 19,
+            "void_stalker": 17
+        },
+        "special_events": [
+            "Mini-Boss"
+        ],
+        "boss": "dragon_boss",
+        "reward": 4250
+    },
+    "wave_46": {
+        "number": 46,
+        "enemies": {
+            "normal_enemy": 97,
+            "fast_enemy": 72,
+            "tank_enemy": 24,
+            "armored_knight": 21,
+            "troll_berserker": 20,
+            "void_stalker": 18
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 2170
+    },
+    "wave_47": {
+        "number": 47,
+        "enemies": {
+            "normal_enemy": 99,
+            "fast_enemy": 73,
+            "tank_enemy": 24,
+            "armored_knight": 21,
+            "troll_berserker": 20,
+            "void_stalker": 18
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 2215
+    },
+    "wave_48": {
+        "number": 48,
+        "enemies": {
+            "normal_enemy": 101,
+            "fast_enemy": 75,
+            "tank_enemy": 25,
+            "armored_knight": 22,
+            "troll_berserker": 21,
+            "void_stalker": 19
+        },
+        "special_events": [],
+        "boss": null,
+        "reward": 2260
+    },
+    "wave_49": {
+        "number": 49,
+        "enemies": {
+            "normal_enemy": 103,
+            "fast_enemy": 76,
+            "tank_enemy": 25,
+            "armored_knight": 22,
+            "troll_berserker": 21,
+            "void_stalker": 19
+        },
+        "special_events": [
+            "Faster Spawn"
+        ],
+        "boss": null,
+        "reward": 2305
+    },
+    "wave_50": {
+        "number": 50,
+        "enemies": {
+            "normal_enemy": 105,
+            "fast_enemy": 78,
+            "tank_enemy": 26,
+            "armored_knight": 23,
+            "troll_berserker": 22,
+            "void_stalker": 20
+        },
+        "special_events": [
+            "Swarm Attack"
+        ],
+        "boss": "void_overlord",
+        "reward": 4700
+    }
+}

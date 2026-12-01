@@ -1,0 +1,104 @@
+{
+    "burn": {
+        "type": "burn",
+        "damage_per_tick": 8.0,
+        "ticks_per_second": 2.0,
+        "duration": 3.5,
+        "stackable": true,
+        "visual": "particles",
+        "color": [
+            255,
+            100,
+            0
+        ]
+    },
+    "slow": {
+        "type": "slow",
+        "strength": 45.0,
+        "duration": 2.8,
+        "stackable": false,
+        "visual": "aura",
+        "color": [
+            100,
+            180,
+            255
+        ]
+    },
+    "stun": {
+        "type": "stun",
+        "strength": 100.0,
+        "duration": 1.1,
+        "stackable": false,
+        "visual": "overlay",
+        "color": [
+            255,
+            255,
+            100
+        ]
+    },
+    "freeze": {
+        "type": "freeze",
+        "damage_per_tick": 4.0,
+        "ticks_per_second": 1.0,
+        "strength": 80.0,
+        "duration": 2.0,
+        "stackable": false,
+        "visual": "overlay",
+        "color": [
+            100,
+            220,
+            255
+        ]
+    },
+    "bleed": {
+        "type": "bleed",
+        "damage_per_tick": 7.0,
+        "ticks_per_second": 1.5,
+        "duration": 4.0,
+        "stackable": true,
+        "visual": "particles",
+        "color": [
+            200,
+            20,
+            20
+        ]
+    },
+    "poison": {
+        "type": "poison",
+        "damage_per_tick": 6.0,
+        "ticks_per_second": 1.5,
+        "duration": 5.0,
+        "stackable": true,
+        "visual": "particles",
+        "color": [
+            100,
+            220,
+            40
+        ]
+    },
+    "shock": {
+        "type": "shock",
+        "damage_per_tick": 10.0,
+        "ticks_per_second": 3.0,
+        "duration": 1.5,
+        "stackable": false,
+        "visual": "aura",
+        "color": [
+            255,
+            240,
+            50
+        ]
+    },
+    "confuse": {
+        "type": "confuse",
+        "strength": 50.0,
+        "duration": 2.0,
+        "stackable": false,
+        "visual": "particles",
+        "color": [
+            220,
+            120,
+            255
+        ]
+    }
+}

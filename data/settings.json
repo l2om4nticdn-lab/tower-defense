@@ -1,0 +1,18 @@
+{
+    "difficulty": "normal",
+    "theme": "dark",
+    "particles": "high",
+    "starting_money": 1000,
+    "starting_health": 100,
+    "rules": {
+        "allow_sell": true,
+        "refund_percent": "70",
+        "start_money": "1000",
+        "start_health": "100",
+        "max_towers": "20",
+        "wave_time": "60",
+        "enable_boss": true
+    },
+    "sfx_enabled": true,
+    "sfx_volume": 0.7
+}
