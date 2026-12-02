@@ -134,11 +134,12 @@
     "light_seraph": {
         "name": "Solar Sentinel",
         "type": "flying",
+        "move_type": "air",
         "element": "light",
         "stats": {
-            "health": 210,
+            "health": 195,
             "speed": 2.0,
-            "armor": 20,
+            "armor": 15,
             "magic_resist": 35,
             "reward": 55
         },
@@ -153,9 +154,9 @@
             "secondary_color": "#fff6a9",
             "size": 18
         },
-        "health": 210,
+        "health": 195,
         "speed": 2.0,
-        "armor": 20,
+        "armor": 15,
         "reward": 55,
         "color": "#f9ca24",
         "secondary_color": "#fff6a9",
@@ -163,6 +164,41 @@
         "feature_style": "wings",
         "aura_style": "electric",
         "size": 18,
+        "is_boss": false
+    },
+    "wind_hawk": {
+        "name": "Emerald Sky-Hawk",
+        "type": "flying",
+        "move_type": "air",
+        "element": "nature",
+        "stats": {
+            "health": 88,
+            "speed": 2.25,
+            "armor": 0,
+            "magic_resist": 10,
+            "reward": 32
+        },
+        "abilities": [
+            "Speed Burst"
+        ],
+        "appearance": {
+            "shape": "triangle",
+            "feature_style": "wings",
+            "aura_style": "ring",
+            "color": "#26de81",
+            "secondary_color": "#d1f8e5",
+            "size": 15
+        },
+        "health": 88,
+        "speed": 2.25,
+        "armor": 0,
+        "reward": 32,
+        "color": "#26de81",
+        "secondary_color": "#d1f8e5",
+        "shape": "triangle",
+        "feature_style": "wings",
+        "aura_style": "ring",
+        "size": 15,
         "is_boss": false
     },
     "armored_knight": {
@@ -236,6 +272,7 @@
     "void_stalker": {
         "name": "Abyssal Wraith",
         "type": "flying",
+        "move_type": "air",
         "element": "dark",
         "stats": {
             "health": 320,
@@ -360,6 +397,7 @@
     "frost_wyrm": {
         "name": "Tidal Water Leviathan",
         "type": "boss",
+        "move_type": "air",
         "element": "water",
         "stats": {
             "health": 3800,
@@ -402,6 +440,7 @@
     "dragon_boss": {
         "name": "Ignis Fire Dragon",
         "type": "boss",
+        "move_type": "air",
         "element": "fire",
         "stats": {
             "health": 5400,

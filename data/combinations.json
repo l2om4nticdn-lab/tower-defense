@@ -18,7 +18,7 @@
             "burn",
             "slow"
         ],
-        "description": "Fire + Water -> Scalding steam burst dealing huge AoE splash, Burn & Slow",
+        "description": "🔥+💧 คลื่นไอน้ำเดือด AoE สร้างสถานะ Burn & Slow (บกและอากาศ)",
         "result_tower": {
             "name": "Vapor Tower",
             "type": "hybrid",
@@ -26,9 +26,11 @@
                 "fire",
                 "water"
             ],
+            "target_type": "both",
+            "description": "🔥+💧 คลื่นไอน้ำเดือด AoE สร้างสถานะ Burn & Slow (บกและอากาศ)",
             "cost": 680,
-            "damage": 72.0,
-            "range": 185.0,
+            "damage": 74.0,
+            "range": 190.0,
             "attack_speed": 1.25,
             "proj_speed": 11.0,
             "splash_radius": 88.0,
@@ -65,7 +67,7 @@
             "burn",
             "vulnerable"
         ],
-        "description": "Fire + Nature -> Forged ember barrage melting armor with Burn & Vulnerable",
+        "description": "🔥+🌿 เตาหลอมเพลิง ยิงรัวทำลายเกราะด้วย Burn & Vulnerable (บกและอากาศ)",
         "result_tower": {
             "name": "Blacksmith Tower",
             "type": "hybrid",
@@ -73,8 +75,10 @@
                 "fire",
                 "nature"
             ],
+            "target_type": "both",
+            "description": "🔥+🌿 เตาหลอมเพลิง ยิงรัวทำลายเกราะด้วย Burn & Vulnerable (บกและอากาศ)",
             "cost": 680,
-            "damage": 68.0,
+            "damage": 70.0,
             "range": 200.0,
             "attack_speed": 1.55,
             "proj_speed": 13.0,
@@ -112,7 +116,7 @@
             "burn",
             "stun"
         ],
-        "description": "Fire + Earth -> Cataclysmic lava boulders causing massive Scorch Splash & Stun",
+        "description": "🔥+🪨 ภูเขาไฟลาวา หินหลอมระเบิดกว้างพร้อม Burn & Stun (เฉพาะภาคพื้นดิน)",
         "result_tower": {
             "name": "Magma Tower",
             "type": "hybrid",
@@ -120,12 +124,14 @@
                 "fire",
                 "earth"
             ],
+            "target_type": "ground",
+            "description": "🔥+🪨 ภูเขาไฟลาวา หินหลอมระเบิดกว้างพร้อม Burn & Stun (เฉพาะภาคพื้นดิน)",
             "cost": 700,
-            "damage": 105.0,
-            "range": 180.0,
+            "damage": 112.0,
+            "range": 185.0,
             "attack_speed": 0.92,
             "proj_speed": 9.0,
-            "splash_radius": 98.0,
+            "splash_radius": 100.0,
             "effects": [
                 "burn",
                 "stun"
@@ -159,7 +165,7 @@
             "burn",
             "shock"
         ],
-        "description": "Fire + Light -> High-voltage plasma arcs chaining between enemies with Burn & Shock",
+        "description": "🔥+☀️ สายฟ้าพลาสมา ชิ่งต่อเนื่องระหว่างศัตรูพร้อม Burn & Shock (บกและอากาศ)",
         "result_tower": {
             "name": "Electricity Tower",
             "type": "hybrid",
@@ -167,9 +173,11 @@
                 "fire",
                 "light"
             ],
+            "target_type": "both",
+            "description": "🔥+☀️ สายฟ้าพลาสมา ชิ่งต่อเนื่องระหว่างศัตรูพร้อม Burn & Shock (บกและอากาศ)",
             "cost": 710,
-            "damage": 78.0,
-            "range": 240.0,
+            "damage": 80.0,
+            "range": 245.0,
             "attack_speed": 1.5,
             "proj_speed": 18.0,
             "splash_radius": 45.0,
@@ -206,7 +214,7 @@
             "burn",
             "bleed"
         ],
-        "description": "Fire + Darkness -> Piercing abyssal flame lance inflicting severe Burn & Bleed",
+        "description": "🔥+🌑 หอกเพลิงอเวจี เจาะทะลุแรงสูงติด Burn & Bleed (บกและอากาศ)",
         "result_tower": {
             "name": "Hellfire Tower",
             "type": "hybrid",
@@ -214,8 +222,10 @@
                 "fire",
                 "dark"
             ],
+            "target_type": "both",
+            "description": "🔥+🌑 หอกเพลิงอเวจี เจาะทะลุแรงสูงติด Burn & Bleed (บกและอากาศ)",
             "cost": 710,
-            "damage": 118.0,
+            "damage": 120.0,
             "range": 260.0,
             "attack_speed": 1.0,
             "proj_speed": 17.0,
@@ -253,7 +263,7 @@
             "slow",
             "poison"
         ],
-        "description": "Water + Nature -> Rapid-fire venom geyser soaking enemies in Slow & Poison",
+        "description": "💧+🌿 บ่อน้ำพุพิษสาดกระเซ็น Slow & Poison เป็นกลุ่ม (บกและอากาศ)",
         "result_tower": {
             "name": "Well Spring Tower",
             "type": "hybrid",
@@ -261,8 +271,10 @@
                 "water",
                 "nature"
             ],
+            "target_type": "both",
+            "description": "💧+🌿 บ่อน้ำพุพิษสาดกระเซ็น Slow & Poison เป็นกลุ่ม (บกและอากาศ)",
             "cost": 680,
-            "damage": 56.0,
+            "damage": 58.0,
             "range": 200.0,
             "attack_speed": 1.55,
             "proj_speed": 12.0,
@@ -300,7 +312,7 @@
             "freeze",
             "slow"
         ],
-        "description": "Water + Earth -> Giant shattering glacier spikes freezing entire enemy packs",
+        "description": "💧+🪨 ธารน้ำแข็งยักษ์ แช่แข็งและหน่วงศัตรูเป็นวงกว้าง (บกและอากาศ)",
         "result_tower": {
             "name": "Glacial Ice Tower",
             "type": "hybrid",
@@ -308,8 +320,10 @@
                 "water",
                 "earth"
             ],
+            "target_type": "both",
+            "description": "💧+🪨 ธารน้ำแข็งยักษ์ แช่แข็งและหน่วงศัตรูเป็นวงกว้าง (บกและอากาศ)",
             "cost": 690,
-            "damage": 82.0,
+            "damage": 84.0,
             "range": 195.0,
             "attack_speed": 1.05,
             "proj_speed": 11.0,
@@ -340,7 +354,7 @@
             "light"
         ],
         "result": "storm_tower",
-        "result_name": "Storm Tempest Tower",
+        "result_name": "Storm Tempest AA",
         "fuse_cost": 190,
         "unlocked": true,
         "effects": [
@@ -348,20 +362,22 @@
             "freeze",
             "slow"
         ],
-        "description": "Water + Light -> Supercharged blizzard lightning locking waves in Shock & Freeze",
+        "description": "💧+☀️ [🦅 ต่อต้านอากาศยาน] พายุสายฟ้าสกัดมอนสเตอร์บินด้วยดาเมจมหาศาล Shock & Freeze!",
         "result_tower": {
-            "name": "Storm Tempest Tower",
+            "name": "Storm Tempest AA",
             "type": "hybrid",
             "elements": [
                 "water",
                 "light"
             ],
+            "target_type": "air",
+            "description": "💧+☀️ [🦅 ต่อต้านอากาศยาน] พายุสายฟ้าสกัดมอนสเตอร์บินด้วยดาเมจมหาศาล Shock & Freeze!",
             "cost": 710,
-            "damage": 74.0,
-            "range": 240.0,
-            "attack_speed": 1.5,
-            "proj_speed": 17.0,
-            "splash_radius": 58.0,
+            "damage": 138.0,
+            "range": 290.0,
+            "attack_speed": 1.65,
+            "proj_speed": 20.0,
+            "splash_radius": 64.0,
             "effects": [
                 "shock",
                 "freeze",
@@ -397,7 +413,7 @@
             "confuse",
             "slow"
         ],
-        "description": "Water + Darkness -> Corrosive abyssal waves inflicting Poison, Slow & Confuse",
+        "description": "💧+🌑 บ่อพิษน้ำกรด สร้าง Poison, Slow & Confuse (เฉพาะภาคพื้นดิน)",
         "result_tower": {
             "name": "Tidal Poison Tower",
             "type": "hybrid",
@@ -405,12 +421,14 @@
                 "water",
                 "dark"
             ],
+            "target_type": "ground",
+            "description": "💧+🌑 บ่อพิษน้ำกรด สร้าง Poison, Slow & Confuse (เฉพาะภาคพื้นดิน)",
             "cost": 700,
-            "damage": 76.0,
+            "damage": 82.0,
             "range": 225.0,
             "attack_speed": 1.25,
             "proj_speed": 13.0,
-            "splash_radius": 72.0,
+            "splash_radius": 74.0,
             "effects": [
                 "poison",
                 "confuse",
@@ -445,7 +463,7 @@
             "stun",
             "bleed"
         ],
-        "description": "Nature + Earth -> Tectonic thorn shockwaves shaking the ground with Stun & Bleed",
+        "description": "🌿+🪨 แผ่นดินไหวหนาม แรงสั่นสะเทือน Stun & Bleed วงกว้าง (เฉพาะภาคพื้นดิน)",
         "result_tower": {
             "name": "Quake Tower",
             "type": "hybrid",
@@ -453,12 +471,14 @@
                 "nature",
                 "earth"
             ],
+            "target_type": "ground",
+            "description": "🌿+🪨 แผ่นดินไหวหนาม แรงสั่นสะเทือน Stun & Bleed วงกว้าง (เฉพาะภาคพื้นดิน)",
             "cost": 690,
-            "damage": 88.0,
+            "damage": 96.0,
             "range": 185.0,
             "attack_speed": 1.15,
             "proj_speed": 10.0,
-            "splash_radius": 92.0,
+            "splash_radius": 96.0,
             "effects": [
                 "stun",
                 "bleed"
@@ -485,26 +505,28 @@
             "light"
         ],
         "result": "life_tower",
-        "result_name": "Radiant Life Tower",
+        "result_name": "Sky-Thorn Sentinel AA",
         "fuse_cost": 180,
         "unlocked": true,
         "effects": [
             "bleed",
             "vulnerable"
         ],
-        "description": "Nature + Light -> Blindingly fast solar-thorn volley shredding bosses with Vulnerable",
+        "description": "🌿+☀️ [🦅 ต่อต้านอากาศยาน] หนามแสงสุริยะยิงรัวสุดขีด เจาะมอนสเตอร์บินด้วย Bleed & Vulnerable!",
         "result_tower": {
-            "name": "Radiant Life Tower",
+            "name": "Sky-Thorn Sentinel AA",
             "type": "hybrid",
             "elements": [
                 "nature",
                 "light"
             ],
+            "target_type": "air",
+            "description": "🌿+☀️ [🦅 ต่อต้านอากาศยาน] หนามแสงสุริยะยิงรัวสุดขีด เจาะมอนสเตอร์บินด้วย Bleed & Vulnerable!",
             "cost": 700,
-            "damage": 66.0,
-            "range": 255.0,
-            "attack_speed": 1.85,
-            "proj_speed": 19.0,
+            "damage": 118.0,
+            "range": 295.0,
+            "attack_speed": 1.95,
+            "proj_speed": 21.0,
             "splash_radius": 0.0,
             "effects": [
                 "bleed",
@@ -539,7 +561,7 @@
             "poison",
             "vulnerable"
         ],
-        "description": "Nature + Darkness -> Blight cauldron blanketing areas in toxic Poison & Vulnerable",
+        "description": "🌿+🌑 หม้อต้มโรคระบาด แพร่พิษ Poison & Vulnerable (เฉพาะภาคพื้นดิน)",
         "result_tower": {
             "name": "Disease Plague Tower",
             "type": "hybrid",
@@ -547,12 +569,14 @@
                 "nature",
                 "dark"
             ],
+            "target_type": "ground",
+            "description": "🌿+🌑 หม้อต้มโรคระบาด แพร่พิษ Poison & Vulnerable (เฉพาะภาคพื้นดิน)",
             "cost": 700,
-            "damage": 72.0,
+            "damage": 78.0,
             "range": 215.0,
             "attack_speed": 1.35,
             "proj_speed": 12.0,
-            "splash_radius": 78.0,
+            "splash_radius": 82.0,
             "effects": [
                 "poison",
                 "vulnerable"
@@ -586,7 +610,7 @@
             "stun",
             "vulnerable"
         ],
-        "description": "Earth + Light -> Golden rail-mortar firing concussive beams with Stun & Splash",
+        "description": "🪨+☀️ ปืนใหญ่ดินปืนสุริยะ แรงระเบิด Stun & Vulnerable (เฉพาะภาคพื้นดิน)",
         "result_tower": {
             "name": "Gunpowder Railgun",
             "type": "hybrid",
@@ -594,12 +618,14 @@
                 "earth",
                 "light"
             ],
+            "target_type": "ground",
+            "description": "🪨+☀️ ปืนใหญ่ดินปืนสุริยะ แรงระเบิด Stun & Vulnerable (เฉพาะภาคพื้นดิน)",
             "cost": 720,
-            "damage": 135.0,
+            "damage": 148.0,
             "range": 295.0,
             "attack_speed": 0.9,
             "proj_speed": 21.0,
-            "splash_radius": 70.0,
+            "splash_radius": 76.0,
             "effects": [
                 "stun",
                 "vulnerable"
@@ -633,7 +659,7 @@
             "slow",
             "stun"
         ],
-        "description": "Earth + Darkness -> Heavy obsidian mire shells crushing speed with Slow & Stun",
+        "description": "🪨+🌑 โคลนออบซิเดียน หน่วงและสตันศัตรูพื้นดินอย่างหนัก (เฉพาะภาคพื้นดิน)",
         "result_tower": {
             "name": "Obsidian Muck Tower",
             "type": "hybrid",
@@ -641,12 +667,14 @@
                 "earth",
                 "dark"
             ],
+            "target_type": "ground",
+            "description": "🪨+🌑 โคลนออบซิเดียน หน่วงและสตันศัตรูพื้นดินอย่างหนัก (เฉพาะภาคพื้นดิน)",
             "cost": 710,
-            "damage": 94.0,
+            "damage": 102.0,
             "range": 200.0,
             "attack_speed": 1.1,
             "proj_speed": 10.5,
-            "splash_radius": 86.0,
+            "splash_radius": 90.0,
             "effects": [
                 "slow",
                 "stun"
@@ -681,7 +709,7 @@
             "vulnerable",
             "confuse"
         ],
-        "description": "Light + Darkness -> Cosmic twilight prism unleashing supreme Eclipse beams",
+        "description": "☀️+🌑 ปริซึมสุริยุปราคา ยิงลำแสงทไวไลท์ Shock, Vulnerable & Confuse (บกและอากาศ)",
         "result_tower": {
             "name": "Eclipse Magic Tower",
             "type": "hybrid",
@@ -689,9 +717,11 @@
                 "light",
                 "dark"
             ],
+            "target_type": "both",
+            "description": "☀️+🌑 ปริซึมสุริยุปราคา ยิงลำแสงทไวไลท์ Shock, Vulnerable & Confuse (บกและอากาศ)",
             "cost": 740,
-            "damage": 125.0,
-            "range": 280.0,
+            "damage": 128.0,
+            "range": 285.0,
             "attack_speed": 1.6,
             "proj_speed": 22.0,
             "splash_radius": 65.0,

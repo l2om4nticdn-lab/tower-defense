@@ -35,6 +35,9 @@
           </aside>
 
           <nav class="title-menu" aria-label="Main Menu">
+            <button type="button" id="btn-title-resume" class="menu-btn btn-amber hidden">
+              <span class="btn-icon">💾</span> Resume Saved Game (<span id="resume-stage-label">Stage 01</span>)
+            </button>
             <button type="button" id="btn-title-campaign" class="menu-btn btn-emerald">
               <span class="btn-icon">🗺️</span> Play Campaign — 50 Stages
             </button>
@@ -43,6 +46,9 @@
             </button>
             <button type="button" id="btn-title-mp" class="menu-btn btn-crimson">
               <span class="btn-icon">👥</span> Play with Friends (Multiplayer)
+            </button>
+            <button type="button" id="btn-title-account" class="menu-btn btn-indigo">
+              <span class="btn-icon">📧</span> <span id="title-account-label">Email Login / Cloud Save</span>
             </button>
             <button type="button" id="btn-title-combos" class="menu-btn btn-purple">
               <span class="btn-icon">🔮</span> Tower Combination Guide (G)
@@ -118,14 +124,15 @@
         </div>
 
         <div class="hud-controls">
-          <button type="button" id="btn-next-wave" class="hud-btn btn-emerald" title="Start Next Wave (W)">▶ Wave (W)</button>
-          <button type="button" id="btn-auto-wave" class="hud-btn btn-slate" title="Toggle Auto-Wave (A)">Auto: OFF</button>
-          <button type="button" id="btn-speed" class="hud-btn btn-slate" title="Game Speed (F)">x1 (F)</button>
-          <button type="button" id="btn-combos" class="hud-btn btn-purple" title="Element Recipes (G)">🔮 Combos</button>
-          <button type="button" id="btn-mp-lobby" class="hud-btn btn-amber" title="Play with Friends / Multiplayer">👥 Friends</button>
+          <button type="button" id="btn-next-wave" class="hud-btn btn-emerald" title="Start Next Wave (W)">▶ Wave</button>
+          <button type="button" id="btn-auto-wave" class="hud-btn btn-slate" title="Toggle Auto-Wave (A)">Auto</button>
+          <button type="button" id="btn-speed" class="hud-btn btn-slate" title="Game Speed (F)">x1</button>
+          <button type="button" id="btn-combos" class="hud-btn btn-purple" title="Element Recipes (G)">🔮</button>
+          <button type="button" id="btn-mp-lobby" class="hud-btn btn-amber" title="Play with Friends / Multiplayer">👥</button>
+          <button type="button" id="btn-hud-account" class="hud-btn btn-indigo" title="Email Profile & Save">📧</button>
           <button type="button" id="btn-fullscreen" class="hud-btn btn-slate" title="Fullscreen (F11)">⛶</button>
-          <button type="button" id="btn-maps" class="hud-btn btn-indigo" title="50 Stages (M)">🗺️ Maps</button>
-          <button type="button" id="btn-esc-menu" class="hud-btn btn-crimson" title="System Menu (ESC)">☰ Menu</button>
+          <button type="button" id="btn-maps" class="hud-btn btn-slate" title="50 Stages (M)">🗺️</button>
+          <button type="button" id="btn-esc-menu" class="hud-btn btn-crimson" title="System Menu (ESC)">☰</button>
         </div>
 
         <div class="hud-score">
@@ -152,14 +159,28 @@
         <!-- Wave / Event Banner -->
         <div id="wave-banner" class="wave-banner hidden">WAVE 1</div>
 
-        <!-- Warcraft III-Style Top-Right Multiplayer Multiboard / Leaderboard -->
+        <!-- Spectating Friend Banner -->
+        <div id="spectate-banner" class="spectate-banner hidden">
+          <span id="spectate-label">👁️ Spectating Friend</span>
+          <button type="button" id="btn-spectate-back" class="hud-btn btn-emerald">↩ My Lane</button>
+        </div>
+
+        <!-- Zoom & Pan Floating Controls (works alongside Pinch-to-Zoom & Mouse Wheel!) -->
+        <div id="zoom-controls" class="zoom-controls" aria-label="Camera Zoom Controls">
+          <button type="button" id="btn-zoom-in" class="zoom-btn" title="Zoom In (+)">＋</button>
+          <button type="button" id="btn-zoom-reset" class="zoom-btn zoom-lbl" title="Reset Zoom (1x)">1×</button>
+          <button type="button" id="btn-zoom-out" class="zoom-btn" title="Zoom Out (-)">－</button>
+        </div>
+
+        <!-- Warcraft III-Style Top-Right Dropdown Multiplayer Scoreboard -->
         <aside id="mp-leaderboard" class="wc3-multiboard hidden" aria-label="Multiplayer Leaderboard">
           <div class="wc3-mb-head">
-            <span id="mp-mb-title">Level 1</span>
+            <span id="mp-mb-title">📊 Lv.1</span>
             <span id="mp-mb-mode" class="wc3-mb-mode">VERSUS</span>
-            <button type="button" id="btn-mp-mb-toggle" class="wc3-mb-collapse" title="Collapse / Expand Leaderboard" aria-label="Toggle Leaderboard">▾</button>
+            <button type="button" id="btn-mp-mb-toggle" class="wc3-mb-collapse" title="Open / Close Scoreboard Dropdown" aria-label="Toggle Scoreboard">▾</button>
           </div>
           <div id="mp-mb-body" class="wc3-mb-body">
+            <div class="wc3-mb-hint">Click a friend to 👁️ Spectate their lane</div>
             <div id="mp-mb-rows" class="wc3-mb-rows"></div>
             <div class="wc3-mb-actions">
               <button type="button" id="btn-mp-action" class="wc3-mb-btn">⚔️ Send Creep ($120)</button>
@@ -185,14 +206,16 @@
       </div>
 
       <!-- Bottom Shop + Element Altar + Selected Tower Panel (Warcraft III Stone Frame) -->
-      <footer class="hud-bottom">
+      <footer id="hud-bottom" class="hud-bottom">
         <div class="shop-area">
           <div class="altar-strip">
             <div class="altar-label">
-              <span>✨ ELEMENT ALTAR</span>
-              <span id="altar-points-pill" class="altar-points-pill">🪵 1 Pt Ready — Pick an Element!</span>
+              <span class="altar-title-txt">✨ ALTAR</span>
+              <span id="altar-points-pill" class="altar-points-pill">🪵 1 Pt</span>
+              <button type="button" id="btn-summon-periodic" class="periodic-btn hidden" title="Build Periodic Sanctuary (All 6 Elements — $1200)">✨ ALL-EL ($1200)</button>
             </div>
             <div id="element-altar-bar" class="element-altar-bar" aria-label="Element Summoning Altar"></div>
+            <button type="button" id="btn-shop-toggle" class="shop-fold-btn" title="Fold / Expand Shop Bar">▾</button>
           </div>
           <div id="tower-shop" class="tower-shop"></div>
         </div>
@@ -200,16 +223,22 @@
         <aside id="tower-inspector" class="tower-inspector hidden" aria-label="Selected Tower Controls">
           <div class="inspector-head">
             <strong id="insp-name">Tower</strong>
-            <span id="insp-stats-mini" class="gold-text">Kills: 0</span>
+            <span id="insp-target-badge" class="target-badge">🌐 BOTH</span>
+            <button type="button" id="btn-insp-close" class="insp-close-btn" aria-label="Close Tower Info">✕</button>
           </div>
-          <div id="insp-stats" class="inspector-stats">DMG 0 | RNG 0 | SPD 0</div>
+          <div class="inspector-stats-row">
+            <span id="insp-stats" class="inspector-stats">DMG 0 | RNG 0 | SPD 0</span>
+            <span id="insp-stats-mini" class="gold-text">K:0</span>
+          </div>
+          <div id="insp-desc" class="inspector-desc"></div>
+          <div id="insp-effects-detail" class="inspector-effects"></div>
           <div class="inspector-actions">
             <button type="button" id="btn-upgrade" class="insp-btn btn-emerald">Up (U)</button>
             <button type="button" id="btn-sell" class="insp-btn btn-crimson">Sell (X)</button>
-            <button type="button" id="btn-target" class="insp-btn btn-blue">Aim: First (T)</button>
+            <button type="button" id="btn-target" class="insp-btn btn-blue">Aim (T)</button>
           </div>
           <button type="button" id="btn-fuse" class="insp-fuse-btn">⚡ Fuse (C)</button>
-          <div id="insp-evolve-row" class="insp-evolve-row hidden" aria-label="Direct Dual-Element Evolve"></div>
+          <div id="insp-evolve-row" class="insp-evolve-row hidden" aria-label="Direct Dual-Element Evolve or Elemental Infusion"></div>
         </aside>
       </footer>
     </main>
@@ -395,6 +424,47 @@
           <button type="button" id="btn-mp-add-bot" class="hud-btn btn-purple">🤖 +Add AI Bot</button>
           <button type="button" id="btn-mp-start" class="menu-btn btn-emerald compact-btn">▶ Start Match</button>
           <button type="button" id="btn-mp-leave" class="hud-btn btn-crimson">🚪 Leave Room</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 6) Email Profile & Save/Resume Dialog -->
+  <dialog id="account-dialog" class="game-dialog" closedby="any" aria-labelledby="account-dialog-title">
+    <div class="dialog-inner dialog-wide">
+      <div class="dialog-header-row">
+        <div>
+          <h1 id="account-dialog-title" class="dialog-title">📧 EMAIL PROFILE &amp; SAVE PROGRESS</h1>
+          <p class="dialog-sub">Sign in with your Email to save High Scores, Cleared Stages &amp; Resume Mid-Game Runs!</p>
+        </div>
+        <button type="button" id="btn-acc-close-x" class="close-x-btn" aria-label="Close Account Dialog">✕</button>
+      </div>
+
+      <div id="acc-status-msg" class="mp-status-banner">Sign in with your email to track scores &amp; auto-save your game!</div>
+
+      <div id="acc-login-form" class="mp-action-card">
+        <h3>🔑 Sign In / Create Email Profile</h3>
+        <input type="email" id="acc-email-input" class="mp-input" placeholder="you@example.com" autocomplete="email">
+        <input type="text" id="acc-name-input" class="mp-input" maxlength="16" placeholder="Commander Name (optional)">
+        <button type="button" id="btn-acc-login" class="menu-btn btn-emerald compact-btn">✅ Sign In &amp; Load Profile</button>
+      </div>
+
+      <div id="acc-profile-panel" class="mp-action-card hidden">
+        <div class="mp-room-header">
+          <div>
+            <strong id="acc-profile-email" class="gold-text">you@example.com</strong>
+            <div id="acc-profile-summary" class="muted-text">Best Score: 0 • Cleared: 0/50</div>
+          </div>
+          <button type="button" id="btn-acc-logout" class="hud-btn btn-crimson">Sign Out</button>
+        </div>
+        <div class="mp-room-footer">
+          <button type="button" id="btn-acc-save-now" class="hud-btn btn-emerald">💾 Save Current Game</button>
+          <button type="button" id="btn-acc-resume" class="hud-btn btn-blue">▶ Resume Saved Run</button>
+          <button type="button" id="btn-acc-export" class="hud-btn btn-purple">📋 Copy Sync Code</button>
+        </div>
+        <div class="mp-chat-input-row">
+          <input type="text" id="acc-sync-code" class="mp-input" placeholder="Paste Sync Code from another device to import save...">
+          <button type="button" id="btn-acc-import" class="hud-btn btn-amber">Import</button>
         </div>
       </div>
     </div>

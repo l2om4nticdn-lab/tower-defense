@@ -14,6 +14,26 @@
   const ELEMENT_ORDER = ['fire', 'water', 'nature', 'earth', 'light', 'dark'];
   const STORAGE_SETTINGS_KEY = 'td_advanced_web_settings_v1';
   const STORAGE_CLEARED_KEY = 'td_advanced_web_cleared_v1';
+  const STORAGE_PROFILES_KEY = 'td_advanced_email_profiles_v1';
+  const STORAGE_ACTIVE_EMAIL_KEY = 'td_advanced_active_email_v1';
+
+  const ELEMENT_INFUSION_SPECS = {
+    fire:   { label: 'Fire',   effect: 'burn',       color: '#ff5a28', sec: '#ffa502', desc: '🔥 เสริมธาตุไฟ: ติดสถานะเผาไหม้ Burn และชนะทาง Nature 1.5×' },
+    water:  { label: 'Frost',  effect: 'slow',       color: '#28c3ff', sec: '#a9e4ff', desc: '💧 เสริมธาตุน้ำ: ติดสถานะหน่วง Slow และชนะทาง Fire 1.5×' },
+    nature: { label: 'Thorn',  effect: 'bleed',      color: '#32dc64', sec: '#b8f5c8', desc: '🌿 เสริมธาตุธรรมชาติ: ติดสถานะเลือดไหล Bleed และชนะทาง Earth 1.5×' },
+    earth:  { label: 'Quake',  effect: 'stun',       color: '#d98a38', sec: '#f6d07a', desc: '🪨 เสริมธาตุดิน: ติดสถานะสตัน Stun และชนะทาง Dark 1.5×' },
+    light:  { label: 'Solar',  effect: 'vulnerable', color: '#f9ca24', sec: '#fff6a9', desc: '☀️ เสริมธาตุแสง: ติดสถานะเปราะบาง Vulnerable (+35% DMG) และชนะทาง Water 1.5×' },
+    dark:   { label: 'Shadow', effect: 'poison',     color: '#9b59b6', sec: '#e0aaff', desc: '🌑 เสริมธาตุมืด: ติดสถานะพิษ Poison และชนะทาง Light 1.5×' }
+  };
+
+  function canTowerHitEnemy(tower, enemy) {
+    if (!tower || !enemy) return false;
+    const tt = String((tower.data && tower.data.target_type) || 'both').toLowerCase();
+    const mt = String(enemy.moveType || (enemy.data && enemy.data.move_type) || 'ground').toLowerCase();
+    if (tt === 'ground') return mt !== 'air';
+    if (tt === 'air') return mt === 'air';
+    return true;
+  }
 
   function getElementalMultiplier(attackElements, enemyElement) {
     const en = String(enemyElement || 'neutral').toLowerCase();
@@ -53,6 +73,7 @@
       name: String(raw.name || 'Tower').trim(),
       type,
       elements: elements.map(e => String(e).toLowerCase()),
+      target_type: String(raw.target_type || (type === 'cannon' ? 'ground' : 'both')).toLowerCase(),
       cost: Math.round(Number(stats.cost ?? raw.cost ?? 200)),
       damage: Number(stats.damage ?? raw.damage ?? 15),
       range: Number(stats.range ?? raw.range ?? 120),
@@ -84,6 +105,7 @@
     return {
       name: String(raw.name || 'Enemy'),
       type,
+      move_type: String(raw.move_type || (type === 'flying' ? 'air' : 'ground')).toLowerCase(),
       element: String(raw.element || 'neutral').toLowerCase(),
       health: Number(stats.health ?? raw.health ?? 50),
       speed: Number(stats.speed ?? raw.speed ?? 1.5),
@@ -121,6 +143,7 @@
       this.y = path[0][1];
       this.alive = true;
       this.isBoss = this.data.is_boss;
+      this.moveType = this.data.move_type || 'ground';
       this.name = this.data.name;
       this.maxHealth = Math.max(1, this.data.health * healthMult);
       this.health = this.maxHealth;
@@ -322,7 +345,7 @@
     findTarget(enemies) {
       const inRange = [];
       for (const e of enemies) {
-        if (!e.alive) continue;
+        if (!e.alive || !canTowerHitEnemy(this, e)) continue;
         const d = Math.hypot(this.x - e.x, this.y - e.y);
         if (d <= this.range) inRange.push({ e, d });
       }
@@ -392,6 +415,17 @@
       this.elementLevels = { fire: 0, water: 0, nature: 0, earth: 0, light: 0, dark: 0 };
       this.bonusIncome = 0;
       this.maxTowers = 20;
+      this.camera = { zoom: 1.0, panX: 0, panY: 0 };
+      this._activePointers = new Map();
+      this._pinchStartDist = 0;
+      this._pinchStartZoom = 1;
+      this._dragState = null;
+      this.spectatingPlayerId = null;
+      this.activeEmail = this._loadActiveEmail();
+      this.profiles = this._loadAllProfiles();
+      if (this.activeEmail && this.profiles[this.activeEmail]) {
+        for (const m of (this.profiles[this.activeEmail].clearedMaps || [])) this.clearedMaps.add(m);
+      }
       this.mp = new window.WebMultiplayerManager({
         onRosterChange: (players) => this._onMpRosterChange(players),
         onChat: (entry) => this._onMpChat(entry),
@@ -477,6 +511,7 @@
       this._buildElementAltarDOM();
       this._buildShopDOM();
       this._syncElementAltar();
+      this._syncAccountUI();
       this._syncHUD();
 
       // If opened via friend's ?room=CODE invite link, open Join Lobby automatically!
@@ -654,6 +689,8 @@
 
       this._lastHudSig = '';
       this._lastShopSig = '';
+      if (this.camera) this.setCameraZoom(1.0);
+      this.stopSpectating();
       this._showBanner(this.currentMapName, 140);
       const qn = document.getElementById('quick-stage-name');
       if (qn) qn.textContent = this.currentMapName.split(':')[0];
@@ -848,12 +885,13 @@
         this.money += reward;
         this.score += reward;
         let bonusTxt = '';
-        if (this.elementBuildMode && this.wave % 3 === 0) {
+        if (this.elementBuildMode && this.wave % 5 === 0) {
           this.elementPoints += 1;
-          bonusTxt = '  +1 🪵 ELEMENT PT!';
+          bonusTxt = '  +1 🪵 WOOD!';
           this._syncElementAltar();
         }
         this.vfx.spawnText(LOGICAL_W / 2, 130, `Wave ${this.wave} Clear! +$${reward}${bonusTxt}`, '#64ff9a', 75, true);
+        this._autoSaveProfileRun();
         this._pushMpState(true);
 
         if (this.wave >= this.targetWaves && !this.endlessMode) {
@@ -883,14 +921,8 @@
 
           if (e.isBoss) {
             this.money += reward;
-            let epNote = '';
-            if (this.elementBuildMode) {
-              this.elementPoints += 1;
-              epNote = ' +1 🪵!';
-              this._syncElementAltar();
-            }
             this.vfx.spawnBossDeath(e.x, e.y, e.data.secondary_color);
-            this.vfx.spawnText(e.x, e.y - 32, `👑 BOSS SLAIN! +$${reward}${epNote}`, '#ffbe76', 78, true);
+            this.vfx.spawnText(e.x, e.y - 32, `👑 BOSS SLAIN! +$${reward}`, '#ffbe76', 78, true);
             this.sound.play('boss_death');
           } else {
             this.vfx.spawnShockwave(e.x, e.y, e.size * 2.2, e.data.color, 13, 3, 0.18);
@@ -925,7 +957,7 @@
         if (t.buildAnim > 0) t.buildAnim--;
         if (t.cooldown > 0) t.cooldown--;
 
-        if (!t.target || !t.target.alive || Math.hypot(t.x - t.target.x, t.y - t.target.y) > t.range) {
+        if (!t.target || !t.target.alive || !canTowerHitEnemy(t, t.target) || Math.hypot(t.x - t.target.x, t.y - t.target.y) > t.range) {
           t.findTarget(this.enemies);
         }
         if (t.target && t.target.alive) {
@@ -958,7 +990,7 @@
         // Chain lightning arc to a nearby enemy
         const mastery = this.getElementMasteryMult(t.data.elements);
         for (const other of this.enemies) {
-          if (other !== t.target && other.alive && Math.hypot(other.x - t.target.x, other.y - t.target.y) <= 105) {
+          if (other !== t.target && other.alive && canTowerHitEnemy(t, other) && Math.hypot(other.x - t.target.x, other.y - t.target.y) <= 105) {
             this.vfx.spawnBeam(t.target.x, t.target.y, other.x, other.y, '#81ecec', 'lightning', 10, 2.4);
             const cMult = getElementalMultiplier(t.data.elements, other.data.element) * mastery;
             const dealt = other.takeDamage(t.damage * 0.35 * cMult);
@@ -1017,7 +1049,7 @@
       const effs = b.effects.map(e => String(e).toLowerCase());
       if (b.splashRadius > 0) {
         for (const other of this.enemies) {
-          if (other === b.target || !other.alive) continue;
+          if (other === b.target || !other.alive || (b.sourceTower && !canTowerHitEnemy(b.sourceTower, other))) continue;
           if (Math.hypot(other.x - b.target.x, other.y - b.target.y) <= b.splashRadius) {
             const oAlive = other.alive;
             const oMult = getElementalMultiplier(atkEls, other.data.element) * mastery;
@@ -1259,6 +1291,96 @@
       this._syncHUD();
       this._syncInspector();
       this._updateShopAffordability();
+      this._pushMpState(true);
+    }
+
+    hasAllSixElements() {
+      if (!this.elementBuildMode) return true;
+      return ELEMENT_ORDER.every(e => (this.elementLevels[e] || 0) >= 1);
+    }
+
+    summonPeriodicTower() {
+      const pdata = (this.data.towers || {}).periodic_tower;
+      if (!pdata) return;
+      if (!this.hasAllSixElements()) {
+        this.vfx.spawnText(LOGICAL_W / 2, LOGICAL_H - 80, '🔒 Collect ALL 6 Elements Lv.1 to unlock Periodic Sanctuary!', '#ffeaa7', 65, true);
+        this.sound.play('error');
+        return;
+      }
+      const norm = normalizeTower(pdata);
+      if (this.money < norm.cost) {
+        this.vfx.spawnText(LOGICAL_W / 2, LOGICAL_H - 80, `Periodic Sanctuary needs $${norm.cost}!`, '#ff6b6b', 50, true);
+        this.sound.play('error');
+        return;
+      }
+      this.placingTower = true;
+      this.selectedTowerId = 'periodic_tower';
+      this.selectedTowerData = pdata;
+      this.selectedTowerObj = null;
+      this.sound.play('combine');
+      this._syncInspector();
+      this._syncHUD();
+    }
+
+    infuseStarterTower(elKey) {
+      const t = this.selectedTowerObj;
+      const spec = ELEMENT_INFUSION_SPECS[elKey];
+      if (!t || !spec) return;
+      const isArrow = t.towerId === 'arrow_tower';
+      const isCannon = t.towerId === 'cannon_tower';
+      if (!isArrow && !isCannon) return;
+      if (!this.hasRequiredElements([elKey])) {
+        const icon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[elKey]) || '✨';
+        this.vfx.spawnText(t.x, t.y - 26, `🔒 Unlock ${icon} ${elKey.toUpperCase()} Lv.1 on Altar first!`, '#ffbe76', 55);
+        this.sound.play('error');
+        return;
+      }
+      const cost = isArrow ? 160 : 210;
+      if (this.money < cost) {
+        this.vfx.spawnText(t.x, t.y - 26, `Infuse needs $${cost}!`, '#ff6b6b', 45);
+        this.sound.play('error');
+        return;
+      }
+      this.money -= cost;
+      const newId = `${elKey}_${t.towerId}`;
+      const baseName = isArrow ? 'Arrow Tower' : 'Cannon Tower';
+      const infusedRaw = {
+        name: `${spec.label} ${baseName}`,
+        type: t.data.type,
+        elements: [elKey],
+        target_type: isArrow ? 'both' : 'ground',
+        description: `${spec.desc} (${isArrow ? 'โจมตีบกและอากาศ' : 'ระเบิดกลุ่มเฉพาะพื้นดิน'})`,
+        stats: {
+          cost: t.data.cost + cost,
+          damage: t.data.damage + (isArrow ? 15 : 24),
+          range: t.data.range + (isArrow ? 25 : 15),
+          attack_speed: t.data.attack_speed + (isArrow ? 0.25 : 0.1),
+          proj_speed: t.data.proj_speed + 2,
+          splash_radius: isCannon ? (t.data.splash_radius + 16) : 0
+        },
+        effects: [spec.effect],
+        upgrades: { max_level: 5, cost_multiplier: 1.5, damage_bonus: isArrow ? 11 : 15 },
+        appearance: {
+          shape: t.data.shape,
+          barrel_style: t.data.barrel_style,
+          aura_style: elKey === 'fire' ? 'flame' : (elKey === 'water' ? 'frost' : (elKey === 'light' ? 'electric' : 'ring')),
+          color: spec.color,
+          secondary_color: spec.sec,
+          size: t.data.size + 2
+        }
+      };
+      const infused = new TowerEntity(t.x, t.y, newId, infusedRaw, this.refundRatio);
+      infused.level = t.level;
+      const idx = this.towers.indexOf(t);
+      if (idx >= 0) this.towers[idx] = infused;
+      this.selectedTowerObj = infused;
+      this.vfx.spawnFusionPillar(infused.x, infused.y, spec.color);
+      this.vfx.spawnText(infused.x, infused.y - 28, `✨ ${infused.data.name}!`, '#ffe27a', 70, true);
+      this.sound.play('combine');
+      this._syncHUD();
+      this._syncInspector();
+      this._updateShopAffordability();
+      this._pushMpState(true);
     }
 
     combineSelectedTower() {
@@ -1322,10 +1444,27 @@
       ctx.save();
       ctx.fillStyle = pal.bg;
       ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-      ctx.translate(shake.x, shake.y);
+
+      // Apply Camera Zoom & Pan + Screen Shake
+      const z = this.camera.zoom;
+      ctx.translate(LOGICAL_W / 2 + this.camera.panX + shake.x, LOGICAL_H / 2 + this.camera.panY + shake.y);
+      ctx.scale(z, z);
+      ctx.translate(-LOGICAL_W / 2, -LOGICAL_H / 2);
 
       // 1) Cached procedural Warcraft III 2.5D biome terrain + sculpted cliff trench + baked static props
       ctx.drawImage(this.renderer.getTerrainCanvas(this.currentMapId, this.mapTheme, LOGICAL_W, LOGICAL_H, this.path, this.decorations), 0, 0);
+
+      // Spectating a Friend's Live Battlefield!
+      if (this.spectatingPlayerId && this.mp && this.mp.active) {
+        const friend = this.mp.getPlayerById(this.spectatingPlayerId);
+        if (friend && friend.id !== this.mp.localId) {
+          this.renderer.drawPath(ctx, this.path, pal, this.tick, this.vfx);
+          this._drawSpectatedBoard(ctx, friend);
+          ctx.restore();
+          return;
+        }
+        this.stopSpectating();
+      }
 
       // 2) Portal/Castle, Decals, Spots, Animated/Interactive Decorations
       this.renderer.drawPath(ctx, this.path, pal, this.tick, this.vfx);
@@ -1369,6 +1508,84 @@
       this.vfx.drawForeground(ctx);
 
       ctx.restore();
+    }
+
+    _drawSpectatedBoard(ctx, friend) {
+      const board = friend.board || { towers: [], enemies: [] };
+      const towersData = this.data.towers || {};
+      let specTowers = board.towers || [];
+      let specEnemies = board.enemies || [];
+
+      // For AI Bots (which don't send live WebRTC snapshots), synthesize a live visual board from their elements & wave!
+      if (friend.isBot && !specTowers.length && this.towerSpots.length) {
+        const elKeys = Object.keys(friend.elements || {}).filter(k => (friend.elements[k] || 0) > 0);
+        const count = Math.min(this.towerSpots.length, 2 + Math.floor((friend.wave || 1) / 2));
+        specTowers = [];
+        for (let i = 0; i < count; i++) {
+          const sp = this.towerSpots[i];
+          const el = elKeys.length ? elKeys[i % elKeys.length] : 'neutral';
+          const tid = el === 'neutral' ? 'arrow_tower' : `${el}_tower`;
+          specTowers.push({ x: sp[0], y: sp[1], id: tid, lv: Math.min(5, 1 + Math.floor((friend.wave || 1) / 4)), els: el === 'neutral' ? [] : [el] });
+        }
+        specEnemies = [];
+        if (friend.alive && this.path.length >= 2) {
+          for (let i = 0; i < 4; i++) {
+            const prog = ((this.tick * 0.004 + i * 0.22) % 0.92);
+            const idx = Math.min(this.path.length - 2, Math.floor(prog * (this.path.length - 1)));
+            const frac = prog * (this.path.length - 1) - idx;
+            const a = this.path[idx], b = this.path[idx + 1];
+            specEnemies.push({ x: a[0] + (b[0] - a[0]) * frac, y: a[1] + (b[1] - a[1]) * frac, col: friend.color, sz: 15, hpRatio: 0.72, air: (friend.wave % 4 === 0) });
+          }
+        }
+      }
+
+      this.renderer.drawTowerSpots(ctx, this.towerSpots, [], this.tick, false);
+      for (const st of specTowers) {
+        const raw = towersData[st.id] || towersData.arrow_tower || { name: st.id, color: friend.color };
+        const fake = new TowerEntity(st.x, st.y, st.id, raw, 0.7);
+        fake.level = st.lv || 1;
+        fake.buildAnim = 0;
+        if (st.els && st.els.length) fake.data.elements = st.els;
+        this.renderer.drawTower(ctx, fake, this.tick, this.vfx);
+      }
+      for (const se of specEnemies) {
+        const drawY = se.y - (se.air ? 16 : 0);
+        ctx.fillStyle = 'rgba(8,12,18,0.5)';
+        ctx.beginPath(); ctx.ellipse(se.x + 3, se.y + 8, se.sz || 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = se.col || '#ff6b6b';
+        ctx.beginPath(); ctx.arc(se.x, drawY, se.sz || 14, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+        const bw = 32;
+        ctx.fillStyle = '#1b1d26'; ctx.fillRect(se.x - bw / 2, drawY - 22, bw, 4);
+        ctx.fillStyle = '#00e676'; ctx.fillRect(se.x - bw / 2, drawY - 22, bw * (se.hpRatio ?? 0.8), 4);
+      }
+    }
+
+    spectatePlayer(pid) {
+      if (!this.mp || !this.mp.active) return;
+      if (!pid || pid === this.mp.localId) {
+        this.stopSpectating();
+        return;
+      }
+      const p = this.mp.getPlayerById(pid);
+      if (!p) return;
+      this.spectatingPlayerId = pid;
+      this.placingTower = false;
+      this.selectedTowerObj = null;
+      const b = document.getElementById('spectate-banner');
+      const lbl = document.getElementById('spectate-label');
+      if (lbl) lbl.textContent = `👁️ Spectating ${p.name} (❤️${p.hp} | Wave ${p.wave})`;
+      if (b) b.classList.remove('hidden');
+      this._renderLeaderboard(this.mp.getSortedPlayers());
+      this._syncInspector();
+      this.sound.play('ui_click');
+    }
+
+    stopSpectating() {
+      this.spectatingPlayerId = null;
+      const b = document.getElementById('spectate-banner');
+      if (b) b.classList.add('hidden');
+      if (this.mp && this.mp.active) this._renderLeaderboard(this.mp.getSortedPlayers());
     }
 
     _drawFusionLinks(ctx) {
@@ -1577,8 +1794,40 @@
         .map(e => (window.ELEMENT_ICONS && window.ELEMENT_ICONS[e]) || '')
         .join('');
       document.getElementById('insp-name').textContent = `${elIcons ? `${elIcons} ` : ''}${t.data.name} Lv.${t.level}/${t.maxLevel}`;
-      document.getElementById('insp-stats-mini').textContent = `Kills:${t.kills} | Dmg:${Math.round(t.totalDamage)}`;
+      document.getElementById('insp-stats-mini').textContent = `K:${t.kills} | Dmg:${Math.round(t.totalDamage)}`;
       document.getElementById('insp-stats').textContent = `DMG ${Math.round(t.damage)} | RNG ${Math.round(t.range)} | SPD ${t.attackSpeed.toFixed(1)}`;
+
+      // Target domain badge (Ground / Air Only / Air & Ground)
+      const tt = String(t.data.target_type || 'both').toLowerCase();
+      const tBadge = document.getElementById('insp-target-badge');
+      if (tBadge) {
+        tBadge.className = `target-badge ${tt}`;
+        tBadge.textContent = tt === 'ground' ? '🛡️ GROUND' : (tt === 'air' ? '🦅 AIR ONLY' : '🌐 AIR+GND');
+      }
+
+      // Detailed Tower Description & Status Effect Explanations
+      const descEl = document.getElementById('insp-desc');
+      if (descEl) {
+        descEl.textContent = t.data.description || 'หอคอยป้องกันฐานทัพ';
+      }
+      const effBox = document.getElementById('insp-effects-detail');
+      if (effBox) {
+        const effKey = `${t.towerId}_${(t.data.effects || []).join(',')}`;
+        if (this._lastEffKey !== effKey) {
+          this._lastEffKey = effKey;
+          const effs = t.data.effects || [];
+          const catalog = this.data.effects || {};
+          if (!effs.length) {
+            effBox.innerHTML = `<div class="effect-pill">⚔️ โจมตีกายภาพมาตรฐาน (สามารถเสริมธาตุเพื่อเพิ่มสถานะพิเศษได้)</div>`;
+          } else {
+            effBox.innerHTML = effs.map(ef => {
+              const info = catalog[ef];
+              const txt = (info && info.description) || `✨ สถานะ ${ef.toUpperCase()}`;
+              return `<div class="effect-pill">${txt}</div>`;
+            }).join('');
+          }
+        }
+      }
 
       const upBtn = document.getElementById('btn-upgrade');
       if (t.canUpgrade()) {
@@ -1598,24 +1847,57 @@
       const fuseBtn = document.getElementById('btn-fuse');
       const matches = this.findCombinablePartners(t);
       const recs = this.getRecipesForTower(t.towerId);
+      const isStarter = t.towerId === 'arrow_tower' || t.towerId === 'cannon_tower';
       if (matches.length) {
         const { other, cdata } = matches[0];
         const cost = Number(cdata.fuse_cost ?? 150);
         const rName = cdata.result_name || (cdata.result_tower && cdata.result_tower.name) || cdata.result;
         fuseBtn.textContent = `⚡ Fuse + ${other.data.name} → ${rName} ($${cost}) [C]`;
         fuseBtn.className = `insp-fuse-btn ${this.money >= cost ? 'ready' : ''}`;
+      } else if (isStarter) {
+        fuseBtn.textContent = `✨ เลือกธาตุด้านล่างเพื่ออัปเกรด ${t.data.name} ให้ยิงธาตุ + สร้างสถานะ!`;
+        fuseBtn.className = 'insp-fuse-btn';
       } else {
         fuseBtn.textContent = recs.length
-          ? `Direct Evolve below — or place ${recs[0].partnerName} nearby [C]`
-          : 'Dual-Element / Starter Tower — Press [G] for 15 Recipes';
+          ? `Direct Evolve ด้านล่าง — หรือวาง ${recs[0].partnerName} ข้างๆ แล้วกด [C]`
+          : 'ป้อมขั้นสูง / ธาตุคู่ — กด [G] ดูสูตรผสมทั้ง 15 ป้อม';
         fuseBtn.className = 'insp-fuse-btn';
       }
 
-      // Direct Dual-Element Evolve pills (Element TD morph on the spot)
+      // Elemental Infusion pills (for Arrow / Cannon) OR Direct Dual-Element Evolve pills!
       if (evolveRow) {
-        if (recs.length > 0) {
+        const elSig = ELEMENT_ORDER.map(e => this.elementLevels[e] || 0).join('');
+        if (isStarter) {
           evolveRow.classList.remove('hidden');
-          const elSig = ELEMENT_ORDER.map(e => this.elementLevels[e] || 0).join('');
+          const infCost = t.towerId === 'arrow_tower' ? 160 : 210;
+          const key = `infuse_${t.towerId}_${this.elementBuildMode}_${elSig}`;
+          if (this._lastEvolveKey !== key) {
+            this._lastEvolveKey = key;
+            evolveRow.innerHTML = '';
+            ELEMENT_ORDER.forEach(elKey => {
+              const spec = ELEMENT_INFUSION_SPECS[elKey];
+              const unlocked = this.hasRequiredElements([elKey]);
+              const pill = document.createElement('button');
+              pill.type = 'button';
+              pill.className = 'evolve-pill';
+              pill.dataset.evolveCost = String(infCost);
+              pill.dataset.unlocked = unlocked ? '1' : '0';
+              const icon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[elKey]) || '✨';
+              pill.style.borderColor = unlocked ? spec.color : '#555c6e';
+              pill.title = unlocked ? `${spec.desc} ($${infCost})` : `ปลดล็อก ${elKey.toUpperCase()} Lv.1 ที่แท่นบูชาธาตุก่อน`;
+              pill.innerHTML = unlocked
+                ? `<strong>${icon}${spec.label}</strong><span>$${infCost}</span>`
+                : `<strong>🔒${icon}${spec.label}</strong><span>${icon}1</span>`;
+              pill.addEventListener('click', () => this.infuseStarterTower(elKey));
+              evolveRow.appendChild(pill);
+            });
+          }
+          evolveRow.querySelectorAll('.evolve-pill').forEach(p => {
+            const locked = p.dataset.unlocked !== '1';
+            p.classList.toggle('unaffordable', locked || this.money < Number(p.dataset.evolveCost || 99999));
+          });
+        } else if (recs.length > 0) {
+          evolveRow.classList.remove('hidden');
           const key = `${t.towerId}_${recs.length}_${this.elementBuildMode}_${elSig}`;
           if (this._lastEvolveKey !== key) {
             this._lastEvolveKey = key;
@@ -1674,16 +1956,20 @@
       const pill = document.getElementById('altar-points-pill');
       if (pill) {
         if (!this.elementBuildMode) {
-          pill.textContent = '✨ FREE BUILD (All 6 Elements Open)';
+          pill.textContent = '✨ FREE';
           pill.className = 'altar-points-pill ready';
         } else if (this.elementPoints > 0) {
-          pill.textContent = `🪵 ${this.elementPoints} Pt Ready — Pick an Element!`;
+          pill.textContent = `🪵 ${this.elementPoints} Pt!`;
           pill.className = 'altar-points-pill ready';
         } else {
-          const nextW = (Math.floor(this.wave / 3) + 1) * 3;
-          pill.textContent = `🪵 0 Pts (Next +1 at Wave ${nextW} or Boss)`;
+          const nextW = (Math.floor(this.wave / 5) + 1) * 5;
+          pill.textContent = `🪵 0 (W${nextW})`;
           pill.className = 'altar-points-pill';
         }
+      }
+      const perBtn = document.getElementById('btn-summon-periodic');
+      if (perBtn) {
+        perBtn.classList.toggle('hidden', !this.hasAllSixElements());
       }
       document.querySelectorAll('#element-altar-bar .altar-orb-btn').forEach(btn => {
         const elKey = btn.dataset.element;
@@ -1691,7 +1977,7 @@
         const icon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[elKey]) || '✨';
         const col = (window.ELEMENT_COLORS && window.ELEMENT_COLORS[elKey]) || '#fff';
         const label = elKey[0].toUpperCase() + elKey.slice(1);
-        btn.textContent = `${icon} ${label} Lv.${lv}`;
+        btn.textContent = `${icon} Lv.${lv}`;
         btn.classList.toggle('unlocked', lv >= 1);
         btn.classList.toggle('maxed', lv >= 3);
         btn.classList.toggle('can-upgrade', this.elementBuildMode && this.elementPoints > 0 && lv < 3);
@@ -1714,14 +2000,16 @@
         btn.dataset.index = String(idx);
         btn.style.borderColor = norm.color;
         const effStr = norm.effects.slice(0, 2).map(e => e.slice(0, 3).toUpperCase()).join(',') || norm.type.toUpperCase();
+        const tIcon = norm.target_type === 'ground' ? '🛡️' : (norm.target_type === 'air' ? '🦅' : '🌐');
         const elIcon = (norm.elements || [])
           .filter(e => e && e !== 'neutral')
           .map(e => (window.ELEMENT_ICONS && window.ELEMENT_ICONS[e]) || '')
           .join('');
+        btn.title = `${norm.name} — ${norm.description || ''}`;
         btn.innerHTML = `
           <div class="shop-card-top">
-            <span class="shop-card-name">${elIcon ? `${elIcon} ` : ''}${norm.name}</span>
-            <span class="shop-card-key">${idx + 1}</span>
+            <span class="shop-card-name">${elIcon ? `${elIcon}` : ''}${norm.name}</span>
+            <span class="shop-card-key">${tIcon}</span>
           </div>
           <div class="shop-card-mid">
             <span class="shop-card-cost">$${norm.cost}</span>
@@ -2053,21 +2341,25 @@
     _renderLeaderboard(players) {
       const rows = document.getElementById('mp-mb-rows');
       if (!rows || !this.mp || !this.mp.active) return;
-      document.getElementById('mp-mb-title').textContent = `Level ${Math.max(1, this.wave)}`;
+      document.getElementById('mp-mb-title').textContent = `📊 Lv.${Math.max(1, this.wave)}`;
       document.getElementById('mp-mb-mode').textContent = this.mp.mode === 'coop' ? 'CO-OP' : 'VERSUS';
       rows.innerHTML = '';
       for (const p of players) {
         const r = document.createElement('div');
-        r.className = `wc3-mb-row ${p.alive ? '' : 'dead'}`;
+        const isMe = p.id === this.mp.localId;
+        const isSpec = this.spectatingPlayerId === p.id;
+        r.className = `wc3-mb-row clickable ${p.alive ? '' : 'dead'} ${isSpec ? 'spectating' : ''}`;
+        r.title = isMe ? 'Return to your own lane' : `Click to 👁️ Spectate ${p.name}'s battlefield`;
         const elIcons = Object.entries(p.elements || {})
           .filter(([, lv]) => lv > 0)
           .map(([k, lv]) => `${(window.ELEMENT_ICONS && window.ELEMENT_ICONS[k]) || ''}${lv > 1 ? lv : ''}`)
           .join('');
         r.innerHTML = `
-          <span class="wc3-mb-name" style="color:${p.color}">${p.name}</span>
+          <span class="wc3-mb-name" style="color:${p.color}">${isSpec ? '👁️ ' : ''}${p.name}</span>
           <span class="wc3-mb-els">${elIcons}</span>
           <span class="wc3-mb-hp">${p.alive ? p.hp : '💀'}</span>
         `;
+        r.addEventListener('click', () => this.spectatePlayer(p.id));
         rows.appendChild(r);
       }
     }
@@ -2121,12 +2413,23 @@
 
     _pushMpState(force = false) {
       if (!this.mp || !this.mp.active) return;
+      const board = {
+        towers: this.towers.slice(0, 24).map(t => ({
+          x: Math.round(t.x), y: Math.round(t.y), id: t.towerId, lv: t.level, els: t.data.elements
+        })),
+        enemies: this.enemies.slice(0, 20).map(e => ({
+          x: Math.round(e.x), y: Math.round(e.y), col: e.data.color, sz: Math.round(e.size),
+          hpRatio: Number((e.health / Math.max(1, e.maxHealth)).toFixed(2)), air: e.moveType === 'air'
+        }))
+      };
       this.mp.syncLocalState({
         hp: this.health,
+        money: this.money,
         wave: this.wave,
         score: this.score,
         kills: this.kills,
-        elements: this.elementLevels
+        elements: this.elementLevels,
+        board
       }, force);
     }
 
@@ -2303,13 +2606,206 @@
     }
 
     // ==========================================
+    // CAMERA ZOOM & PAN + EMAIL ACCOUNT / SAVE SYSTEM
+    // ==========================================
+    setCameraZoom(newZoom) {
+      const z = Math.max(1.0, Math.min(2.5, Number(newZoom) || 1.0));
+      this.camera.zoom = z;
+      if (z <= 1.01) {
+        this.camera.zoom = 1.0;
+        this.camera.panX = 0;
+        this.camera.panY = 0;
+      } else {
+        this._clampCameraPan();
+      }
+      const lbl = document.getElementById('btn-zoom-reset');
+      if (lbl) lbl.textContent = `${this.camera.zoom.toFixed(1).replace(/\.0$/, '')}×`;
+    }
+
+    _clampCameraPan() {
+      const maxX = ((this.camera.zoom - 1) * LOGICAL_W) / 2;
+      const maxY = ((this.camera.zoom - 1) * LOGICAL_H) / 2;
+      this.camera.panX = Math.max(-maxX, Math.min(maxX, this.camera.panX));
+      this.camera.panY = Math.max(-maxY, Math.min(maxY, this.camera.panY));
+    }
+
+    _loadActiveEmail() {
+      try { return localStorage.getItem(STORAGE_ACTIVE_EMAIL_KEY) || ''; } catch (_) { return ''; }
+    }
+
+    _loadAllProfiles() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_PROFILES_KEY) || '{}'); } catch (_) { return {}; }
+    }
+
+    _saveAllProfiles() {
+      try {
+        localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(this.profiles || {}));
+        localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, this.activeEmail || '');
+      } catch (_) {}
+    }
+
+    openAccountDialog() {
+      this._syncAccountUI();
+      const dlg = document.getElementById('account-dialog');
+      if (dlg && !dlg.open) dlg.showModal();
+      this.sound.play('ui_click');
+    }
+
+    loginEmail(rawEmail, rawName = '') {
+      const email = String(rawEmail || '').trim().toLowerCase();
+      if (!email || !email.includes('@') || !email.includes('.')) {
+        const st = document.getElementById('acc-status-msg');
+        if (st) { st.textContent = '⚠️ กรุณากรอกอีเมลให้ถูกต้อง (เช่น player@gmail.com)'; st.classList.add('error'); }
+        this.sound.play('error');
+        return false;
+      }
+      if (!this.profiles[email]) {
+        this.profiles[email] = {
+          email,
+          name: (rawName || email.split('@')[0]).trim().slice(0, 16),
+          bestScore: 0,
+          stageScores: {},
+          clearedMaps: [...this.clearedMaps],
+          savedRun: null,
+          updatedAt: Date.now()
+        };
+      } else if (rawName.trim()) {
+        this.profiles[email].name = rawName.trim().slice(0, 16);
+      }
+      this.activeEmail = email;
+      const prof = this.profiles[email];
+      for (const m of (prof.clearedMaps || [])) this.clearedMaps.add(m);
+      this._saveClearedMaps();
+      this._saveAllProfiles();
+      const mpName = document.getElementById('mp-player-name');
+      if (mpName && prof.name) mpName.value = prof.name;
+      const st = document.getElementById('acc-status-msg');
+      if (st) { st.textContent = `✅ ล็อกอินสำเร็จ: ${email} — โหลดข้อมูลการเล่นเก่าแล้ว!`; st.classList.remove('error'); }
+      this._syncAccountUI();
+      this.sound.play('combine');
+      return true;
+    }
+
+    logoutEmail() {
+      this.activeEmail = '';
+      this._saveAllProfiles();
+      const st = document.getElementById('acc-status-msg');
+      if (st) { st.textContent = 'ออกจากระบบแล้ว — สามารถล็อกอินด้วยอีเมลอื่นได้'; st.classList.remove('error'); }
+      this._syncAccountUI();
+      this.sound.play('ui_click');
+    }
+
+    _autoSaveProfileRun(manual = false) {
+      if (!this.activeEmail || !this.profiles[this.activeEmail]) return false;
+      const prof = this.profiles[this.activeEmail];
+      prof.bestScore = Math.max(prof.bestScore || 0, this.score);
+      prof.stageScores = prof.stageScores || {};
+      prof.stageScores[this.currentMapId] = Math.max(prof.stageScores[this.currentMapId] || 0, this.score);
+      prof.clearedMaps = [...new Set([...(prof.clearedMaps || []), ...this.clearedMaps])];
+      prof.savedRun = {
+        mapId: this.currentMapId,
+        difficulty: this.difficulty,
+        wave: this.wave,
+        money: this.money,
+        health: this.health,
+        score: this.score,
+        kills: this.kills,
+        elementBuildMode: this.elementBuildMode,
+        elementPoints: this.elementPoints,
+        elementLevels: { ...this.elementLevels },
+        towers: this.towers.map(t => ({
+          x: t.x, y: t.y, id: t.towerId, level: t.level, targetMode: t.targetMode, data: t.data
+        })),
+        savedAt: Date.now()
+      };
+      prof.updatedAt = Date.now();
+      this._saveAllProfiles();
+      this._syncAccountUI();
+      if (manual) {
+        const st = document.getElementById('acc-status-msg');
+        if (st) { st.textContent = `💾 บันทึกเกมแล้ว (${this.currentMapName} • Wave ${this.wave} • Score ${this.score})`; st.classList.remove('error'); }
+        this.sound.play('combine');
+      }
+      return true;
+    }
+
+    resumeSavedRun() {
+      const prof = this.activeEmail && this.profiles[this.activeEmail];
+      if (!prof || !prof.savedRun) {
+        this.sound.play('error');
+        return false;
+      }
+      const run = prof.savedRun;
+      this.currentMapId = (this.data.maps && this.data.maps[run.mapId]) ? run.mapId : 'stage_01';
+      this.elementBuildMode = run.elementBuildMode ?? true;
+      this.setDifficulty(run.difficulty || 'normal', false);
+      this.setupGame();
+      this.wave = Number(run.wave || 0);
+      this.money = Number(run.money ?? 1000);
+      this.health = Math.max(1, Number(run.health ?? 100));
+      this.score = Number(run.score || 0);
+      this.kills = Number(run.kills || 0);
+      this.elementPoints = Number(run.elementPoints ?? 1);
+      this.elementLevels = { fire: 0, water: 0, nature: 0, earth: 0, light: 0, dark: 0, ...(run.elementLevels || {}) };
+      this.towers = (run.towers || []).map(st => {
+        const raw = st.data || (this.data.towers && this.data.towers[st.id]) || this.data.towers.arrow_tower;
+        const tw = new TowerEntity(st.x, st.y, st.id, raw, this.refundRatio);
+        tw.level = Number(st.level || 1);
+        tw.targetMode = st.targetMode || 'first';
+        tw.buildAnim = 0;
+        return tw;
+      });
+      const dlg = document.getElementById('account-dialog');
+      if (dlg && dlg.open) dlg.close();
+      this.showScreen('game');
+      this._syncElementAltar();
+      this._syncHUD();
+      this._syncInspector();
+      this._updateShopAffordability();
+      this._showBanner(`💾 RESUMED: ${this.currentMapName} (Wave ${this.wave})`, 140);
+      this.sound.play('wave_start');
+      return true;
+    }
+
+    _syncAccountUI() {
+      const prof = this.activeEmail && this.profiles[this.activeEmail];
+      const lbl = document.getElementById('title-account-label');
+      if (lbl) lbl.textContent = prof ? `${prof.name} (${prof.email}) • Best ${prof.bestScore}` : 'Email Login / Save Progress';
+      const resumeTitle = document.getElementById('btn-title-resume');
+      const resumeLbl = document.getElementById('resume-stage-label');
+      if (resumeTitle) {
+        const hasRun = Boolean(prof && prof.savedRun);
+        resumeTitle.classList.toggle('hidden', !hasRun);
+        if (hasRun && resumeLbl) resumeLbl.textContent = `W${prof.savedRun.wave} • ${prof.savedRun.mapId}`;
+      }
+      const form = document.getElementById('acc-login-form');
+      const panel = document.getElementById('acc-profile-panel');
+      if (form && panel) {
+        form.classList.toggle('hidden', Boolean(prof));
+        panel.classList.toggle('hidden', !prof);
+        if (prof) {
+          document.getElementById('acc-profile-email').textContent = `${prof.name} (${prof.email})`;
+          const runTxt = prof.savedRun ? `Saved: ${prof.savedRun.mapId} W${prof.savedRun.wave}` : 'No saved run yet';
+          document.getElementById('acc-profile-summary').textContent = `Best Score: ${prof.bestScore || 0} • Cleared: ${(prof.clearedMaps || []).length}/50 • ${runTxt}`;
+          const resBtn = document.getElementById('btn-acc-resume');
+          if (resBtn) resBtn.disabled = !prof.savedRun;
+        }
+      }
+    }
+
+    // ==========================================
     // INPUT & EVENT BINDINGS
     // ==========================================
     _toLogicalPos(clientX, clientY) {
       const rect = this.canvas.getBoundingClientRect();
+      const rawX = ((clientX - rect.left) / rect.width) * LOGICAL_W;
+      const rawY = ((clientY - rect.top) / rect.height) * LOGICAL_H;
+      const z = this.camera.zoom || 1;
+      const lx = (rawX - (LOGICAL_W / 2 + this.camera.panX)) / z + LOGICAL_W / 2;
+      const ly = (rawY - (LOGICAL_H / 2 + this.camera.panY)) / z + LOGICAL_H / 2;
       return {
-        x: Math.max(0, Math.min(LOGICAL_W, ((clientX - rect.left) / rect.width) * LOGICAL_W)),
-        y: Math.max(0, Math.min(LOGICAL_H, ((clientY - rect.top) / rect.height) * LOGICAL_H))
+        x: Math.max(0, Math.min(LOGICAL_W, lx)),
+        y: Math.max(0, Math.min(LOGICAL_H, ly))
       };
     }
 
@@ -2393,6 +2889,9 @@
 
       const mpDlg = document.getElementById('mp-dialog');
       if (mpDlg) mpDlg.addEventListener('close', () => { mpDlg.returnValue = ''; });
+
+      const accDlg = document.getElementById('account-dialog');
+      if (accDlg) accDlg.addEventListener('close', () => { accDlg.returnValue = ''; });
     }
 
     _bindDOM() {
@@ -2430,10 +2929,13 @@
         this._syncHUD();
       });
 
-      // Canvas pointer & touch
-      this.canvas.addEventListener('pointermove', (e) => {
-        this.pointerPos = this._toLogicalPos(e.clientX, e.clientY);
-      });
+      // Canvas pointer, mouse wheel zoom, 2-finger pinch zoom & drag-to-pan
+      this.canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.2 : -0.2;
+        this.setCameraZoom(this.camera.zoom + delta);
+      }, { passive: false });
+
       this.canvas.addEventListener('pointerdown', (e) => {
         if (e.button === 2) {
           this.placingTower = false;
@@ -2443,11 +2945,139 @@
           this._updateShopAffordability();
           return;
         }
-        const p = this._toLogicalPos(e.clientX, e.clientY);
-        this.pointerPos = p;
-        this._handleCanvasTap(p.x, p.y);
+        this._activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this._activePointers.size === 2) {
+          const pts = [...this._activePointers.values()];
+          this._pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          this._pinchStartZoom = this.camera.zoom;
+          this._dragState = null;
+          return;
+        }
+        this._dragState = {
+          id: e.pointerId,
+          startX: e.clientX, startY: e.clientY,
+          lastX: e.clientX, lastY: e.clientY,
+          moved: false
+        };
+        this.pointerPos = this._toLogicalPos(e.clientX, e.clientY);
       });
+
+      this.canvas.addEventListener('pointermove', (e) => {
+        if (this._activePointers.has(e.pointerId)) {
+          this._activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+        if (this._activePointers.size === 2 && this._pinchStartDist > 10) {
+          const pts = [...this._activePointers.values()];
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          this.setCameraZoom(this._pinchStartZoom * (dist / this._pinchStartDist));
+          return;
+        }
+        if (this._dragState && this._dragState.id === e.pointerId && this.camera.zoom > 1.02) {
+          const dx = e.clientX - this._dragState.lastX;
+          const dy = e.clientY - this._dragState.lastY;
+          if (Math.hypot(e.clientX - this._dragState.startX, e.clientY - this._dragState.startY) > 9) {
+            this._dragState.moved = true;
+          }
+          if (this._dragState.moved) {
+            const rect = this.canvas.getBoundingClientRect();
+            this.camera.panX += (dx / Math.max(1, rect.width)) * LOGICAL_W;
+            this.camera.panY += (dy / Math.max(1, rect.height)) * LOGICAL_H;
+            this._clampCameraPan();
+          }
+          this._dragState.lastX = e.clientX;
+          this._dragState.lastY = e.clientY;
+        }
+        this.pointerPos = this._toLogicalPos(e.clientX, e.clientY);
+      });
+
+      const endPtr = (e) => {
+        const wasTap = this._dragState && this._dragState.id === e.pointerId && !this._dragState.moved && this._activePointers.size <= 1;
+        this._activePointers.delete(e.pointerId);
+        if (this._dragState && this._dragState.id === e.pointerId) this._dragState = null;
+        if (wasTap && !this.spectatingPlayerId) {
+          const p = this._toLogicalPos(e.clientX, e.clientY);
+          this.pointerPos = p;
+          this._handleCanvasTap(p.x, p.y);
+        }
+      };
+      this.canvas.addEventListener('pointerup', endPtr);
+      this.canvas.addEventListener('pointercancel', endPtr);
       this.canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      // Zoom buttons, Shop fold, Periodic summon, Spectate back, Inspector close & Email Account
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        this.setCameraZoom(this.camera.zoom + 0.3); this.sound.play('ui_click');
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        this.setCameraZoom(this.camera.zoom - 0.3); this.sound.play('ui_click');
+      });
+      document.getElementById('btn-zoom-reset').addEventListener('click', () => {
+        this.setCameraZoom(1.0); this.sound.play('ui_click');
+      });
+      document.getElementById('btn-shop-toggle').addEventListener('click', () => {
+        const b = document.getElementById('hud-bottom');
+        const btn = document.getElementById('btn-shop-toggle');
+        if (b && btn) {
+          const folded = b.classList.toggle('shop-folded');
+          btn.textContent = folded ? '▴' : '▾';
+          requestAnimationFrame(() => this._syncViewportAndCanvas());
+          this.sound.play('ui_click');
+        }
+      });
+      document.getElementById('btn-summon-periodic').addEventListener('click', () => this.summonPeriodicTower());
+      document.getElementById('btn-spectate-back').addEventListener('click', () => {
+        this.stopSpectating(); this.sound.play('ui_click');
+      });
+      document.getElementById('btn-insp-close').addEventListener('click', () => {
+        this.selectedTowerObj = null; this._syncInspector(); this.sound.play('ui_click');
+      });
+      document.getElementById('btn-title-resume').addEventListener('click', () => this.resumeSavedRun());
+      document.getElementById('btn-title-account').addEventListener('click', () => this.openAccountDialog());
+      document.getElementById('btn-hud-account').addEventListener('click', () => this.openAccountDialog());
+      document.getElementById('btn-acc-close-x').addEventListener('click', () => {
+        this.sound.play('ui_click'); document.getElementById('account-dialog').close();
+      });
+      document.getElementById('btn-acc-login').addEventListener('click', () => {
+        this.loginEmail(
+          document.getElementById('acc-email-input').value,
+          document.getElementById('acc-name-input').value
+        );
+      });
+      document.getElementById('btn-acc-logout').addEventListener('click', () => this.logoutEmail());
+      document.getElementById('btn-acc-save-now').addEventListener('click', () => this._autoSaveProfileRun(true));
+      document.getElementById('btn-acc-resume').addEventListener('click', () => this.resumeSavedRun());
+      document.getElementById('btn-acc-export').addEventListener('click', async () => {
+        const prof = this.activeEmail && this.profiles[this.activeEmail];
+        if (!prof) return;
+        const code = btoa(unescape(encodeURIComponent(JSON.stringify(prof))));
+        const inp = document.getElementById('acc-sync-code');
+        if (inp) inp.value = code;
+        try { await navigator.clipboard.writeText(code); } catch (_) {}
+        const st = document.getElementById('acc-status-msg');
+        if (st) { st.textContent = '📋 คัดลอก Sync Code แล้ว! นำไปวาง Import บนเครื่องอื่นได้เลย'; st.classList.remove('error'); }
+        this.sound.play('ui_click');
+      });
+      document.getElementById('btn-acc-import').addEventListener('click', () => {
+        const raw = (document.getElementById('acc-sync-code').value || '').trim();
+        try {
+          const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+          if (!parsed || !parsed.email) throw new Error('Invalid code');
+          const em = String(parsed.email).toLowerCase();
+          this.profiles[em] = parsed;
+          this.activeEmail = em;
+          for (const m of (parsed.clearedMaps || [])) this.clearedMaps.add(m);
+          this._saveClearedMaps();
+          this._saveAllProfiles();
+          this._syncAccountUI();
+          const st = document.getElementById('acc-status-msg');
+          if (st) { st.textContent = `✅ นำเข้าข้อมูลของ ${em} สำเร็จ!`; st.classList.remove('error'); }
+          this.sound.play('combine');
+        } catch (_) {
+          const st = document.getElementById('acc-status-msg');
+          if (st) { st.textContent = '⚠️ Sync Code ไม่ถูกต้อง กรุณาคัดลอกมาใหม่'; st.classList.add('error'); }
+          this.sound.play('error');
+        }
+      });
 
       // Title screen buttons
       document.getElementById('btn-title-campaign').addEventListener('click', () => {

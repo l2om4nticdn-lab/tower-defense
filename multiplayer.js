@@ -109,10 +109,12 @@
         isHost: true,
         isBot: false,
         hp: 100,
+        money: 1000,
         wave: 0,
         score: 0,
         kills: 0,
         elements: {},
+        board: { towers: [], enemies: [] },
         alive: true
       });
       this._emitRoster();
@@ -233,10 +235,12 @@
         if (p) {
           Object.assign(p, {
             hp: Number(msg.hp ?? p.hp),
+            money: Number(msg.money ?? p.money ?? 0),
             wave: Number(msg.wave ?? p.wave),
             score: Number(msg.score ?? p.score),
             kills: Number(msg.kills ?? p.kills),
             elements: msg.elements || p.elements,
+            board: msg.board || p.board || { towers: [], enemies: [] },
             alive: Boolean(msg.alive ?? (p.hp > 0))
           });
           this._broadcastAll({ type: 'roster', players: [...this.players.values()], stageId: this.stageId, mode: this.mode });
@@ -356,10 +360,12 @@
       const me = this.players.get(this.localId);
       if (me) {
         me.hp = state.hp;
+        me.money = state.money ?? me.money ?? 0;
         me.wave = state.wave;
         me.score = state.score;
         me.kills = state.kills;
         me.elements = { ...(state.elements || {}) };
+        if (state.board) me.board = state.board;
         me.alive = state.hp > 0;
       }
 
@@ -382,9 +388,9 @@
         p.wave = waveNum;
         p.kills += 6 + Math.floor(waveNum * 1.6);
         p.score += 180 + waveNum * 85 + Math.floor(Math.random() * 120);
-        // Bots collect elements every 3 waves like players!
-        if (waveNum % 3 === 0 && p.prefs) {
-          const pick = p.prefs[Math.floor(waveNum / 3) % p.prefs.length];
+        // Bots collect elements every 5 waves like players (Frozen Throne balance!)
+        if (waveNum % 5 === 0 && p.prefs) {
+          const pick = p.prefs[Math.floor(waveNum / 5) % p.prefs.length];
           p.elements[pick] = Math.min(3, (p.elements[pick] || 0) + 1);
         }
         // Small realistic chance of leaking on hard/boss waves
@@ -439,6 +445,10 @@
         try { this.hostConn.send({ type: 'send_creep', creepType }); } catch (_) {}
       }
       return true;
+    }
+
+    getPlayerById(pid) {
+      return this.players.get(pid) || null;
     }
 
     leaveRoom(notify = true) {

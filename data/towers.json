@@ -5,7 +5,8 @@
         "elements": [
             "neutral"
         ],
-        "description": "Classic fast-firing starter crossbow tower (Neutral physical damage)",
+        "target_type": "both",
+        "description": "หอคอยยามยุคกลาง ยิงธนูเร็ว โจมตีได้ทั้งบกและอากาศ (อัปเกรดเสริมธาตุได้เมื่อปลดล็อกธาตุ!)",
         "stats": {
             "cost": 100,
             "damage": 25.0,
@@ -44,20 +45,21 @@
         "elements": [
             "neutral"
         ],
-        "description": "Classic explosive starter mortar dealing AoE splash damage",
+        "target_type": "ground",
+        "description": "ป้อมปราการปืนใหญ่เหล็ก ระเบิดกลุ่ม AoE (โจมตีเฉพาะภาคพื้นดิน อัปเกรดเสริมธาตุได้!)",
         "stats": {
             "cost": 180,
-            "damage": 28.0,
-            "range": 140.0,
+            "damage": 30.0,
+            "range": 145.0,
             "attack_speed": 0.85,
             "proj_speed": 8.5,
-            "splash_radius": 62.0
+            "splash_radius": 65.0
         },
         "effects": [],
         "upgrades": {
             "max_level": 5,
             "cost_multiplier": 1.48,
-            "damage_bonus": 10.0
+            "damage_bonus": 11.0
         },
         "appearance": {
             "shape": "octagon",
@@ -68,10 +70,10 @@
             "size": 22
         },
         "cost": 180,
-        "damage": 28.0,
-        "range": 140.0,
+        "damage": 30.0,
+        "range": 145.0,
         "attack_speed": 0.85,
-        "splash_radius": 62.0,
+        "splash_radius": 65.0,
         "color": "#636e72",
         "secondary_color": "#fab1a0",
         "shape": "octagon",
@@ -85,14 +87,15 @@
         "elements": [
             "fire"
         ],
-        "description": "FIRE Element (1.5x vs Nature) — Blazing AoE fireballs with intense Burn",
+        "target_type": "ground",
+        "description": "🔥 หอคอยภูเขาไฟ (ชนะทาง Nature 1.5×) พ่นลูกไฟระเบิดวงกว้างเผาไหม้ต่อเนื่อง (เฉพาะภาคพื้นดิน)",
         "stats": {
             "cost": 240,
-            "damage": 38.0,
-            "range": 150.0,
+            "damage": 40.0,
+            "range": 155.0,
             "attack_speed": 0.95,
             "proj_speed": 9.0,
-            "splash_radius": 68.0
+            "splash_radius": 70.0
         },
         "effects": [
             "burn"
@@ -111,10 +114,10 @@
             "size": 24
         },
         "cost": 240,
-        "damage": 38.0,
-        "range": 150.0,
+        "damage": 40.0,
+        "range": 155.0,
         "attack_speed": 0.95,
-        "splash_radius": 68.0,
+        "splash_radius": 70.0,
         "color": "#ff4757",
         "secondary_color": "#ffa502",
         "shape": "octagon",
@@ -128,14 +131,15 @@
         "elements": [
             "water"
         ],
-        "description": "WATER Element (1.5x vs Fire) — Tidal cryo-shards that Slow and Freeze waves",
+        "target_type": "both",
+        "description": "💧 น้ำพุศิลาแห่งสายน้ำ (ชนะทาง Fire 1.5×) ยิงผลึกน้ำแข็งชะลอและแช่แข็งทั้งบกและอากาศ",
         "stats": {
             "cost": 240,
-            "damage": 26.0,
-            "range": 160.0,
+            "damage": 28.0,
+            "range": 165.0,
             "attack_speed": 1.15,
             "proj_speed": 10.0,
-            "splash_radius": 45.0
+            "splash_radius": 46.0
         },
         "effects": [
             "slow",
@@ -155,10 +159,10 @@
             "size": 23
         },
         "cost": 240,
-        "damage": 26.0,
-        "range": 160.0,
+        "damage": 28.0,
+        "range": 165.0,
         "attack_speed": 1.15,
-        "splash_radius": 45.0,
+        "splash_radius": 46.0,
         "color": "#0984e3",
         "secondary_color": "#74b9ff",
         "shape": "crystal",
@@ -172,12 +176,13 @@
         "elements": [
             "nature"
         ],
-        "description": "NATURE Element (1.5x vs Earth) — Rapid emerald thorns causing heavy Bleed",
+        "target_type": "both",
+        "description": "🌿 พฤกษาโบราณแห่งพงไพร (ชนะทาง Earth 1.5×) ยิงหนามเถาวัลย์รัวทำให้เลือดไหลทั้งบกและอากาศ",
         "stats": {
             "cost": 240,
-            "damage": 32.0,
-            "range": 185.0,
-            "attack_speed": 1.4,
+            "damage": 34.0,
+            "range": 190.0,
+            "attack_speed": 1.42,
             "proj_speed": 12.5
         },
         "effects": [
@@ -197,9 +202,9 @@
             "size": 23
         },
         "cost": 240,
-        "damage": 32.0,
-        "range": 185.0,
-        "attack_speed": 1.4,
+        "damage": 34.0,
+        "range": 190.0,
+        "attack_speed": 1.42,
         "color": "#2ecc71",
         "secondary_color": "#b8e994",
         "shape": "pentagon",
@@ -213,14 +218,15 @@
         "elements": [
             "earth"
         ],
-        "description": "EARTH Element (1.5x vs Darkness) — Crushing boulders with seismic Stun & Splash",
+        "target_type": "ground",
+        "description": "🪨 เสาศิลาโบราณ (ชนะทาง Dark 1.5×) ทุ่มหินยักษ์สั่นสะเทือนสตันเป็นวงกว้าง (เฉพาะภาคพื้นดิน)",
         "stats": {
             "cost": 260,
-            "damage": 46.0,
+            "damage": 48.0,
             "range": 155.0,
             "attack_speed": 0.78,
             "proj_speed": 8.0,
-            "splash_radius": 72.0
+            "splash_radius": 74.0
         },
         "effects": [
             "stun"
@@ -239,10 +245,10 @@
             "size": 25
         },
         "cost": 260,
-        "damage": 46.0,
+        "damage": 48.0,
         "range": 155.0,
         "attack_speed": 0.78,
-        "splash_radius": 72.0,
+        "splash_radius": 74.0,
         "color": "#d35400",
         "secondary_color": "#f6b93b",
         "shape": "square",
@@ -256,11 +262,12 @@
         "elements": [
             "light"
         ],
-        "description": "LIGHT Element (1.5x vs Water) — Radiant solar laser that applies Vulnerable (+35% dmg)",
+        "target_type": "both",
+        "description": "☀️ หอคอยสุริยันเอลฟ์ (ชนะทาง Water 1.5×) ลำแสงบริสุทธิ์เปิดแผล Vulnerable (+35% DMG) ทั้งบกและอากาศ",
         "stats": {
             "cost": 280,
-            "damage": 44.0,
-            "range": 245.0,
+            "damage": 45.0,
+            "range": 250.0,
             "attack_speed": 1.15,
             "proj_speed": 18.0
         },
@@ -281,8 +288,8 @@
             "size": 24
         },
         "cost": 280,
-        "damage": 44.0,
-        "range": 245.0,
+        "damage": 45.0,
+        "range": 250.0,
         "attack_speed": 1.15,
         "color": "#f9ca24",
         "secondary_color": "#fff6a9",
@@ -297,12 +304,13 @@
         "elements": [
             "dark"
         ],
-        "description": "DARKNESS Element (1.5x vs Light) — High-burst shadow railgun inflicting deadly Poison",
+        "target_type": "both",
+        "description": "🌑 เสาออบซิเดียนแห่งรัตติกาล (ชนะทาง Light 1.5×) ลำแสงเงาระยะไกลติดพิษรุนแรงทั้งบกและอากาศ",
         "stats": {
             "cost": 280,
-            "damage": 64.0,
+            "damage": 66.0,
             "range": 275.0,
-            "attack_speed": 0.72,
+            "attack_speed": 0.74,
             "proj_speed": 17.0
         },
         "effects": [
@@ -322,14 +330,68 @@
             "size": 24
         },
         "cost": 280,
-        "damage": 64.0,
+        "damage": 66.0,
         "range": 275.0,
-        "attack_speed": 0.72,
+        "attack_speed": 0.74,
         "color": "#8e44ad",
         "secondary_color": "#d6a2e8",
         "shape": "diamond",
         "barrel_style": "sniper",
         "aura_style": "arcane",
         "size": 24
+    },
+    "periodic_tower": {
+        "name": "Periodic Sanctuary",
+        "type": "ultimate",
+        "elements": [
+            "fire",
+            "water",
+            "nature",
+            "earth",
+            "light",
+            "dark"
+        ],
+        "target_type": "both",
+        "description": "✨ ป้อมรวมพลังทั้ง 6 ธาตุ (All-Element!) ชนะทางศัตรูทุกธาตุ 1.5× ยิงลำแสงปริซึมระเบิดกว้างพร้อมทุกสถานะ ทั้งบกและอากาศ!",
+        "stats": {
+            "cost": 1200,
+            "damage": 185.0,
+            "range": 300.0,
+            "attack_speed": 1.65,
+            "proj_speed": 22.0,
+            "splash_radius": 96.0
+        },
+        "effects": [
+            "burn",
+            "slow",
+            "bleed",
+            "stun",
+            "vulnerable",
+            "poison"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.6,
+            "damage_bonus": 45.0
+        },
+        "appearance": {
+            "shape": "star",
+            "barrel_style": "prism",
+            "aura_style": "arcane",
+            "color": "#ffffff",
+            "secondary_color": "#ffeaa7",
+            "size": 28
+        },
+        "cost": 1200,
+        "damage": 185.0,
+        "range": 300.0,
+        "attack_speed": 1.65,
+        "splash_radius": 96.0,
+        "color": "#ffffff",
+        "secondary_color": "#ffeaa7",
+        "shape": "star",
+        "barrel_style": "prism",
+        "aura_style": "arcane",
+        "size": 28
     }
 }

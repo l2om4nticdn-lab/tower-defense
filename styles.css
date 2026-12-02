@@ -638,22 +638,21 @@ button {
 }
 
 .element-altar-bar {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex: 1;
   min-width: 0;
 }
-
-.element-altar-bar::-webkit-scrollbar { display: none; }
 
 .altar-orb-btn {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 3px;
-  padding: 3px 7px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 4px;
   border-radius: 6px;
   background: linear-gradient(180deg, #2d2a26 0%, #1c1a17 100%);
   border: 1.5px solid rgba(135, 125, 105, 0.45);
@@ -661,8 +660,37 @@ button {
   font-size: 0.71rem;
   font-weight: 800;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.periodic-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #ff6b6b, #feca57, #1dd1a1, #54a0ff, #a29bfe);
+  border: 1.5px solid #ffffff;
+  color: #141218;
+  font-size: 0.7rem;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.shop-fold-btn {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(54, 46, 36, 0.92);
+  border: 1px solid #b89246;
+  color: #ffeaa7;
+  font-size: 0.78rem;
+  font-weight: 900;
   cursor: pointer;
   flex-shrink: 0;
+}
+
+.hud-bottom.shop-folded .tower-shop {
+  display: none;
 }
 
 .altar-orb-btn.unlocked {
@@ -792,9 +820,9 @@ button {
 
 /* Selected Tower Inspector (Warcraft III Stone Command Card) */
 .tower-inspector {
-  width: 318px;
+  width: 340px;
   flex-shrink: 0;
-  padding: 7px 9px;
+  padding: 8px 10px;
   border-radius: 9px;
   background: linear-gradient(180deg, #29241f 0%, #171411 100%);
   border: 2px solid #b89246;
@@ -808,7 +836,76 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.88rem;
+  gap: 6px;
+  font-size: 0.86rem;
+}
+
+.target-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 900;
+  background: rgba(20, 32, 48, 0.9);
+  border: 1px solid #63b3ed;
+  color: #9be8ff;
+  white-space: nowrap;
+}
+
+.target-badge.ground { border-color: #d9a054; color: #ffd08a; }
+.target-badge.air    { border-color: #74b9ff; color: #a8ecff; background: rgba(14, 48, 86, 0.95); }
+
+.insp-close-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: rgba(155, 42, 42, 0.9);
+  border: 1px solid rgba(255, 180, 180, 0.4);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.inspector-stats-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+}
+
+.inspector-desc {
+  font-size: 0.71rem;
+  line-height: 1.3;
+  color: #e6dcc4;
+  background: rgba(12, 11, 10, 0.55);
+  padding: 4px 6px;
+  border-radius: 5px;
+  border-left: 2px solid #b89246;
+}
+
+.inspector-effects {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 62px;
+  overflow-y: auto;
+}
+
+.effect-pill {
+  font-size: 0.67rem;
+  line-height: 1.25;
+  color: #9ef0ff;
+  background: rgba(20, 34, 52, 0.78);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.insp-evolve-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  gap: 4px;
 }
 
 .inspector-stats {
@@ -1365,8 +1462,140 @@ body.immersive-mode .tower-inspector {
   display: none;
 }
 
-.wc3-multiboard.collapsed {
-  width: auto;
+/* Floating Zoom Controls & Spectate Friend Banner */
+.zoom-controls {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zoom-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(20, 18, 16, 0.86);
+  border: 1.5px solid #b89246;
+  color: #ffeaa7;
+  font-size: 0.95rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zoom-btn.zoom-lbl {
+  font-size: 0.72rem;
+  height: 26px;
+}
+
+.spectate-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(16, 20, 36, 0.94);
+  border: 2px solid #74b9ff;
+  color: #dff4ff;
+  font-weight: 800;
+  font-size: 0.85rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+}
+
+.wc3-mb-hint {
+  font-size: 0.64rem;
+  color: #a9c6e8;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.wc3-mb-row.clickable {
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.wc3-mb-row.clickable:hover, .wc3-mb-row.spectating {
+  background: rgba(184, 146, 70, 0.28);
+  outline: 1px solid #ffd859;
+}
+
+/* Mobile & Fullscreen Perfect-Fit Overrides (Zero Element Cutoff + Huge Battlefield!) */
+body.immersive-mode .hud-top {
+  padding: 3px 8px;
+  gap: 5px;
+}
+
+body.immersive-mode .hud-stage-info,
+body.immersive-mode .hud-kills,
+body.immersive-mode .altar-title-txt {
+  display: none;
+}
+
+body.immersive-mode .hud-bottom {
+  padding: 3px 6px;
+}
+
+body.immersive-mode .altar-strip {
+  padding: 2px 4px;
+  gap: 4px;
+}
+
+body.immersive-mode .altar-orb-btn {
+  font-size: 0.66rem;
+  padding: 2px 2px;
+  min-height: 26px;
+}
+
+body.immersive-mode .tower-shop {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+
+body.immersive-mode .shop-card {
+  padding: 3px 4px;
+  max-width: none;
+}
+
+@media (max-width: 980px), (max-height: 560px) {
+  .altar-strip {
+    padding: 2px 4px;
+    gap: 4px;
+  }
+  .altar-title-txt { display: none; }
+  .altar-points-pill { padding: 2px 5px; font-size: 0.64rem; }
+  .element-altar-bar {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .altar-orb-btn {
+    font-size: 0.64rem;
+    padding: 2px 2px;
+    min-height: 28px;
+  }
+  .zoom-controls {
+    left: 6px;
+    bottom: 6px;
+  }
+  .zoom-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .mp-chat-box {
+    left: 46px;
+  }
 }
 
 .wc3-mb-mode {

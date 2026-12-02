@@ -794,26 +794,30 @@ class WebRenderer {
     const aura = t.data.aura_style || 'none';
     const els = (t.data.elements || []).filter(el => el && el !== 'neutral');
     const s = t.size;
-    const isArrow = t.towerId === 'arrow_tower';
-    const isCannon = t.towerId === 'cannon_tower';
+    const isArrow = t.towerId === 'arrow_tower' || t.towerId.endsWith('_arrow_tower');
+    const isCannon = t.towerId === 'cannon_tower' || t.towerId.endsWith('_cannon_tower');
+    const isPeriodic = t.towerId === 'periodic_tower' || els.length >= 6;
+    const singleEl = (!isArrow && !isCannon && els.length === 1) ? els[0] : null;
     const topY = t.y - 10;
 
-    // Precompute 3D depth-sorted Orbiting Elemental Orbs (back orbs behind spire, front orbs in front!)
+    // Precompute 3D depth-sorted Orbiting Elemental Orbs (All 6 orbs for Periodic, 1-4 for others!)
     const orbList = [];
     if (els.length > 0 && t.buildAnim <= 4) {
-      const orbCount = Math.max(els.length, Math.min(4, els.length + Math.floor((t.level - 1) / 2)));
-      const orbitR = s + 11;
+      const orbCount = isPeriodic ? 6 : Math.max(els.length, Math.min(4, els.length + Math.floor((t.level - 1) / 2)));
+      const orbitR = s + (isPeriodic ? 15 : 11);
       for (let oi = 0; oi < orbCount; oi++) {
         const elKey = els[oi % els.length];
         const ocol = ELEMENT_COLORS[elKey] || secStr;
-        const ang = tick * 0.055 + (oi * Math.PI * 2) / orbCount;
+        const speed = isPeriodic ? (oi % 2 === 0 ? 0.055 : -0.048) : 0.055;
+        const ang = tick * speed + (oi * Math.PI * 2) / orbCount;
         const sn = Math.sin(ang);
+        const tiltY = isPeriodic ? (oi % 2 === 0 ? 0.55 : -0.45) : 0.56;
         orbList.push({
           ox: t.x + Math.cos(ang) * orbitR,
-          oy: topY + sn * orbitR * 0.56,
+          oy: topY + sn * orbitR * tiltY,
           front: sn >= 0,
           col: ocol,
-          r: sn >= 0 ? 4.4 : 3.4
+          r: sn >= 0 ? (isPeriodic ? 4.8 : 4.4) : 3.4
         });
       }
     }
@@ -827,7 +831,8 @@ class WebRenderer {
     };
 
     if (vfx && (aura !== 'none' || t.level >= 3 || els.length >= 2)) {
-      vfx.drawGlow(ctx, t.x, t.y - 4, s * 2.35, colStr, els.length >= 2 ? 0.46 : 0.32);
+      const glowCol = isPeriodic ? `hsl(${(tick * 3) % 360}, 95%, 70%)` : colStr;
+      vfx.drawGlow(ctx, t.x, t.y - 4, s * (isPeriodic ? 2.8 : 2.35), glowCol, isPeriodic ? 0.62 : (els.length >= 2 ? 0.46 : 0.32));
     }
 
     // 1) Consistent Top-Left -> Bottom-Right Cast Drop Shadow
@@ -839,26 +844,60 @@ class WebRenderer {
     // Back orbiting orbs (pass BEHIND tower spire for 3D depth!)
     for (const o of orbList) if (!o.front) drawOrb(o);
 
-    // 2) Carved Stone Keep Pedestal with Top-Left Light / Bottom-Right Shadow + Battlements
+    // 2) Nature-Themed or Carved Stone Pedestal Foundation
     const pad = s + 3;
-    const baseH = Math.round(pad * 1.25);
-    const baseY = t.y - Math.round(pad * 0.62);
-    // Extruded dark lower masonry wall
-    ctx.fillStyle = '#333742';
-    ctx.fillRect(t.x - pad, baseY + 6, pad * 2, baseH);
-    // Lit top-left half + shaded bottom-right half of masonry terrace
-    ctx.fillStyle = '#7c8494';
-    ctx.fillRect(t.x - pad + 1, baseY, pad * 2 - 2, baseH - 2);
-    ctx.fillStyle = '#565d6d';
-    ctx.fillRect(t.x, baseY + 2, pad - 1, baseH - 4);
-    ctx.strokeStyle = '#1b1e26';
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(t.x - pad, baseY, pad * 2, baseH + 4);
-    // Carved stone battlements (ช่องใบเสมา) around parapet
-    for (const dx of [-pad + 2, -6, 3, pad - 7]) {
-      ctx.fillStyle = dx < 0 ? '#9aa3b5' : '#6c7485';
-      ctx.fillRect(t.x + dx, baseY - 2, 5, 4);
-      ctx.fillRect(t.x + dx, baseY + baseH - 2, 5, 4);
+    const baseH = Math.round(pad * 1.22);
+    const baseY = t.y - Math.round(pad * 0.6);
+    if (singleEl === 'nature') {
+      // Night Elf Ancient Treant: mossy earth mound & gnarled twisting roots!
+      ctx.fillStyle = '#2f4f24';
+      ctx.beginPath(); ctx.ellipse(t.x, t.y + 3, pad + 3, pad * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#4a2f18'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+      for (const a of [0.3, 1.3, 2.3, 3.4, 4.5, 5.5]) {
+        ctx.beginPath();
+        ctx.moveTo(t.x, t.y + 1);
+        ctx.quadraticCurveTo(t.x + Math.cos(a) * s * 0.7, t.y + Math.sin(a) * s * 0.5 + 3,
+          t.x + Math.cos(a) * (s + 5), t.y + Math.sin(a) * (s * 0.65) + 4);
+        ctx.stroke();
+      }
+    } else if (singleEl === 'water') {
+      // Sculpted Marble Fountain Pool Basin
+      ctx.fillStyle = '#536878';
+      ctx.beginPath(); ctx.ellipse(t.x, t.y + 4, pad + 2, pad * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1565c0';
+      ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, pad - 2, pad * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#a9d6ff'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, pad - 5 + Math.sin(tick * 0.12) * 1.5, pad * 0.38, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (singleEl === 'fire') {
+      // Volcanic Obsidian Caldera Base with Glowing Lava Cracks
+      drawShape(ctx, 'octagon', '#291717', t.x, t.y + 2, pad + 1);
+      drawShape(ctx, 'octagon', '#472521', t.x - 1, t.y, pad - 2);
+      ctx.strokeStyle = '#ff6a1a'; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(t.x - s * 0.7, t.y + 2); ctx.lineTo(t.x, t.y - 2); ctx.lineTo(t.x + s * 0.65, t.y + 4);
+      ctx.moveTo(t.x, t.y - 2); ctx.lineTo(t.x - 3, t.y + s * 0.5);
+      ctx.stroke();
+    } else if (isPeriodic) {
+      // Majestic White-Gold Octagonal Astral Temple Pedestal
+      drawShape(ctx, 'octagon', '#7a6332', t.x + 1, t.y + 4, pad + 3);
+      drawShape(ctx, 'octagon', '#e6dfd0', t.x, t.y + 1, pad + 1);
+      drawShape(ctx, 'octagon', '#ffd700', t.x, t.y + 1, pad + 1, 2.2);
+    } else {
+      // Carved Stone Keep Pedestal with Top-Left Light / Bottom-Right Shadow + Battlements
+      ctx.fillStyle = '#333742';
+      ctx.fillRect(t.x - pad, baseY + 6, pad * 2, baseH);
+      ctx.fillStyle = singleEl === 'light' ? '#d4cbb8' : (singleEl === 'dark' ? '#3a2d4c' : '#7c8494');
+      ctx.fillRect(t.x - pad + 1, baseY, pad * 2 - 2, baseH - 2);
+      ctx.fillStyle = singleEl === 'light' ? '#a89f8c' : (singleEl === 'dark' ? '#241b30' : '#565d6d');
+      ctx.fillRect(t.x, baseY + 2, pad - 1, baseH - 4);
+      ctx.strokeStyle = '#1b1e26';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(t.x - pad, baseY, pad * 2, baseH + 4);
+      for (const dx of [-pad + 2, -6, 3, pad - 7]) {
+        ctx.fillStyle = dx < 0 ? '#9aa3b5' : '#6c7485';
+        ctx.fillRect(t.x + dx, baseY - 2, 5, 4);
+        ctx.fillRect(t.x + dx, baseY + baseH - 2, 5, 4);
+      }
     }
 
     drawAura(ctx, aura, t.x, t.y - 3, s, secStr, tick, false);
@@ -868,55 +907,121 @@ class WebRenderer {
     const buildProg = building ? Math.max(0.12, 1 - t.buildAnim / 30) : 1;
     if (building) {
       ctx.save();
-      const totalH = s * 2.8;
+      const totalH = s * 3.0;
       const revealH = totalH * buildProg;
       ctx.beginPath();
-      ctx.rect(t.x - s * 1.8, (t.y + s) - revealH, s * 3.6, revealH + 10);
+      ctx.rect(t.x - s * 2.0, (t.y + s) - revealH, s * 4.0, revealH + 12);
       ctx.clip();
     }
 
-    // 3) 2.5D Extruded Vertical Stone Keep Shaft (lit left face, shaded right face)
-    const shaftW = s * 1.32;
-    ctx.fillStyle = '#434957';
-    ctx.fillRect(t.x - shaftW / 2, topY, shaftW, 15);
-    ctx.fillStyle = '#7e8699';
-    ctx.fillRect(t.x - shaftW / 2 + 1, topY, shaftW * 0.48, 14);
-    // Stone arrow slit window
-    ctx.fillStyle = '#181c24';
-    ctx.fillRect(t.x - 1.5, topY + 4, 3, 7);
-    ctx.strokeStyle = '#1f232c';
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(t.x - shaftW / 2, topY, shaftW, 15);
-
+    // 3) Frozen Throne Nature-Inspired 2.5D Tower Body & Crown!
     if (isArrow) {
-      // Classic Warcraft III Guard Watchtower: wooden gallery + pointed blue shingled roof!
-      ctx.fillStyle = '#7a5230';
-      ctx.fillRect(t.x - s * 0.88, topY - 1, s * 1.76, 5);
-      const roofPts = [[t.x, topY - s * 1.08], [t.x + s * 0.98, topY + 3], [t.x - s * 0.98, topY + 3]];
-      drawPolygon(ctx, roofPts, '#1a428c', '#0b1e45', 1.8);
-      // Sunlit left roof slope
-      drawPolygon(ctx, [[t.x, topY - s * 1.08], [t.x + s * 0.15, topY + 3], [t.x - s * 0.94, topY + 3]], '#3b7df0', null, 0);
-      // Shingle tile tiers
-      ctx.strokeStyle = 'rgba(10, 22, 48, 0.55)'; ctx.lineWidth = 1.2;
+      // Classic Warcraft III Guard Watchtower (+ Elemental Roof Tint if Infused!)
+      const shaftW = s * 1.25;
+      ctx.fillStyle = '#434957'; ctx.fillRect(t.x - shaftW / 2, topY, shaftW, 15);
+      ctx.fillStyle = '#7e8699'; ctx.fillRect(t.x - shaftW / 2 + 1, topY, shaftW * 0.48, 14);
+      ctx.fillStyle = '#181c24'; ctx.fillRect(t.x - 1.5, topY + 4, 3, 7);
+      ctx.strokeStyle = '#1f232c'; ctx.lineWidth = 1.4; ctx.strokeRect(t.x - shaftW / 2, topY, shaftW, 15);
+      ctx.fillStyle = '#7a5230'; ctx.fillRect(t.x - s * 0.88, topY - 1, s * 1.76, 5);
+
+      const roofDark = els.length ? rgbStr(darkenRgb(parseHexRgb(ELEMENT_COLORS[els[0]], [26, 66, 140]), 0.28)) : '#1a428c';
+      const roofLight = els.length ? ELEMENT_COLORS[els[0]] : '#3b7df0';
+      const roofPts = [[t.x, topY - s * 1.12], [t.x + s * 0.98, topY + 3], [t.x - s * 0.98, topY + 3]];
+      drawPolygon(ctx, roofPts, roofDark, '#0b1e45', 1.8);
+      drawPolygon(ctx, [[t.x, topY - s * 1.12], [t.x + s * 0.15, topY + 3], [t.x - s * 0.94, topY + 3]], roofLight, null, 0);
+      ctx.strokeStyle = 'rgba(10, 22, 48, 0.5)'; ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(t.x - s * 0.48, topY - s * 0.36); ctx.lineTo(t.x + s * 0.48, topY - s * 0.36);
       ctx.moveTo(t.x - s * 0.74, topY - s * 0.04); ctx.lineTo(t.x + s * 0.74, topY - s * 0.04);
       ctx.stroke();
-      // Gold finial spire
-      ctx.fillStyle = '#ffd700'; ctx.beginPath(); ctx.arc(t.x, topY - s * 1.08, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd700'; ctx.beginPath(); ctx.arc(t.x, topY - s * 1.12, 3, 0, Math.PI * 2); ctx.fill();
     } else if (isCannon) {
-      // Classic Warcraft III Heavy Iron-Reinforced Cannon Fortress
-      drawShape(ctx, 'octagon', '#2c313b', t.x + 1, topY + 2, s * 0.94);
-      drawShape(ctx, 'octagon', '#535b6b', t.x - 1, topY, s * 0.84);
-      drawShape(ctx, 'octagon', '#768094', t.x - 2, topY - 1, s * 0.52);
-      drawShape(ctx, 'octagon', '#b8915a', t.x, topY, s * 0.9, 1.8);
-      // Stacked iron cannonballs at corner
+      // Dwarven Ironclad Mortar Bastion (+ Elemental Trim if Infused!)
+      const rimCol = els.length ? ELEMENT_COLORS[els[0]] : '#b8915a';
+      drawShape(ctx, 'octagon', '#2c313b', t.x + 1, topY + 4, s * 0.95);
+      drawShape(ctx, 'octagon', '#535b6b', t.x - 1, topY + 1, s * 0.85);
+      drawShape(ctx, 'octagon', '#768094', t.x - 2, topY - 1, s * 0.54);
+      drawShape(ctx, 'octagon', rimCol, t.x, topY + 1, s * 0.92, 2.2);
       ctx.fillStyle = '#1b1f27';
       ctx.beginPath(); ctx.arc(t.x - s * 0.65, t.y + s * 0.35, 3, 0, Math.PI * 2);
       ctx.arc(t.x - s * 0.42, t.y + s * 0.35, 3, 0, Math.PI * 2);
       ctx.arc(t.x - s * 0.54, t.y + s * 0.15, 2.8, 0, Math.PI * 2); ctx.fill();
+    } else if (singleEl === 'nature') {
+      // Living Night Elf Ancient Treant Spire!
+      ctx.fillStyle = '#5c3a1e';
+      drawPolygon(ctx, [[t.x - 8, t.y + 4], [t.x - 5, topY - 4], [t.x + 5, topY - 4], [t.x + 9, t.y + 4]], '#5c3a1e', '#2d1a0a', 1.4);
+      ctx.fillStyle = '#7d522c'; ctx.fillRect(t.x - 5, topY - 2, 4, 15);
+      // Lush multi-layer emerald treant canopy
+      ctx.fillStyle = '#196f3d'; ctx.beginPath(); ctx.arc(t.x + 7, topY - 4, s * 0.56, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#229954'; ctx.beginPath(); ctx.arc(t.x - 7, topY - 5, s * 0.56, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2ecc71'; ctx.beginPath(); ctx.arc(t.x, topY - 11, s * 0.64, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#82f5a8'; ctx.beginPath(); ctx.arc(t.x - 4, topY - 14, s * 0.28, 0, Math.PI * 2); ctx.fill();
+      // Glowing nature rune core
+      ctx.fillStyle = '#d4ff9e'; ctx.beginPath(); ctx.arc(t.x, topY - 2, 3.2, 0, Math.PI * 2); ctx.fill();
+    } else if (singleEl === 'fire') {
+      // Volcanic Obsidian Brazier with Flickering Layered Flames!
+      drawPolygon(ctx, [[t.x - s * 0.72, t.y + 3], [t.x - s * 0.52, topY - 2], [t.x + s * 0.52, topY - 2], [t.x + s * 0.72, t.y + 3]], '#3b1d1c', '#1a0a0a', 1.6);
+      const flk = Math.sin(tick * 0.28 + t.x) * 3;
+      drawPolygon(ctx, [[t.x - s * 0.65, topY], [t.x - 4, topY - s * 0.95 + flk], [t.x + s * 0.15, topY - s * 0.55], [t.x + s * 0.5, topY - s * 1.05 - flk], [t.x + s * 0.65, topY]], '#ff4757', '#ffa502', 1.5);
+      drawPolygon(ctx, [[t.x - s * 0.35, topY], [t.x, topY - s * 0.78 - flk * 0.6], [t.x + s * 0.35, topY]], '#ffd32a', null, 0);
+      ctx.fillStyle = '#fff9d6'; ctx.beginPath(); ctx.arc(t.x, topY - 4, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else if (singleEl === 'water') {
+      // Sculpted Coral/Marble Tidal Fountain Spire + Floating Cryo Droplet!
+      drawPolygon(ctx, [[t.x - 9, t.y + 2], [t.x - 6, topY - 2], [t.x + 6, topY - 2], [t.x + 9, t.y + 2]], '#b5d4e8', '#3c6382', 1.4);
+      // Animated waterfall streams
+      ctx.strokeStyle = 'rgba(130, 224, 255, 0.85)'; ctx.lineWidth = 2.4;
+      const wp = Math.sin(tick * 0.18) * 2;
+      ctx.beginPath();
+      ctx.moveTo(t.x - 4, topY - 2); ctx.quadraticCurveTo(t.x - 14, topY + 2 + wp, t.x - 12, t.y + 3);
+      ctx.moveTo(t.x + 4, topY - 2); ctx.quadraticCurveTo(t.x + 14, topY + 2 - wp, t.x + 12, t.y + 3);
+      ctx.stroke();
+      // Hovering ice-aqua crystal droplet
+      const bob = Math.sin(tick * 0.12) * 2.5;
+      drawPolygon(ctx, getShapePoints('crystal', t.x, topY - 10 + bob, s * 0.55, 0), '#28c3ff', '#ffffff', 1.6);
+    } else if (singleEl === 'earth') {
+      // Mossy Runic Canyon Standing Stones (Floating Granite Megalith!)
+      const lev = Math.sin(tick * 0.08 + t.x) * 2;
+      drawPolygon(ctx, [[t.x - 12, t.y + 3], [t.x - 9, topY - 6 + lev], [t.x + 2, topY - 15 + lev], [t.x + 12, topY - 5 + lev], [t.x + 10, t.y + 3]], '#6e5842', '#2e2217', 1.8);
+      drawPolygon(ctx, [[t.x - 9, topY - 6 + lev], [t.x + 2, topY - 15 + lev], [t.x, topY + 4 + lev], [t.x - 11, t.y + 1]], '#9e7e5c', null, 0);
+      // Glowing amber earth rune carved on stone face
+      ctx.strokeStyle = '#ffbe42'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(t.x - 3, topY - 7 + lev); ctx.lineTo(t.x + 3, topY - 2 + lev); ctx.lineTo(t.x - 2, topY + 4 + lev);
+      ctx.stroke();
+    } else if (singleEl === 'light') {
+      // Golden Elven Sunwell Spire (Ivory Pillars + Hovering Sun Crystal!)
+      ctx.fillStyle = '#ede4d3';
+      ctx.fillRect(t.x - 11, topY - 2, 5, 16);
+      ctx.fillRect(t.x + 6, topY - 2, 5, 16);
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(t.x - 13, topY - 4, 26, 4);
+      const bob = Math.sin(tick * 0.1) * 2.2;
+      drawPolygon(ctx, getShapePoints('star', t.x, topY - 13 + bob, s * 0.62, tick * 0.03), '#f9ca24', '#ffffff', 1.6);
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(t.x, topY - 13 + bob, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else if (singleEl === 'dark') {
+      // Obsidian Scourge Necropolis Obelisk + Hovering Void Ring!
+      const lev = Math.sin(tick * 0.1 + t.y) * 2.2;
+      drawPolygon(ctx, [[t.x, topY - s * 1.15 + lev], [t.x + 11, topY + 2], [t.x + 8, t.y + 4], [t.x - 8, t.y + 4], [t.x - 11, topY + 2]], '#2c1640', '#c06eff', 1.8);
+      drawPolygon(ctx, [[t.x, topY - s * 1.15 + lev], [t.x - 1, t.y + 3], [t.x - 10, topY + 2]], '#4d2670', null, 0);
+      ctx.strokeStyle = '#e056fd'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(t.x, topY - 4 + lev, 14, 5, 0.25, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ff9ff3'; ctx.beginPath(); ctx.arc(t.x, topY - 7 + lev, 3.5, 0, Math.PI * 2); ctx.fill();
+    } else if (isPeriodic) {
+      // ALL-ELEMENT PERIODIC SANCTUARY (Prismatic Ancient Astral Obelisk!)
+      const hue = (tick * 3.5) % 360;
+      const lev = Math.sin(tick * 0.09) * 3;
+      ctx.fillStyle = '#ebe3d5';
+      ctx.fillRect(t.x - 13, topY - 2, 5, 16);
+      ctx.fillRect(t.x + 8, topY - 2, 5, 16);
+      ctx.fillStyle = '#ffd700'; ctx.fillRect(t.x - 15, topY - 4, 30, 4);
+      drawPolygon(ctx, getShapePoints('star', t.x, topY - 14 + lev, s * 0.72, tick * 0.04), `hsl(${hue}, 90%, 62%)`, '#ffffff', 2.2);
+      drawPolygon(ctx, getShapePoints('diamond', t.x, topY - 14 + lev, s * 0.42, -tick * 0.06), '#ffffff', '#ffd700', 1.5);
     } else {
-      // Elemental & Dual-Element Fantasy Citadel with 2.5D lit/shaded shrine roof
+      // Dual-Element Hybrid Fantasy Citadel
+      const shaftW = s * 1.32;
+      ctx.fillStyle = '#434957'; ctx.fillRect(t.x - shaftW / 2, topY, shaftW, 15);
+      ctx.fillStyle = '#7e8699'; ctx.fillRect(t.x - shaftW / 2 + 1, topY, shaftW * 0.48, 14);
+      ctx.strokeStyle = '#1f232c'; ctx.lineWidth = 1.4; ctx.strokeRect(t.x - shaftW / 2, topY, shaftW, 15);
       const darkStr = rgbStr(darkenRgb(colRgb, 0.36));
       const lightStr = rgbStr(lightenRgb(colRgb, 0.38));
       drawShape(ctx, shape, darkStr, t.x + 1.5, topY + 2, s * 0.94);
@@ -925,8 +1030,10 @@ class WebRenderer {
       drawShape(ctx, shape, t.level >= t.maxLevel ? '#ffd700' : secStr, t.x, topY, s * 0.92, 2);
     }
 
-    // 4) Weapon barrel / elemental focus mounted on tower top
-    drawBarrelVisual(ctx, bstyle, t.x, topY, s * 0.92, t.angle, colStr, secStr, t.recoil, tick);
+    // 4) Weapon barrel / elemental focus (only for mechanical & hybrid towers so pure nature spires stay organic!)
+    if (isArrow || isCannon || (!singleEl && !isPeriodic)) {
+      drawBarrelVisual(ctx, bstyle, t.x, topY, s * 0.92, t.angle, colStr, secStr, t.recoil, tick);
+    }
 
     if (building) {
       ctx.restore();
@@ -985,12 +1092,16 @@ class WebRenderer {
     const feat = e.data.feature_style || 'eyes';
     const aura = e.data.aura_style || 'none';
     const s = e.size;
-    const bob = e.canMove ? Math.abs(Math.sin(tick * 0.24 + e.x * 0.05)) * 2.4 : 0;
-    const drawY = e.y - bob;
+    const isAir = e.moveType === 'air' || e.data.move_type === 'air' || e.data.type === 'flying';
+    const bob = e.canMove ? Math.abs(Math.sin(tick * (isAir ? 0.18 : 0.24) + e.x * 0.05)) * (isAir ? 4.5 : 2.4) : 0;
+    const drawY = e.y - bob - (isAir ? 16 : 0);
 
-    // Shadow & boss/aura glow
-    ctx.fillStyle = 'rgba(8, 12, 18, 0.68)';
-    ctx.beginPath(); ctx.ellipse(e.x + 2, e.y + s * 0.72, s * 1.05, Math.max(4.5, s * 0.36), 0, 0, Math.PI * 2); ctx.fill();
+    // Shadow & boss/aura glow (Air creeps cast a smaller detached shadow far below!)
+    ctx.fillStyle = isAir ? 'rgba(6, 10, 16, 0.42)' : 'rgba(8, 12, 18, 0.68)';
+    ctx.beginPath();
+    ctx.ellipse(e.x + (isAir ? 8 : 2), e.y + s * 0.75 + (isAir ? 4 : 0),
+      s * (isAir ? 0.85 : 1.05), Math.max(4, s * (isAir ? 0.28 : 0.36)), 0, 0, Math.PI * 2);
+    ctx.fill();
     if (vfx && (e.isBoss || aura !== 'none')) {
       vfx.drawGlow(ctx, e.x, drawY, s * (e.isBoss ? 2.5 : 1.7), secStr, e.isBoss ? 0.52 : 0.32);
     }
@@ -1024,15 +1135,21 @@ class WebRenderer {
       ctx.beginPath(); ctx.arc(e.x, e.y, s + 6, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // Health bar
+    // Health bar (elevated with air creeps + clear AIR badge!)
     const bw = Math.max(34, s * 2.2);
     const bh = e.isBoss ? 6 : 4;
     const ratio = Math.max(0, Math.min(1, e.health / Math.max(1, e.maxHealth)));
-    const bx = e.x - bw / 2, by = e.y - s - 13;
+    const bx = e.x - bw / 2, by = drawY - s - 13;
     ctx.fillStyle = '#232532';
     ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
     ctx.fillStyle = ratio > 0.5 ? '#00e676' : (ratio > 0.25 ? '#ffc800' : '#ff3d3d');
     ctx.fillRect(bx, by, bw * ratio, bh);
+    if (isAir) {
+      ctx.fillStyle = '#9be8ff';
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('AIR', bx + bw + 3, by + bh);
+    }
 
     // Elemental Crest dot beside HP bar (Dota Element TD)
     const enEl = e.data.element;

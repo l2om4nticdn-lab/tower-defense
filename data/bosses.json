@@ -91,6 +91,7 @@
     "frost_wyrm": {
         "name": "Tidal Water Leviathan",
         "type": "boss",
+        "move_type": "air",
         "element": "water",
         "stats": {
             "health": 3800,
@@ -133,6 +134,7 @@
     "dragon_boss": {
         "name": "Ignis Fire Dragon",
         "type": "boss",
+        "move_type": "air",
         "element": "fire",
         "stats": {
             "health": 5400,
