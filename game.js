@@ -894,7 +894,7 @@
         this.money += reward;
         this.score += reward;
         let bonusTxt = '';
-        if (this.elementBuildMode && this.wave % 5 === 0) {
+        if (this.elementBuildMode && this.wave % 4 === 0) {
           this.elementPoints += 1;
           bonusTxt = '  +1 🪵 WOOD!';
           this._syncElementAltar();
@@ -1987,7 +1987,7 @@
           pill.textContent = `🪵 ${this.elementPoints} Pt!`;
           pill.className = 'altar-points-pill ready';
         } else {
-          const nextW = (Math.floor(this.wave / 5) + 1) * 5;
+          const nextW = (Math.floor(this.wave / 4) + 1) * 4;
           pill.textContent = `🪵 0 (W${nextW})`;
           pill.className = 'altar-points-pill';
         }
@@ -3169,7 +3169,7 @@
         this._showBanner(
           this.elementPoints > 0
             ? `🪵 You have ${this.elementPoints} Element Pt! Click any Element Orb at the bottom Altar!`
-            : '🪵 Earn +1 Element Point every 3 Waves or by slaying a Boss!',
+            : '🪵 Earn +1 Wood (Element Point) every 4 Waves (W4, W8, W12...)!',
           130
         );
       });

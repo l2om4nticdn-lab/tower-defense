@@ -47,7 +47,8 @@
         },
         "special_events": [
             "Element: EARTH",
-            "AIR WAVE"
+            "AIR WAVE",
+            "+1 Wood"
         ],
         "boss": null,
         "reward": 302
@@ -61,7 +62,7 @@
         },
         "special_events": [
             "Element: LIGHT",
-            "Elemental Boss (+1 Wood)"
+            "Elemental Boss"
         ],
         "boss": "light_archon",
         "reward": 700
@@ -104,7 +105,8 @@
         },
         "special_events": [
             "Element: FIRE",
-            "AIR WAVE"
+            "AIR WAVE",
+            "+1 Wood"
         ],
         "boss": null,
         "reward": 494
@@ -133,7 +135,7 @@
         },
         "special_events": [
             "Element: EARTH",
-            "Elemental Boss (+1 Wood)"
+            "Elemental Boss"
         ],
         "boss": "sand_emperor",
         "reward": 1180
@@ -161,7 +163,8 @@
         },
         "special_events": [
             "Element: DARK",
-            "AIR WAVE"
+            "AIR WAVE",
+            "+1 Wood"
         ],
         "boss": null,
         "reward": 686
@@ -206,7 +209,7 @@
         },
         "special_events": [
             "Element: WATER",
-            "Elemental Boss (+1 Wood)"
+            "Elemental Boss"
         ],
         "boss": "frost_wyrm",
         "reward": 1660
@@ -220,7 +223,8 @@
         },
         "special_events": [
             "Element: EARTH",
-            "AIR WAVE"
+            "AIR WAVE",
+            "+1 Wood"
         ],
         "boss": null,
         "reward": 878
@@ -279,7 +283,8 @@
         },
         "special_events": [
             "Element: FIRE",
-            "Elemental Boss (+1 Wood)"
+            "+1 Wood",
+            "Elemental Boss"
         ],
         "boss": "dragon_boss",
         "reward": 2140
@@ -336,7 +341,8 @@
         },
         "special_events": [
             "Element: DARK",
-            "AIR WAVE"
+            "AIR WAVE",
+            "+1 Wood"
         ],
         "boss": null,
         "reward": 1262
@@ -352,7 +358,7 @@
         },
         "special_events": [
             "Element: NATURE",
-            "Elemental Boss (+1 Wood)"
+            "Elemental Boss"
         ],
         "boss": "forest_titan",
         "reward": 2620
@@ -395,6 +401,7 @@
         "special_events": [
             "Element: EARTH",
             "AIR WAVE",
+            "+1 Wood",
             "Faster Spawn"
         ],
         "boss": null,
@@ -425,7 +432,7 @@
         },
         "special_events": [
             "Element: DARK",
-            "Elemental Boss (+1 Wood)"
+            "Elemental Boss"
         ],
         "boss": "void_overlord",
         "reward": 3100
@@ -454,7 +461,8 @@
         },
         "special_events": [
             "Element: FIRE",
-            "AIR WAVE"
+            "AIR WAVE",
+            "+1 Wood"
         ],
         "boss": null,
         "reward": 1646
@@ -497,7 +505,7 @@
         },
         "special_events": [
             "Element: LIGHT",
-            "Elemental Boss (+1 Wood)",
+            "Elemental Boss",
             "Faster Spawn"
         ],
         "boss": "light_archon",
@@ -512,7 +520,8 @@
         },
         "special_events": [
             "Element: DARK",
-            "AIR WAVE"
+            "AIR WAVE",
+            "+1 Wood"
         ],
         "boss": null,
         "reward": 1838
@@ -570,7 +579,8 @@
         },
         "special_events": [
             "Element: EARTH",
-            "Elemental Boss (+1 Wood)"
+            "+1 Wood",
+            "Elemental Boss"
         ],
         "boss": "sand_emperor",
         "reward": 4060
@@ -629,7 +639,8 @@
         },
         "special_events": [
             "Element: FIRE",
-            "AIR WAVE"
+            "AIR WAVE",
+            "+1 Wood"
         ],
         "boss": null,
         "reward": 2222
@@ -644,7 +655,7 @@
         },
         "special_events": [
             "Element: WATER",
-            "Elemental Boss (+1 Wood)"
+            "Elemental Boss"
         ],
         "boss": "frost_wyrm",
         "reward": 4540
@@ -686,7 +697,8 @@
         },
         "special_events": [
             "Element: DARK",
-            "AIR WAVE"
+            "AIR WAVE",
+            "+1 Wood"
         ],
         "boss": null,
         "reward": 2414
@@ -717,7 +729,7 @@
         },
         "special_events": [
             "Element: FIRE",
-            "Elemental Boss (+1 Wood)"
+            "Elemental Boss"
         ],
         "boss": "dragon_boss",
         "reward": 5020
