@@ -1,88 +1,89 @@
-TOWER DEFENSE GAME MANAGER SYSTEM
-==================================
+# 🏰 Tower Defense Advanced — Element TD Edition
 
-📦 SYSTEM OVERVIEW:
-------------------
-This is a complete Tower Defense game creation system that separates:
-1. Game Manager (game_manager.py): Tool for creating game content
-2. Game Engine (game_engine.py / tower_defense_game.py): The actual game
-3. Map Editor (map_editor.py): Visual map/path/decoration editor
-4. Data Files (data/*.json): JSON files that store all game content
+> **Warcraft III: The Frozen Throne** inspired 2.5D Element Tower Defense — playable directly in your browser on **PC, iOS, and Android** at 60 FPS with Ultra-VFX, Procedural Sound Effects, 50 Stages, and Peer-to-Peer Multiplayer!
 
-🚀 QUICK START:
---------------
-1. INSTALLATION:
-   - Run 'run_manager.bat' (installs requirements + starts manager)
+### 🎮 [▶ Play Live Now on GitHub Pages](https://l2om4nticdn-lab.github.io/tower-defense/)
 
-2. CREATE GAME CONTENT:
-   - Run 'python game_manager.py'
-   - Create towers, enemies, bosses, maps, waves, effects
-   - Everything saves instantly to data/*.json (also File > Save All, Ctrl+S)
+---
 
-3. DESIGN A MAP:
-   - In Manager: Maps tab > "Launch Map Editor" (or 'python map_editor.py')
-   - Editor keys: 1=Path, 2=Tower spot, 3=Decoration, 4=Obstacle
-                  G=Auto spots, S=Save, L=Load, N=New map, Q=Quit
+## ✨ Key Features
 
-4. PLAY THE GAME:
-   - Desktop (Pygame Ultra-VFX): Run 'python tower_defense_game.py' (or run_game.bat)
-   - Web Edition (HTML5 Canvas Ultra-VFX): Run 'run_web.bat' (or 'python build_web.py --serve')
-   - Publish to Web (itch.io / Netlify / Cloudflare Pages / GitHub Pages):
-     Run 'python build_web.py' -> upload 'exports/web_release.zip' or the 'web/' folder!
-   - Or click Tools > Test Game inside the Manager
+- **🗺️ 50-Stage Campaign (5 Biomes):** Lordaeron Grasslands, Barrens Desert, Northrend Tundra, Blackrock Volcano, and Twisting Nether — each with 2.5D sculpted cliff terrain, directional shadows, and weather effects.
+- **🌿 Frozen Throne Nature-Inspired 2.5D Towers:** Watchtower (`Arrow`), Ironclad Mortar (`Cannon`), Volcanic `Fire Spire`, Marble Fountain `Water Spire`, Ancient Treant `Nature Spire`, Runic `Earth Monolith`, Elven Sunwell `Light Prism`, Scourge `Darkness Obelisk`, and the 6-Element `Periodic Sanctuary`.
+- **🪵 Strategic Element Collecting (Element Altar):** Start with `1 🪵 Wood` and earn `+1 🪵` every **5 waves**. Invest Wood to unlock elements (`Lv.1`), empower elemental towers (`Lv.2: +25% DMG`), or reach **Mastery** (`Lv.3: +55% DMG`).
+- **⚡ 15 Dual-Element Fusions + Arrow/Cannon Elemental Infusions + All-Element Periodic Tower:**
+  - Fuse 2 nearby elemental spires with `[C]` for a discount, **OR** click any spire to **Direct Evolve** on the spot.
+  - Upgrade `Arrow Tower` or `Cannon Tower` with any unlocked element to infuse elemental damage & status effects!
+  - Collect all 6 elements (`Lv.1+`) to unlock **✨ Periodic Sanctuary** (`All-Element` — `1.5×` counter damage against every elemental wave!).
+- **🦅 Air & Ground Targeting:** Prepare for flying **Air Waves** (every 4th wave) using `Air+Ground` towers or specialized **Anti-Air** dual towers (`Storm Tempest AA`, `Sky-Thorn Sentinel AA`).
+- **👥 Play with Friends (WebRTC Multiplayer — up to 8 Players):** Create a room, copy the 1-click Invite Link, compete in **Versus Race (Send Creeps)** or team up in **Co-op Allies (Gift Gold)**, chat in-game, add AI Bots, and click any friend on the **WC3 Dropdown Scoreboard** to **👁️ Spectate** their live battlefield!
+- **📱 Mobile Fullscreen, Pinch-to-Zoom & Email Save:** Built for iOS & Android with full-screen fit, 2-finger pinch zoom & drag-to-pan, detailed tower tooltips, and **Email Profile** high-score + mid-game run saving (with Sync Code transfer).
 
-🎮 GAME CONTROLS:
-----------------
-  1-8     : Select tower from shop (8 distinct towers)
-  LMB     : Place tower / select placed tower / click UI buttons & breakable crates/crystals
-  RMB     : Cancel placement / deselect
-  W       : Start next wave
-  A       : Toggle Auto-Wave ON / OFF
-  U       : Upgrade selected tower
-  X       : Sell selected tower
-  T       : Cycle targeting mode (First / Strong / Weak / Close)
-  C       : Fuse/Combine selected tower with nearby partner tower
-  G       : Open Tower Combination Recipes Guide
-  SPACE   : Pause / resume
-  F       : Fast forward x1 / x2 / x4
-  F11     : Toggle Fullscreen / Resizable Window mode
-  M       : Open 50-Stage Campaign Selection screen (5 Chapters + Minimap Preview)
-  N       : Next stage (after clearing a stage)
-  R       : Restart
-  ESC     : Open System / Pause Menu (Resume, Restart, Stage Select, Settings, Return to Start Screen, or Quit)
+---
 
-Also: python tower_defense_game.py --map stage_01  to start a specific stage (stage_01 to stage_50)
-(or pick the map in the Manager and click Play)
+## 🔄 Elemental Counter Wheel
 
-📁 FOLDER STRUCTURE:
--------------------
-- data/: JSON files storing all game content
-  (towers, enemies, maps, waves, effects, combinations, bosses, settings)
-- assets/: For images and sounds (optional)
-- smoke_test.py / smoke_test_gui.py: Automated test scripts
-  (run 'python smoke_test.py' and 'python smoke_test_gui.py')
+```
+💧 Water  >  🔥 Fire  >  🌿 Nature  >  🪨 Earth  >  🌑 Dark  >  ☀️ Light  >  💧 Water
+```
 
-🔧 FEATURES:
------------
-✓ Tower creation/editing with stats, effects and upgrade paths
-✓ Enemy + Boss design (phases, special attacks, weaknesses)
-✓ Visual map editor with path, tower spots, decorations
-  - Click an existing object to select it, drag to move,
-    E to change decoration type, DEL to delete
-✓ Wave designer with boss waves (boss every 5 waves if no custom wave)
-✓ Status effect system (burn, slow, stun, freeze, bleed, poison, shock)
-✓ Tower shop, upgrades, selling, score, game over/restart
-✓ Difficulty settings (Easy/Normal/Hard/Insane) from settings.json
-✓ Map selection screen in-game (M key, 1-9, or click) + --map CLI arg
-✓ Shape Editor: change shape/color/size of any tower, enemy or boss
-  (circle / square / triangle / hexagon - with live preview)
-✓ Bulk Effect Editor: toggle status effects for ALL towers in one window
-✓ Export Game: creates a playable standalone folder in exports/<name>/
-  with game code, data, assets, run.bat / run.sh and README
+- **Strong Against:** **1.5× Damage** (Golden Critical Hit!)
+- **Weak Against:** **0.75× Damage**
+- **Dual-Element & Periodic Towers:** Trigger **1.5×** if *any* of their elements counters the enemy!
 
-📝 NOTES:
---------
-- Manager saves data in a format the engine fully understands
-  (both nested "stats" objects and flat fields are supported)
-- Default content is provided, so the game runs out of the box
-- Test suite: python smoke_test.py && python smoke_test_gui.py
+---
+
+## 🔮 All 15 Dual-Element Combinations
+
+| Recipe | Result Tower | Target | Signature Effects |
+|---|---|---|---|
+| 🔥 Fire + 💧 Water | **Vapor Tower** | 🌐 Air & Ground | Burn, Slow, Wide AoE |
+| 🔥 Fire + 🌿 Nature | **Blacksmith Tower** | 🌐 Air & Ground | Burn, Vulnerable (+35% DMG) |
+| 🔥 Fire + 🪨 Earth | **Magma Tower** | 🛡️ Ground Only | Burn, Stun, Massive Scorch AoE |
+| 🔥 Fire + ☀️ Light | **Electricity Tower** | 🌐 Air & Ground | Chain Lightning, Burn, Shock |
+| 🔥 Fire + 🌑 Dark | **Hellfire Tower** | 🌐 Air & Ground | High-Burst Lance, Burn, Bleed |
+| 💧 Water + 🌿 Nature | **Well Spring Tower** | 🌐 Air & Ground | Rapid Splash, Slow, Poison |
+| 💧 Water + 🪨 Earth | **Glacial Ice Tower** | 🌐 Air & Ground | AoE Freeze & Slow |
+| 💧 Water + ☀️ Light | **Storm Tempest AA** | 🦅 Air Only | Anti-Air Lightning, Shock, Freeze |
+| 💧 Water + 🌑 Dark | **Tidal Poison Tower** | 🛡️ Ground Only | Poison, Slow, Confuse |
+| 🌿 Nature + 🪨 Earth | **Quake Tower** | 🛡️ Ground Only | Seismic AoE Stun & Bleed |
+| 🌿 Nature + ☀️ Light | **Sky-Thorn Sentinel AA** | 🦅 Air Only | Rapid Anti-Air Bleed & Vulnerable |
+| 🌿 Nature + 🌑 Dark | **Disease Plague Tower** | 🛡️ Ground Only | Acid Cauldron, Poison, Vulnerable |
+| 🪨 Earth + ☀️ Light | **Gunpowder Railgun** | 🛡️ Ground Only | Long-Range Rail-Mortar, Stun, Vulnerable |
+| 🪨 Earth + 🌑 Dark | **Obsidian Muck Tower** | 🛡️ Ground Only | Heavy Slow & Stun AoE |
+| ☀️ Light + 🌑 Dark | **Eclipse Magic Tower** | 🌐 Air & Ground | Cosmic Prism Beam, Shock, Vulnerable, Confuse |
+| ✨ **All 6 Elements** | **Periodic Sanctuary** | 🌐 Air & Ground | **1.5× vs All Elements**, Rainbow Prism AoE + All Statuses |
+
+---
+
+## 🕹️ Controls
+
+### 💻 PC / Keyboard
+| Input | Action |
+|---|---|
+| `1` – `8` / Click Shop | Select Tower to build |
+| `Left Click` | Place tower / Select placed tower / Collect crates & crystals |
+| `Right Click` / `ESC` | Cancel placement / Open System Menu |
+| `Mouse Wheel` + Drag | Zoom In/Out (`1×`–`2.5×`) & Pan camera |
+| `U` / `X` / `T` / `C` | Upgrade / Sell / Cycle Aim Mode / Fuse Nearby Towers |
+| `W` / `A` / `F` | Start Next Wave / Toggle Auto-Wave / Speed (`x1 / x2 / x4`) |
+| `G` / `M` / `F11` | Combination Guide / 50-Stage Map Select / Fullscreen |
+
+### 📱 Mobile (iOS & Android)
+- **Tap** a tower card or Element Altar orb, then tap any glowing build pad on the map.
+- **Pinch with 2 fingers** to zoom in/out, **drag** to pan, or use the **`＋ / 1× / －`** zoom buttons.
+- Tap **`⛶`** for Fullscreen mode (on iPhone Safari, tap **Share → Add to Home Screen** for true edge-to-edge fullscreen!).
+- Tap **`▾`** on the bottom bar to fold/expand the tower shop for maximum battlefield visibility.
+
+---
+
+## 📁 Project Structure (Web Edition)
+
+- `index.html` — Responsive UI shell, Element Altar, Multiplayer Lobby, Email Save Modal & native dialogs
+- `styles.css` — Warcraft III carved stone & gold HUD theme + mobile fullscreen layout
+- `game.js` — 60 FPS game loop, Element TD mechanics, Zoom/Pan camera, Email Profile Save
+- `renderer.js` — Pre-rendered 2.5D 5-biome cliff terrain, Frozen Throne nature towers, Y-sorting & scaffolding
+- `vfx.js` — Zero-allocation cached glow/decal sprite engine, beams, lightning, shockwaves & weather
+- `sfx.js` — Procedural Web Audio API synthesizer (21 distinct game sound effects)
+- `multiplayer.js` — PeerJS WebRTC Room Multiplayer, WC3 Dropdown Scoreboard & Friend Spectating
+- `data/*.json` — 50 Stages, 9 Towers, 15 Enemies/Bosses, 50 Elemental Waves, 15 Dual Fusions & Effects
