@@ -10,7 +10,7 @@
 
 - **🗺️ 50-Stage Campaign (5 Biomes):** Lordaeron Grasslands, Barrens Desert, Northrend Tundra, Blackrock Volcano, and Twisting Nether — each with 2.5D sculpted cliff terrain, directional shadows, and weather effects.
 - **🌿 Frozen Throne Nature-Inspired 2.5D Towers:** Watchtower (`Arrow`), Ironclad Mortar (`Cannon`), Volcanic `Fire Spire`, Marble Fountain `Water Spire`, Ancient Treant `Nature Spire`, Runic `Earth Monolith`, Elven Sunwell `Light Prism`, Scourge `Darkness Obelisk`, and the 6-Element `Periodic Sanctuary`.
-- **🪵 Strategic Element Collecting (Element Altar):** Start with `1 🪵 Wood` and earn `+1 🪵` every **5 waves**. Invest Wood to unlock elements (`Lv.1`), empower elemental towers (`Lv.2: +25% DMG`), or reach **Mastery** (`Lv.3: +55% DMG`).
+- **🪵 Strategic Element Collecting (Element Altar):** Start with `0 🪵 Wood` (build Arrow & Cannon towers in the opening waves) and earn `+1 🪵` every **5 waves**. Invest Wood to unlock elements (`Lv.1`), empower elemental towers (`Lv.2: +25% DMG`), or reach **Mastery** (`Lv.3: +55% DMG`).
 - **⚡ 15 Dual-Element Fusions + Arrow/Cannon Elemental Infusions + All-Element Periodic Tower:**
   - Fuse 2 nearby elemental spires with `[C]` for a discount, **OR** click any spire to **Direct Evolve** on the spot.
   - Upgrade `Arrow Tower` or `Cannon Tower` with any unlocked element to infuse elemental damage & status effects!

@@ -3,12 +3,20 @@
  * Zero external files needed; unlocks automatically on first user gesture.
  */
 class WebSoundManager {
-  constructor(enabled = true, volume = 0.7) {
+  constructor(enabled = true, volume = 0.7, bgmEnabled = true, bgmVolume = 0.45) {
     this.enabled = Boolean(enabled);
     this.volume = Math.max(0, Math.min(1, Number(volume) || 0.7));
+    this.bgmEnabled = Boolean(bgmEnabled);
+    this.bgmVolume = Math.max(0, Math.min(1, Number(bgmVolume) || 0.45));
     this.ctx = null;
+    this.bgmMaster = null;
     this.noiseBuffer = null;
     this.lastPlayed = new Map();
+    this.currentTheme = 'title';
+    this._bgmTimer = null;
+    this._bgmStep = 0;
+    this._bgmNextTime = 0;
+    this._initBgmThemes();
     this.cooldownMs = {
       shoot_basic: 55,
       shoot_sniper: 90,
@@ -96,16 +104,269 @@ class WebSoundManager {
       if (!AudioCtx) return;
       if (!this.ctx) {
         this.ctx = new AudioCtx();
+        this.bgmMaster = this.ctx.createGain();
+        this.bgmMaster.gain.value = this.bgmEnabled ? this.bgmVolume * 0.42 : 0;
+        this.bgmMaster.connect(this.ctx.destination);
         const len = this.ctx.sampleRate * 0.5;
         this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const data = this.noiseBuffer.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       }
       if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
+        this.ctx.resume().then(() => this._ensureBgmScheduler()).catch(() => {});
+      } else {
+        this._ensureBgmScheduler();
       }
     } catch (_) {
       // Ignore if audio is blocked
+    }
+  }
+
+  _midiHz(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  _initBgmThemes() {
+    // 7 distinct Warcraft III / Fantasy orchestral-synth themes (16-step bar patterns, 4-bar chord loops)
+    this._bgmThemes = {
+      title: {
+        name: 'Heroic Overture',
+        bpm: 94,
+        chords: [[50, 57, 62], [48, 55, 60], [46, 53, 58], [48, 55, 64]], // Dm - C - Bb - C(add9)
+        melody: [62, 0, 65, 69, 67, 0, 64, 62, 60, 0, 62, 65, 64, 0, 67, 69],
+        arp: [0, 1, 2, 1, 0, 2, 1, 2],
+        leadWave: 'triangle',
+        padCutoff: 780,
+        drums: [1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 1, 0, 2, 0, 0, 0]
+      },
+      grassland: {
+        name: 'Lordaeron March',
+        bpm: 108,
+        chords: [[52, 59, 64], [48, 55, 60], [55, 62, 67], [50, 57, 62]], // Em - C - G - D
+        melody: [64, 0, 67, 71, 69, 67, 64, 0, 67, 0, 71, 74, 71, 69, 67, 0],
+        arp: [0, 1, 2, 1, 2, 1, 0, 1],
+        leadWave: 'triangle',
+        padCutoff: 920,
+        drums: [1, 0, 0, 2, 1, 0, 2, 0, 1, 0, 0, 2, 1, 2, 0, 2]
+      },
+      desert: {
+        name: 'Barrens Caravan',
+        bpm: 102,
+        chords: [[50, 57, 62], [51, 58, 63], [50, 57, 66], [48, 55, 62]], // D - Eb - D(F#) - Cm
+        melody: [62, 63, 66, 0, 67, 66, 63, 62, 69, 0, 67, 66, 63, 62, 60, 0],
+        arp: [0, 2, 1, 2, 0, 1, 2, 0],
+        leadWave: 'sawtooth',
+        padCutoff: 680,
+        drums: [1, 0, 2, 0, 1, 2, 0, 2, 1, 0, 2, 1, 0, 2, 1, 0]
+      },
+      snow: {
+        name: 'Northrend Frost',
+        bpm: 84,
+        chords: [[48, 55, 63], [44, 51, 60], [41, 48, 56], [43, 50, 59]], // Cm - Ab - Fm - G
+        melody: [72, 0, 75, 0, 79, 75, 72, 0, 74, 0, 72, 70, 67, 0, 71, 0],
+        arp: [0, 1, 2, 0, 2, 1, 2, 0],
+        leadWave: 'sine',
+        padCutoff: 1150,
+        drums: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]
+      },
+      lava: {
+        name: 'Blackrock Forge',
+        bpm: 116,
+        chords: [[40, 47, 52], [41, 48, 53], [40, 47, 55], [38, 45, 50]], // Em - F - Em7 - Dm
+        melody: [52, 52, 53, 0, 55, 53, 52, 0, 59, 0, 57, 55, 53, 52, 50, 0],
+        arp: [0, 0, 1, 2, 0, 1, 0, 2],
+        leadWave: 'sawtooth',
+        padCutoff: 580,
+        drums: [1, 0, 1, 2, 1, 0, 2, 1, 1, 0, 1, 2, 1, 2, 1, 2]
+      },
+      void: {
+        name: 'Twisting Nether',
+        bpm: 90,
+        chords: [[42, 49, 57], [45, 51, 57], [44, 51, 56], [41, 48, 56]], // F#m - Adim - G#m - Fm
+        melody: [66, 0, 69, 72, 0, 69, 68, 0, 73, 0, 72, 69, 66, 0, 63, 0],
+        arp: [0, 2, 1, 0, 2, 0, 1, 2],
+        leadWave: 'sine',
+        padCutoff: 860,
+        drums: [1, 0, 0, 2, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 2, 0]
+      },
+      boss: {
+        name: 'Elemental Boss Battle',
+        bpm: 136,
+        chords: [[45, 52, 57], [41, 48, 53], [43, 50, 55], [40, 47, 56]], // Am - F - G - E
+        melody: [69, 69, 72, 69, 74, 0, 72, 71, 69, 67, 69, 71, 76, 0, 74, 71],
+        arp: [0, 1, 2, 1, 0, 2, 1, 2],
+        leadWave: 'sawtooth',
+        padCutoff: 1050,
+        drums: [1, 2, 1, 2, 1, 0, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2]
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          this._stopBgmScheduler();
+        } else if (this.bgmEnabled && this.ctx && this.ctx.state === 'running') {
+          this._bgmNextTime = this.ctx.currentTime + 0.05;
+          this._ensureBgmScheduler();
+        }
+      });
+    }
+  }
+
+  setBgmTheme(theme) {
+    const key = this._bgmThemes[theme] ? theme : 'grassland';
+    if (this.currentTheme === key) return;
+    this.currentTheme = key;
+    this._bgmStep = 0;
+    if (this.ctx && this.ctx.state === 'running' && this.bgmEnabled) {
+      this._bgmNextTime = Math.max(this._bgmNextTime, this.ctx.currentTime + 0.04);
+      this._ensureBgmScheduler();
+    }
+  }
+
+  setBgmVolume(vol) {
+    this.bgmVolume = Math.max(0, Math.min(1, Number(vol) || 0));
+    if (this.bgmMaster && this.ctx) {
+      const target = this.bgmEnabled ? this.bgmVolume * 0.42 : 0;
+      this.bgmMaster.gain.setTargetAtTime(target, this.ctx.currentTime, 0.04);
+    }
+  }
+
+  toggleBgm() {
+    this.bgmEnabled = !this.bgmEnabled;
+    if (this.bgmEnabled) this.unlock();
+    if (this.bgmMaster && this.ctx) {
+      const target = this.bgmEnabled ? this.bgmVolume * 0.42 : 0;
+      this.bgmMaster.gain.setTargetAtTime(target, this.ctx.currentTime, 0.05);
+    }
+    if (this.bgmEnabled) this._ensureBgmScheduler();
+    else this._stopBgmScheduler();
+    return this.bgmEnabled;
+  }
+
+  _ensureBgmScheduler() {
+    if (!this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    if (this._bgmTimer) return;
+    this._bgmNextTime = this.ctx.currentTime + 0.05;
+    this._bgmTimer = setInterval(() => this._scheduleBgmChunk(), 110);
+  }
+
+  _stopBgmScheduler() {
+    if (this._bgmTimer) {
+      clearInterval(this._bgmTimer);
+      this._bgmTimer = null;
+    }
+  }
+
+  _scheduleBgmChunk() {
+    if (!this.bgmEnabled || !this.ctx || !this.bgmMaster || this.ctx.state !== 'running') return;
+    const spec = this._bgmThemes[this.currentTheme] || this._bgmThemes.grassland;
+    const stepDur = (60 / spec.bpm) / 2; // 8th-note steps
+    const lookAhead = this.ctx.currentTime + 0.28;
+    if (this._bgmNextTime < this.ctx.currentTime - 0.1) {
+      this._bgmNextTime = this.ctx.currentTime + 0.02;
+    }
+
+    while (this._bgmNextTime < lookAhead) {
+      const t = this._bgmNextTime;
+      const step = this._bgmStep % 64; // 4 bars x 16 eighth-steps
+      const bar = Math.floor(step / 16) % spec.chords.length;
+      const stepInBar = step % 16;
+      const chord = spec.chords[bar];
+
+      // 1) Warm Low-Pass Filtered String/Brass Pad on beat 1 of each bar
+      if (stepInBar === 0) {
+        const padDur = stepDur * 15.6;
+        for (const note of chord) {
+          this._playBgmVoice(this._midiHz(note), t, padDur, 'sawtooth', 0.12, spec.padCutoff, 0.22, 0.35);
+        }
+        // Deep sub bass root
+        this._playBgmVoice(this._midiHz(chord[0] - 12), t, padDur, 'sine', 0.24, 240, 0.08, 0.28);
+      }
+
+      // 2) Plucked Harp / Lute / Celesta Arpeggio every 2 steps
+      if (stepInBar % 2 === 0) {
+        const arpIdx = spec.arp[(stepInBar / 2) % spec.arp.length] % chord.length;
+        const octaveShift = (this.currentTheme === 'snow' || this.currentTheme === 'void') ? 12 : 0;
+        this._playBgmVoice(this._midiHz(chord[arpIdx] + 12 + octaveShift), t, stepDur * 1.9, 'triangle', 0.14, 1800, 0.012, 0.16);
+      }
+
+      // 3) Fantasy Lead Melody (French Horn / Flute / Synth)
+      const melNote = spec.melody[stepInBar];
+      if (melNote && (bar % 2 === 0 || this.currentTheme === 'boss' || stepInBar < 8)) {
+        const transpose = (bar === 2 && this.currentTheme !== 'boss') ? 2 : 0;
+        this._playBgmVoice(
+          this._midiHz(melNote + transpose), t, stepDur * 1.85,
+          spec.leadWave, spec.leadWave === 'sawtooth' ? 0.11 : 0.19,
+          spec.leadWave === 'sawtooth' ? 1150 : 2200, 0.025, 0.14
+        );
+      }
+
+      // 4) War Drum / Frame Drum Percussion
+      const drum = spec.drums[stepInBar];
+      if (drum === 1) {
+        this._playBgmDrum(t, true);
+      } else if (drum === 2) {
+        this._playBgmDrum(t, false);
+      }
+
+      this._bgmNextTime += stepDur;
+      this._bgmStep = (this._bgmStep + 1) % 64;
+    }
+  }
+
+  _playBgmVoice(freq, start, dur, type, peak, cutoff, attack = 0.02, release = 0.15) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(30, freq), start);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff, start);
+
+    const end = start + Math.max(0.05, dur);
+    const atkEnd = Math.min(start + attack, end - 0.01);
+    const relStart = Math.max(atkEnd, end - release);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peak, atkEnd);
+    gain.gain.setValueAtTime(peak * 0.85, relStart);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.bgmMaster);
+    osc.start(start);
+    osc.stop(end + 0.02);
+  }
+
+  _playBgmDrum(start, isKick) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(isKick ? 118 : 195, start);
+    osc.frequency.exponentialRampToValueAtTime(isKick ? 38 : 95, start + (isKick ? 0.16 : 0.08));
+    gain.gain.setValueAtTime(isKick ? 0.34 : 0.13, start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + (isKick ? 0.18 : 0.09));
+    osc.connect(gain);
+    gain.connect(this.bgmMaster);
+    osc.start(start);
+    osc.stop(start + 0.2);
+
+    if (!isKick && this.noiseBuffer) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(1400, start);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.08, start);
+      ng.gain.exponentialRampToValueAtTime(0.0001, start + 0.07);
+      src.connect(flt);
+      flt.connect(ng);
+      ng.connect(this.bgmMaster);
+      src.start(start);
+      src.stop(start + 0.08);
     }
   }
 

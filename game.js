@@ -411,9 +411,10 @@
       this.money = 1000;
       this.health = 100;
       this.elementBuildMode = true; // Classic Element TD: collect elements to choose build path!
-      this.elementPoints = 1;
+      this.elementPoints = 0;
       this.elementLevels = { fire: 0, water: 0, nature: 0, earth: 0, light: 0, dark: 0 };
       this.bonusIncome = 0;
+      this.bgmThemePref = 'auto'; // 'auto' | 'title' | 'grassland' | 'desert' | 'snow' | 'lava' | 'void' | 'boss'
       this.maxTowers = 20;
       this.camera = { zoom: 1.0, panX: 0, panY: 0 };
       this._activePointers = new Map();
@@ -577,6 +578,9 @@
       const payload = {
         sfx_enabled: this.sound.enabled,
         sfx_volume: Number(this.sound.volume.toFixed(2)),
+        bgm_enabled: this.sound.bgmEnabled,
+        bgm_volume: Number(this.sound.bgmVolume.toFixed(2)),
+        bgm_theme: this.bgmThemePref || 'auto',
         difficulty: this.difficulty,
         vfx_quality: this.vfx.quality,
         shake_enabled: this.vfx.shakeEnabled,
@@ -606,6 +610,9 @@
 
       this.sound.enabled = saved.sfx_enabled ?? (base.sfx_enabled ?? true);
       this.sound.setVolume(saved.sfx_volume ?? (base.sfx_volume ?? 0.7));
+      this.sound.bgmEnabled = saved.bgm_enabled ?? (base.bgm_enabled ?? true);
+      this.sound.setBgmVolume(saved.bgm_volume ?? (base.bgm_volume ?? 0.45));
+      this.bgmThemePref = saved.bgm_theme ?? 'auto';
       this.vfx.quality = saved.vfx_quality ?? (base.particles || 'high');
       this.vfx.shakeEnabled = saved.shake_enabled ?? true;
       this.allowSell = saved.allow_sell ?? (rules.allow_sell ?? true);
@@ -641,7 +648,7 @@
 
       this.money = Math.round(Number(rules.start_money ?? base.starting_money ?? 1000));
       this.health = Math.round(Number(rules.start_health ?? base.starting_health ?? 100));
-      this.elementPoints = this.elementBuildMode ? 1 : 0;
+      this.elementPoints = 0;
       this.elementLevels = {
         fire: this.elementBuildMode ? 0 : 1,
         water: this.elementBuildMode ? 0 : 1,
@@ -695,6 +702,8 @@
       const qn = document.getElementById('quick-stage-name');
       if (qn) qn.textContent = this.currentMapName.split(':')[0];
       this._syncElementAltar();
+      this._syncSettingsUI();
+      this._updateActiveBgmTheme();
       this._syncHUD();
       this._syncInspector();
       this._updateShopAffordability();
@@ -1706,6 +1715,21 @@
       if (mode === 'game') {
         requestAnimationFrame(() => this._syncViewportAndCanvas());
       }
+      this._updateActiveBgmTheme();
+    }
+
+    _updateActiveBgmTheme() {
+      if (!this.sound || !this.sound.setBgmTheme) return;
+      if (this.bgmThemePref && this.bgmThemePref !== 'auto') {
+        this.sound.setBgmTheme(this.bgmThemePref);
+        return;
+      }
+      if (this.screenMode !== 'game') {
+        this.sound.setBgmTheme('title');
+        return;
+      }
+      const hasLiveBoss = this.enemies && this.enemies.some(e => e.alive && e.isBoss);
+      this.sound.setBgmTheme(hasLiveBoss ? 'boss' : (this.mapTheme || 'grassland'));
     }
 
     _showBanner(text, frames = 130) {
@@ -1768,6 +1792,7 @@
     _syncBossBar() {
       const bar = document.getElementById('boss-hp-bar');
       const boss = this.enemies.find(e => e.alive && e.isBoss);
+      this._updateActiveBgmTheme();
       if (!boss) {
         bar.classList.add('hidden');
         return;
@@ -2193,7 +2218,7 @@
     _updateTitleStatusPill() {
       const el = document.getElementById('title-status-pill');
       if (!el) return;
-      el.textContent = `SFX: ${this.sound.enabled ? 'ON' : 'MUTED'} (${Math.round(this.sound.volume * 100)}%) • Difficulty: ${this.difficulty.toUpperCase()} • VFX: ${this.vfx.quality.toUpperCase()}`;
+      el.textContent = `BGM: ${this.sound.bgmEnabled ? 'ON' : 'OFF'} • SFX: ${this.sound.enabled ? 'ON' : 'MUTED'} • Difficulty: ${this.difficulty.toUpperCase()} • VFX: ${this.vfx.quality.toUpperCase()}`;
     }
 
     _syncSettingsUI() {
@@ -2204,6 +2229,24 @@
       const pct = Math.round(this.sound.volume * 100);
       document.getElementById('set-volume').value = String(pct);
       document.getElementById('set-volume-val').textContent = `${pct}%`;
+
+      const bgmBtn = document.getElementById('set-bgm-toggle');
+      if (bgmBtn) {
+        bgmBtn.textContent = `BGM: ${this.sound.bgmEnabled ? 'ON' : 'OFF'}`;
+        bgmBtn.className = `hud-btn ${this.sound.bgmEnabled ? 'btn-emerald' : 'btn-crimson'}`;
+      }
+      const hudBgm = document.getElementById('btn-bgm-toggle');
+      if (hudBgm) {
+        hudBgm.textContent = this.sound.bgmEnabled ? '🎵' : '🔇';
+        hudBgm.className = `hud-btn ${this.sound.bgmEnabled ? 'btn-emerald' : 'btn-slate'}`;
+      }
+      const bgmPct = Math.round(this.sound.bgmVolume * 100);
+      const bgmSlider = document.getElementById('set-bgm-volume');
+      const bgmVal = document.getElementById('set-bgm-volume-val');
+      if (bgmSlider) bgmSlider.value = String(bgmPct);
+      if (bgmVal) bgmVal.textContent = `${bgmPct}%`;
+      const bgmSel = document.getElementById('set-bgm-theme');
+      if (bgmSel) bgmSel.value = this.bgmThemePref || 'auto';
 
       document.querySelectorAll('#set-difficulty-group .seg-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.diff === this.difficulty);
@@ -2745,7 +2788,7 @@
       this.health = Math.max(1, Number(run.health ?? 100));
       this.score = Number(run.score || 0);
       this.kills = Number(run.kills || 0);
-      this.elementPoints = Number(run.elementPoints ?? 1);
+      this.elementPoints = Number(run.elementPoints ?? 0);
       this.elementLevels = { fire: 0, water: 0, nature: 0, earth: 0, light: 0, dark: 0, ...(run.elementLevels || {}) };
       this.towers = (run.towers || []).map(st => {
         const raw = st.data || (this.data.towers && this.data.towers[st.id]) || this.data.towers.arrow_tower;
@@ -2759,6 +2802,8 @@
       if (dlg && dlg.open) dlg.close();
       this.showScreen('game');
       this._syncElementAltar();
+      this._syncSettingsUI();
+      this._updateActiveBgmTheme();
       this._syncHUD();
       this._syncInspector();
       this._updateShopAffordability();
@@ -3262,6 +3307,27 @@
         this.sound.setVolume(Number(e.target.value) / 100);
         document.getElementById('set-volume-val').textContent = `${e.target.value}%`;
         this._saveUserSettings();
+      });
+      const toggleBgmHandler = () => {
+        this.sound.toggleBgm();
+        this._updateActiveBgmTheme();
+        this._saveUserSettings();
+        this._syncSettingsUI();
+        this.sound.play('ui_click');
+      };
+      document.getElementById('btn-bgm-toggle').addEventListener('click', toggleBgmHandler);
+      document.getElementById('set-bgm-toggle').addEventListener('click', toggleBgmHandler);
+      document.getElementById('set-bgm-volume').addEventListener('input', (e) => {
+        this.sound.setBgmVolume(Number(e.target.value) / 100);
+        document.getElementById('set-bgm-volume-val').textContent = `${e.target.value}%`;
+        this._saveUserSettings();
+      });
+      document.getElementById('set-bgm-theme').addEventListener('change', (e) => {
+        this.bgmThemePref = e.target.value || 'auto';
+        this.sound.unlock();
+        this._updateActiveBgmTheme();
+        this._saveUserSettings();
+        this.sound.play('ui_click');
       });
       document.querySelectorAll('#set-difficulty-group .seg-btn').forEach(btn => {
         btn.addEventListener('click', () => { this.setDifficulty(btn.dataset.diff); this.sound.play('ui_click'); });

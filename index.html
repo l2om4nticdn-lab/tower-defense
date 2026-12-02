@@ -114,7 +114,7 @@
         <div class="hud-stats">
           <div class="stat-chip stat-hp" title="Base Lives">❤️ <span id="hud-hp">100</span></div>
           <div class="stat-chip stat-money" title="Gold">🪙 <span id="hud-money">1000</span></div>
-          <div class="stat-chip stat-lumber" id="hud-lumber-chip" title="Element Points (Lumber) — Spend on Element Altar below to unlock & power up Elements!">🪵 <span id="hud-lumber">1</span></div>
+          <div class="stat-chip stat-lumber" id="hud-lumber-chip" title="Element Points (Lumber) — Spend on Element Altar below to unlock & power up Elements!">🪵 <span id="hud-lumber">0</span></div>
           <div class="stat-chip stat-towers" title="Towers Built">🗼 <span id="hud-towers">0/20</span></div>
         </div>
 
@@ -130,6 +130,7 @@
           <button type="button" id="btn-combos" class="hud-btn btn-purple" title="Element Recipes (G)">🔮</button>
           <button type="button" id="btn-mp-lobby" class="hud-btn btn-amber" title="Play with Friends / Multiplayer">👥</button>
           <button type="button" id="btn-hud-account" class="hud-btn btn-indigo" title="Email Profile & Save">📧</button>
+          <button type="button" id="btn-bgm-toggle" class="hud-btn btn-emerald" title="Background Music ON/OFF">🎵</button>
           <button type="button" id="btn-fullscreen" class="hud-btn btn-slate" title="Fullscreen (F11)">⛶</button>
           <button type="button" id="btn-maps" class="hud-btn btn-slate" title="50 Stages (M)">🗺️</button>
           <button type="button" id="btn-esc-menu" class="hud-btn btn-crimson" title="System Menu (ESC)">☰</button>
@@ -211,7 +212,7 @@
           <div class="altar-strip">
             <div class="altar-label">
               <span class="altar-title-txt">✨ ALTAR</span>
-              <span id="altar-points-pill" class="altar-points-pill">🪵 1 Pt</span>
+              <span id="altar-points-pill" class="altar-points-pill">🪵 0 (W5)</span>
               <button type="button" id="btn-summon-periodic" class="periodic-btn hidden" title="Build Periodic Sanctuary (All 6 Elements — $1200)">✨ ALL-EL ($1200)</button>
             </div>
             <div id="element-altar-bar" class="element-altar-bar" aria-label="Element Summoning Altar"></div>
@@ -287,6 +288,30 @@
           <label for="set-volume">SFX Volume (<span id="set-volume-val">70%</span>)</label>
           <div class="setting-control-group">
             <input type="range" id="set-volume" min="0" max="100" step="5" value="70" class="volume-slider">
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <label for="set-bgm-toggle">Background Music (BGM)</label>
+          <div class="setting-control-group">
+            <button type="button" id="set-bgm-toggle" class="hud-btn btn-emerald">BGM: ON</button>
+            <select id="set-bgm-theme" class="mp-select" style="width:auto;padding:5px 8px;font-size:0.8rem;" aria-label="Music Theme">
+              <option value="auto">🎵 Auto by Map &amp; Boss</option>
+              <option value="title">🏰 Heroic Overture</option>
+              <option value="grassland">🌿 Lordaeron March</option>
+              <option value="desert">🏜️ Barrens Caravan</option>
+              <option value="snow">❄️ Northrend Frost</option>
+              <option value="lava">🌋 Blackrock Forge</option>
+              <option value="void">🌌 Twisting Nether</option>
+              <option value="boss">👑 Elemental Boss Battle</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <label for="set-bgm-volume">BGM Volume (<span id="set-bgm-volume-val">45%</span>)</label>
+          <div class="setting-control-group">
+            <input type="range" id="set-bgm-volume" min="0" max="100" step="5" value="45" class="volume-slider">
           </div>
         </div>
 
