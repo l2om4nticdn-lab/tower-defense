@@ -47,6 +47,26 @@
       this.players = new Map(); // id -> { id, name, color, isHost, isBot, hp, wave, score, kills, elements, alive }
       this.chatLog = [];
       this._lastBroadcast = 0;
+      this._peerRateMap = new Map(); // peerId -> { chatTs, creepTs, giftTs, stateTs }
+    }
+
+    _sanitizeName(raw, fallback = 'Player') {
+      const clean = String(raw || fallback).replace(/[<>"'`&]/g, '').trim().slice(0, 16);
+      return clean || fallback;
+    }
+
+    _sanitizeColor(col, fallback = '#74b9ff') {
+      return /^#[0-9a-fA-F]{6}$/.test(String(col || '')) ? String(col) : fallback;
+    }
+
+    _allowPeerAction(peerId, action, minIntervalMs) {
+      const now = Date.now();
+      let rec = this._peerRateMap.get(peerId);
+      if (!rec) { rec = {}; this._peerRateMap.set(peerId, rec); }
+      const last = rec[action] || 0;
+      if (now - last < minIntervalMs) return false;
+      rec[action] = now;
+      return true;
     }
 
     _emitStatus(msg, isError = false) {
@@ -97,7 +117,7 @@
       this.inMatch = false;
       this.mode = mode;
       this.stageId = stageId;
-      this.localName = (playerName || 'Host').trim().slice(0, 16) || 'Host';
+      this.localName = this._sanitizeName(playerName, 'Host');
       this.roomCode = this._genRoomCode();
       this.localId = `host_${this.roomCode}`;
 
@@ -184,7 +204,7 @@
       this.active = true;
       this.inMatch = false;
       this.roomCode = code;
-      this.localName = (playerName || 'Guest').trim().slice(0, 16) || 'Guest';
+      this.localName = this._sanitizeName(playerName, 'Guest');
 
       this._emitStatus(`Connecting to Room ${code}...`, false);
       try {
@@ -216,9 +236,10 @@
 
     _handleHostReceive(conn, msg) {
       if (!msg || typeof msg !== 'object') return;
+      const ALLOWED_CREEPS = new Set(['fast_enemy', 'water_elemental', 'tank_enemy', 'light_seraph']);
       if (msg.type === 'hello') {
         const pid = conn.peer;
-        const pName = String(msg.name || 'Friend').slice(0, 16);
+        const pName = this._sanitizeName(msg.name, 'Friend');
         const col = this._nextColor();
         this.players.set(pid, {
           id: pid, name: pName, color: col, isHost: false, isBot: false,
@@ -231,41 +252,51 @@
           conn.send({ type: 'start_match', stageId: this.stageId, mode: this.mode });
         }
       } else if (msg.type === 'state') {
+        if (!this._allowPeerAction(conn.peer, 'state', 250)) return;
         const p = this.players.get(conn.peer);
         if (p) {
+          const safeBoard = (msg.board && typeof msg.board === 'object') ? {
+            towers: Array.isArray(msg.board.towers) ? msg.board.towers.slice(0, 24) : [],
+            enemies: Array.isArray(msg.board.enemies) ? msg.board.enemies.slice(0, 20) : []
+          } : (p.board || { towers: [], enemies: [] });
           Object.assign(p, {
-            hp: Number(msg.hp ?? p.hp),
-            money: Number(msg.money ?? p.money ?? 0),
-            wave: Number(msg.wave ?? p.wave),
-            score: Number(msg.score ?? p.score),
-            kills: Number(msg.kills ?? p.kills),
-            elements: msg.elements || p.elements,
-            board: msg.board || p.board || { towers: [], enemies: [] },
+            hp: Math.max(0, Math.min(999, Number(msg.hp ?? p.hp) || 0)),
+            money: Math.max(0, Math.min(999999, Number(msg.money ?? p.money ?? 0) || 0)),
+            wave: Math.max(0, Math.min(999, Number(msg.wave ?? p.wave) || 0)),
+            score: Math.max(0, Math.min(99999999, Number(msg.score ?? p.score) || 0)),
+            kills: Math.max(0, Math.min(999999, Number(msg.kills ?? p.kills) || 0)),
+            elements: (msg.elements && typeof msg.elements === 'object') ? msg.elements : p.elements,
+            board: safeBoard,
             alive: Boolean(msg.alive ?? (p.hp > 0))
           });
           this._broadcastAll({ type: 'roster', players: [...this.players.values()], stageId: this.stageId, mode: this.mode });
           this._emitRoster();
         }
       } else if (msg.type === 'chat') {
+        if (!this._allowPeerAction(conn.peer, 'chat', 700)) return;
         const p = this.players.get(conn.peer);
-        const sender = p ? p.name : 'Friend';
-        const color = p ? p.color : '#74b9ff';
-        const text = String(msg.text || '').slice(0, 140);
+        const sender = this._sanitizeName(p ? p.name : 'Friend', 'Friend');
+        const color = this._sanitizeColor(p ? p.color : '#74b9ff');
+        const text = String(msg.text || '').trim().slice(0, 140);
         if (text) {
           this._pushChat(sender, color, text, false);
           this._broadcastAll({ type: 'chat', sender, color, text }, conn.peer);
         }
       } else if (msg.type === 'gift_gold') {
+        if (!this._allowPeerAction(conn.peer, 'gift', 1200)) return;
         const sender = this.players.get(conn.peer);
-        const amount = Math.max(10, Math.min(500, Number(msg.amount || 100)));
-        const payload = { type: 'gift_gold', fromName: sender ? sender.name : 'Ally', amount };
-        // Deliver to Host and other allies (excluding sender)
+        const amount = Math.max(10, Math.min(250, Math.round(Number(msg.amount || 100))));
+        const fromName = this._sanitizeName(sender ? sender.name : 'Ally', 'Ally');
+        const payload = { type: 'gift_gold', fromName, amount };
         if (this.cb.onGiftGold) this.cb.onGiftGold(payload.fromName, amount);
         this._broadcastAll(payload, conn.peer);
       } else if (msg.type === 'send_creep') {
+        if (!this._allowPeerAction(conn.peer, 'creep', 1000)) return;
         const sender = this.players.get(conn.peer);
-        const creepType = String(msg.creepType || 'fast_enemy');
-        const payload = { type: 'send_creep', fromName: sender ? sender.name : 'Rival', creepType };
+        const rawType = String(msg.creepType || 'fast_enemy');
+        const creepType = ALLOWED_CREEPS.has(rawType) ? rawType : 'fast_enemy';
+        const fromName = this._sanitizeName(sender ? sender.name : 'Rival', 'Rival');
+        const payload = { type: 'send_creep', fromName, creepType };
         if (this.cb.onSendCreep) this.cb.onSendCreep(payload.fromName, creepType);
         this._broadcastAll(payload, conn.peer);
       }

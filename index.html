@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://*.peerjs.com wss://*.peerjs.com https://*.supabase.co; object-src 'none'; base-uri 'self';">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0e1320">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,6 +45,9 @@
             <button type="button" id="btn-title-quick" class="menu-btn btn-blue">
               <span class="btn-icon">⚡</span> Quick Start (<span id="quick-stage-name">Stage 01</span>)
             </button>
+            <button type="button" id="btn-title-daily" class="menu-btn btn-amber">
+              <span class="btn-icon">📅</span> Daily Challenge (<span id="daily-date-label">Today</span>)
+            </button>
             <button type="button" id="btn-title-mp" class="menu-btn btn-crimson">
               <span class="btn-icon">👥</span> Play with Friends (Multiplayer)
             </button>
@@ -61,6 +65,9 @@
             </button>
             <div class="title-status-pill" id="title-status-pill">
               SFX: ON (70%) &bull; Difficulty: Normal &bull; VFX: Ultra
+            </div>
+            <div class="title-status-pill" id="title-stars-pill" title="Earn Campaign Stars (★) to unlock permanent Commander Talents!">
+              ⭐ 0/150 Stars • Next Talent at 3★ (+$40 Gold)
             </div>
           </nav>
 
@@ -380,6 +387,7 @@
           <div class="setting-control-group">
             <button type="button" id="set-element-mode-toggle" class="hud-btn btn-emerald">Element Mode: CLASSIC</button>
             <button type="button" id="set-unlock-all-toggle" class="hud-btn btn-slate" title="Stage Progression Lock (Clear stage N to unlock N+1)">Stages: PROGRESS</button>
+            <button type="button" id="set-talents-toggle" class="hud-btn btn-emerald" title="Toggle permanent Campaign Star Talents">Star Talents: ON</button>
             <button type="button" id="set-autowave-toggle" class="hud-btn btn-slate">Auto-Wave: OFF</button>
             <button type="button" id="set-sell-toggle" class="hud-btn btn-emerald">Sell Tower: ON</button>
             <button type="button" id="set-boss-toggle" class="hud-btn btn-emerald">Bosses: ON</button>
@@ -550,7 +558,7 @@
     </div>
   </dialog>
 
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous" defer></script>
   <script src="sfx.js"></script>
   <script src="vfx.js"></script>
   <script src="renderer.js"></script>

@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/35793956/README.md)
 # 🏰 Tower Defense Advanced — Element TD Edition
 
 > **Warcraft III: The Frozen Throne** inspired 2.5D Element Tower Defense — playable directly in your browser on **PC, iOS, and Android** at 60 FPS with Ultra-VFX, Procedural Sound Effects, 50 Stages, and Peer-to-Peer Multiplayer!
@@ -9,7 +8,9 @@
 
 ## ✨ Key Features
 
-- **🗺️ 50-Stage Campaign (5 Biomes):** Lordaeron Grasslands, Barrens Desert, Northrend Tundra, Blackrock Volcano, and Twisting Nether — each with 2.5D sculpted cliff terrain, directional shadows, and weather effects.
+- **🗺️ 50-Stage Campaign (5 Biomes + Environmental Modifiers):** Lordaeron Grasslands (`+5% Wave Gold`), Barrens Desert (`Fire +12% DMG`), Northrend Tundra (`Enemies -6% SPD`), Blackrock Volcano (`Fire & Earth +10% DMG`), and Twisting Nether (`Magic +12% DMG & Skill CD -12%`).
+- **⭐ Star Talent Tree & 📅 Daily Challenge Mode:** Earn campaign stars (`3★ / 10★ / 20★ / 35★`) to unlock permanent Commander Talents (`+$40 Start Gold`, `4% Interest / $200 Cap`, `-15% Skill CD`, `80% Sell Refund`), or test your skill in the date-seeded **Daily Challenge** (same Hard Random seed for every player each day!).
+- **📴 Offline PWA & Security Hardened:** Service Worker (`sw.js`) caches all game assets for offline play on PC & Mobile, backed by CSP headers, XSS escaping, P2P rate-limiting, and anti-tamper profile sanitization.
 - **🌿 Frozen Throne Nature-Inspired 2.5D Towers:** Watchtower (`Arrow`), Ironclad Mortar (`Cannon`), Volcanic `Fire Spire`, Marble Fountain `Water Spire`, Ancient Treant `Nature Spire`, Runic `Earth Monolith`, Elven Sunwell `Light Prism`, Scourge `Darkness Obelisk`, and the 6-Element `Periodic Sanctuary`.
 - **🪵 Strategic Element Collecting & Chaos Random Mode:** Start with `$450` Gold and `0 🪵 Wood`, earning `+1 🪵` every **4 waves** (plus **+3% Interest** on saved gold & **⏩ Early Wave Call** rush bonuses!). Choose **Classic Pick**, **🎲 Chaos Random (`-random`)**, or **Free Build** in Settings!
 - **🌊 Next-Wave Intel, Wave Traits & Active Bosses:** Preview upcoming waves (Element, Air/Ground, Trait, Counter) before calling them. Adapt to **6 Wave Traits** (`⚡Haste`, `🛡️Armored`, `🧬Splitting`, `✨Spellshield`, `⚙️Mechanical`, `💀Undead`), Physical Armor vs Magic Resist, and Boss phase abilities (*Earthquake Tower Stun*, *Magic Shield*, *Tidal Heal*, *Void Rift*).
@@ -98,5 +99,6 @@ Build directly on any spot once all 3 elements are `Lv.1+`, or **Direct Evolve**
 - `vfx.js` — Zero-allocation cached glow/decal sprite engine, beams, lightning, shockwaves & weather
 - `sfx.js` — Procedural Web Audio API synthesizer (21 SFX + 7-theme BGM with iOS/Android mobile unlock)
 - `multiplayer.js` — PeerJS WebRTC Room Multiplayer, WC3 Dropdown Scoreboard & Friend Spectating
-- `cloud.js` — Zero-dependency Supabase Cloud Profile Sync & Global Top-20 Leaderboard (with Local Hall of Fame fallback)
+- `cloud.js` — Zero-dependency Supabase Cloud Profile Sync & Privacy-Safe Global Top-20 Leaderboard (no email PII exposure; Local Hall of Fame fallback)
+- `sw.js` — Offline-First PWA Service Worker (Stale-While-Revalidate cache for offline play)
 - `data/*.json` — 50 Stages (Progression Unlock + 3-Star Rating), 13 Towers (incl. 4 Tier-3 Triple-Element & Periodic), 15 Enemies/Bosses, 50 Waves with Traits & 15 Dual Fusions

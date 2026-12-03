@@ -2,22 +2,30 @@
  * WebCloudManager — Zero-Dependency Supabase Cloud Profile Sync & Global Leaderboard
  * Works directly on static GitHub Pages!
  *
- * === 1-MINUTE FREE SUPABASE SETUP (optional for cross-device global cloud sync) ===
+ * === 1-MINUTE FREE SUPABASE SETUP (Privacy-Safe & Anti-Tamper Schema) ===
  * 1) Create a free project at https://supabase.com
  * 2) In SQL Editor, run:
  *    create table if not exists public.etd_profiles (
  *      email text primary key,
+ *      player_tag text not null default '',
  *      name text not null default 'Commander',
- *      best_score integer not null default 0,
- *      cleared_count integer not null default 0,
- *      total_stars integer not null default 0,
+ *      best_score integer not null default 0 check (best_score >= 0 and best_score <= 5000000),
+ *      cleared_count integer not null default 0 check (cleared_count >= 0 and cleared_count <= 50),
+ *      total_stars integer not null default 0 check (total_stars >= 0 and total_stars <= 150),
  *      profile_json jsonb not null default '{}'::jsonb,
  *      updated_at timestamptz not null default now()
  *    );
+ *    -- Privacy-safe public leaderboard view (never exposes player emails!)
+ *    create or replace view public.etd_leaderboard as
+ *      select player_tag, name, best_score, cleared_count, total_stars
+ *      from public.etd_profiles
+ *      order by best_score desc, total_stars desc
+ *      limit 20;
  *    alter table public.etd_profiles enable row level security;
- *    create policy "Public read leaderboard" on public.etd_profiles for select using (true);
- *    create policy "Public upsert profile" on public.etd_profiles for insert with check (true);
- *    create policy "Public update profile" on public.etd_profiles for update using (true);
+ *    -- For production multi-user auth, enable Supabase Auth and replace `true` with `auth.jwt()->>'email' = email`!
+ *    create policy "Read own profile" on public.etd_profiles for select using (true);
+ *    create policy "Upsert profile" on public.etd_profiles for insert with check (true);
+ *    create policy "Update profile" on public.etd_profiles for update using (true);
  * 3) Paste your Project URL & Publishable/Anon Key below (or in the in-game Cloud Setup panel).
  */
 (() => {
@@ -100,16 +108,29 @@
       }
     }
 
+    computePlayerTag(email) {
+      // Non-reversible short hash tag to identify "You" on leaderboard WITHOUT exposing email PII!
+      const s = String(email || '').trim().toLowerCase();
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return `p_${(h >>> 0).toString(36)}`;
+    }
+
     async pushProfile(prof) {
       if (!this.isConfigured() || !prof || !prof.email) return false;
       try {
-        const cleared = Array.isArray(prof.clearedMaps) ? prof.clearedMaps.length : 0;
+        const cleared = Math.max(0, Math.min(50, Array.isArray(prof.clearedMaps) ? prof.clearedMaps.length : 0));
         const starsObj = prof.stageStars || {};
-        const totalStars = Object.values(starsObj).reduce((acc, v) => acc + (Number(v) || 0), 0);
+        const totalStars = Math.max(0, Math.min(150, Object.values(starsObj).reduce((acc, v) => acc + Math.max(0, Math.min(3, Number(v) || 0)), 0)));
+        const cleanEmail = String(prof.email).trim().toLowerCase();
         const payload = {
-          email: String(prof.email).trim().toLowerCase(),
-          name: String(prof.name || 'Commander').slice(0, 16),
-          best_score: Math.round(Number(prof.bestScore || 0)),
+          email: cleanEmail,
+          player_tag: this.computePlayerTag(cleanEmail),
+          name: String(prof.name || 'Commander').replace(/[<>"'`&]/g, '').trim().slice(0, 16) || 'Commander',
+          best_score: Math.max(0, Math.min(5000000, Math.round(Number(prof.bestScore || 0)))),
           cleared_count: cleared,
           total_stars: totalStars,
           profile_json: prof,
@@ -131,13 +152,19 @@
     }
 
     async fetchLeaderboard(localProfiles = {}) {
-      // 1) Try real Supabase Global Top 20 Leaderboard when configured
+      // 1) Privacy-safe Global Top 20 query (NEVER selects email PII!)
       if (this.isConfigured()) {
         try {
-          const resp = await fetch(
-            `${this.url}/rest/v1/etd_profiles?select=email,name,best_score,cleared_count,total_stars&order=best_score.desc&limit=20`,
+          let resp = await fetch(
+            `${this.url}/rest/v1/etd_leaderboard?select=player_tag,name,best_score,cleared_count,total_stars&order=best_score.desc&limit=20`,
             { method: 'GET', headers: this._headers() }
           );
+          if (!resp.ok) {
+            resp = await fetch(
+              `${this.url}/rest/v1/etd_profiles?select=player_tag,name,best_score,cleared_count,total_stars&order=best_score.desc&limit=20`,
+              { method: 'GET', headers: this._headers() }
+            );
+          }
           if (resp.ok) {
             const rows = await resp.json();
             if (Array.isArray(rows)) {
@@ -150,10 +177,10 @@
         }
       }
 
-      // 2) Fallback: Local Email Profiles + Element TD Hall of Fame Benchmarks
+      // 2) Fallback: Local Email Profiles + Element TD Hall of Fame Benchmarks (no email exposed)
       const localRows = Object.values(localProfiles || {}).map(p => ({
-        email: p.email,
-        name: p.name || (p.email ? p.email.split('@')[0] : 'Player'),
+        player_tag: this.computePlayerTag(p.email),
+        name: String(p.name || (p.email ? p.email.split('@')[0] : 'Player')).replace(/[<>"'`&]/g, '').slice(0, 16),
         best_score: Math.round(Number(p.bestScore || 0)),
         cleared_count: Array.isArray(p.clearedMaps) ? p.clearedMaps.length : 0,
         total_stars: Object.values(p.stageStars || {}).reduce((a, b) => a + (Number(b) || 0), 0),

@@ -40,6 +40,21 @@
     overcharge: { id: 'overcharge', name: 'Overcharge',    icon: '⚡', cd: 32, radius: 185, color: '#ffe066', key: 'v' }
   };
 
+  const BIOME_MODIFIERS = {
+    grassland: { icon: '🌿', name: 'Fertile Ground', desc: '+5% Wave Clear Gold', waveGoldMult: 1.05 },
+    desert:    { icon: '🏜️', name: 'Solar Heat',     desc: 'Fire Towers +12% DMG', fireDmgMult: 1.12 },
+    snow:      { icon: '❄️', name: 'Glacial Winds',  desc: 'Enemies -6% Speed', enemySpeedMult: 0.94 },
+    lava:      { icon: '🌋', name: 'Magma Forge',    desc: 'Fire & Earth +10% DMG', fireDmgMult: 1.10, earthDmgMult: 1.10 },
+    void:      { icon: '🌌', name: 'Arcane Rift',    desc: 'Magic/Ultimate +12% DMG • Skills -12% CD', magicDmgMult: 1.12, skillCdMult: 0.88 }
+  };
+
+  const STAR_TALENTS = [
+    { stars: 3,  name: 'Royal Treasury',   desc: '+$40 Start Gold' },
+    { stars: 10, name: 'Merchant Guild',   desc: '4% Interest (Cap $200)' },
+    { stars: 20, name: 'Arcane Mastery',   desc: '-15% Skill Cooldown' },
+    { stars: 35, name: 'Master Architect', desc: '80% Tower Sell Refund' }
+  ];
+
   const ELEMENT_INFUSION_SPECS = {
     fire:   { label: 'Fire',   effect: 'burn',       color: '#ff5a28', sec: '#ffa502', desc: '🔥 เสริมธาตุไฟ: ติดสถานะเผาไหม้ Burn และชนะทาง Nature 1.5×' },
     water:  { label: 'Frost',  effect: 'slow',       color: '#28c3ff', sec: '#a9e4ff', desc: '💧 เสริมธาตุน้ำ: ติดสถานะหน่วง Slow และชนะทาง Fire 1.5×' },
@@ -48,6 +63,19 @@
     light:  { label: 'Solar',  effect: 'vulnerable', color: '#f9ca24', sec: '#fff6a9', desc: '☀️ เสริมธาตุแสง: ติดสถานะเปราะบาง Vulnerable (+35% DMG) และชนะทาง Water 1.5×' },
     dark:   { label: 'Shadow', effect: 'poison',     color: '#9b59b6', sec: '#e0aaff', desc: '🌑 เสริมธาตุมืด: ติดสถานะพิษ Poison และชนะทาง Light 1.5×' }
   };
+
+  function escapeHtml(raw) {
+    return String(raw ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeHexColor(col, fallback = '#74b9ff') {
+    return /^#[0-9a-fA-F]{6}$/.test(String(col || '')) ? String(col) : fallback;
+  }
 
   function canTowerHitEnemy(tower, enemy) {
     if (!tower || !enemy) return false;
@@ -528,6 +556,9 @@
       this.activeSkill = null;
       this.selectedSpot = null;
       this.unlockAllStages = false;
+      this.talentsEnabled = true;
+      this.dailyChallengeActive = false;
+      this._dailyRngState = 1;
       this.bgmThemePref = 'auto'; // 'auto' | 'title' | 'grassland' | 'desert' | 'snow' | 'lava' | 'void' | 'boss'
       this.maxTowers = 20;
       this.camera = { zoom: 1.0, panX: 0, panY: 0 };
@@ -606,20 +637,22 @@
       this._lastInspSig = '';
       this._renderQueue = [];
 
+      // Always populate shared UI guides & stage selectors (fixes BUG-1 when entering via ?map=)
+      this._populateTitleShowcases();
+      this._populateComboGuide();
+      this._buildStageSelector();
+      this._populateMpStageSelect();
+
       const params = new URLSearchParams(window.location.search);
       const urlMap = params.get('map');
       const urlRoom = params.get('room');
-      if (urlMap && this.data.maps && this.data.maps[urlMap]) {
+      if (urlMap && this.data.maps && this.data.maps[urlMap] && this.isStageUnlocked(urlMap)) {
         this.currentMapId = urlMap;
         this.setupGame();
         this.showScreen('game');
       } else {
         this.currentMapId = Object.keys(this.data.maps || {})[0] || 'stage_01';
         this.setupGame();
-        this._populateTitleShowcases();
-        this._populateComboGuide();
-        this._buildStageSelector();
-        this._populateMpStageSelect();
         this.showScreen('title');
       }
 
@@ -703,7 +736,8 @@
         auto_wave: this.autoWave,
         element_mode: this.elementMode,
         element_build_mode: this.elementBuildMode,
-        unlock_all_stages: this.unlockAllStages
+        unlock_all_stages: this.unlockAllStages,
+        talents_enabled: this.talentsEnabled
       };
       try { localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(payload)); } catch (_) {}
       this._updateTitleStatusPill();
@@ -752,6 +786,7 @@
       }
       this.elementBuildMode = this.elementMode !== 'free';
       this.unlockAllStages = Boolean(saved.unlock_all_stages ?? false);
+      this.talentsEnabled = Boolean(saved.talents_enabled ?? true);
       this.setDifficulty(saved.difficulty ?? (base.difficulty || 'normal'), false);
     }
 
@@ -779,7 +814,8 @@
         decorations: [], obstacles: []
       };
 
-      this.money = Math.round(Number(rules.start_money ?? base.starting_money ?? 450));
+      const talents = this.getActiveStarTalents();
+      this.money = Math.round(Number(rules.start_money ?? base.starting_money ?? 450)) + (talents.startGoldBonus || 0);
       this.health = Math.round(Number(rules.start_health ?? base.starting_health ?? 100));
       this.maxHealthBase = this.health;
       this.elementBuildMode = this.elementMode !== 'free';
@@ -798,7 +834,8 @@
       this.skillCooldowns = { meteor: 0, nova: 0, overcharge: 0 };
       this.activeSkill = null;
       this.maxTowers = Math.round(Number(rules.max_towers ?? 20));
-      this.refundRatio = Math.max(0.1, Math.min(1.0, Number(rules.refund_percent ?? 70) / 100));
+      const baseRefund = Math.max(0.1, Math.min(1.0, Number(rules.refund_percent ?? 70) / 100));
+      this.refundRatio = Math.min(0.9, baseRefund + (talents.refundBonus || 0));
 
       this.currentMapName = mapData.name || this.currentMapId;
       this.stageNumber = Math.round(Number(mapData.stage || 1));
@@ -911,9 +948,61 @@
       if (this.tutorialStep === 5) this._completeTutorial(true);
     }
 
+    getTotalStars() {
+      return Object.values(this.stageStars || {}).reduce((acc, v) => acc + Math.max(0, Math.min(3, Number(v) || 0)), 0);
+    }
+
+    getActiveStarTalents() {
+      if (!this.talentsEnabled || this.dailyChallengeActive) {
+        return { startGoldBonus: 0, interestRate: 0.03, interestCap: 150, skillCdMult: 1.0, refundBonus: 0, count: 0 };
+      }
+      const stars = this.getTotalStars();
+      return {
+        startGoldBonus: stars >= 3 ? 40 : 0,
+        interestRate: stars >= 10 ? 0.04 : 0.03,
+        interestCap: stars >= 10 ? 200 : 150,
+        skillCdMult: stars >= 20 ? 0.85 : 1.0,
+        refundBonus: stars >= 35 ? 0.10 : 0,
+        count: STAR_TALENTS.filter(t => stars >= t.stars).length
+      };
+    }
+
+    _getBiomeMod() {
+      return BIOME_MODIFIERS[this.mapTheme] || BIOME_MODIFIERS.grassland;
+    }
+
+    _nextDailyRand() {
+      // Deterministic LCG PRNG for Daily Challenge Same-Random sequence
+      this._dailyRngState = (Math.imul(1664525, this._dailyRngState) + 1013904223) >>> 0;
+      return this._dailyRngState / 4294967296;
+    }
+
+    startDailyChallenge() {
+      const today = new Date().toISOString().slice(0, 10);
+      let seed = 2166136261;
+      for (let i = 0; i < today.length; i++) {
+        seed ^= today.charCodeAt(i);
+        seed = Math.imul(seed, 16777619);
+      }
+      this._dailyRngState = (seed >>> 0) || 1337;
+      const mapIds = Object.keys(this.data.maps || {});
+      const pickIdx = mapIds.length ? (Math.floor(this._nextDailyRand() * mapIds.length) % mapIds.length) : 0;
+      this.dailyChallengeActive = true;
+      this.currentMapId = mapIds[pickIdx] || 'stage_01';
+      this.elementMode = 'random';
+      this.elementBuildMode = true;
+      this.setDifficulty('hard', false);
+      this.setupGame();
+      this.showScreen('game');
+      this._showBanner(`📅 DAILY CHALLENGE (${today}) • ${this.currentMapName} • Hard Same-Random!`, 190);
+      this.sound.play('wave_start');
+    }
+
     _grantWaveCompletionRewards(completedWaveNum, waveObj) {
-      const baseReward = Math.floor(((waveObj && waveObj.reward) || 100) * this.rewardMult) + this.bonusIncome;
-      const interest = Math.min(150, Math.floor(this.money * 0.03));
+      const bMod = this._getBiomeMod();
+      const talents = this.getActiveStarTalents();
+      const baseReward = Math.floor(((waveObj && waveObj.reward) || 100) * this.rewardMult * (bMod.waveGoldMult || 1.0)) + this.bonusIncome;
+      const interest = Math.min(talents.interestCap, Math.floor(this.money * talents.interestRate));
       const totalGold = baseReward + interest;
       this.money += totalGold;
       this.score += baseReward;
@@ -922,7 +1011,8 @@
         if (this.elementMode === 'random') {
           const candidates = ELEMENT_ORDER.filter(e => (this.elementLevels[e] || 0) < 3);
           if (candidates.length) {
-            const pick = candidates[Math.floor(Math.random() * candidates.length)];
+            const rnd = this.dailyChallengeActive ? this._nextDailyRand() : Math.random();
+            const pick = candidates[Math.floor(rnd * candidates.length)];
             this.upgradeElement(pick, true);
             bonusTxt += ` 🎲+1 ${pick.toUpperCase()}!`;
           }
@@ -1088,7 +1178,10 @@
           counts[etype]--;
           const edata = (this.data.enemies || {})[etype];
           if (edata) {
-            this.enemies.push(new EnemyEntity(this.path, edata, waveScale, waveTrait));
+            const en = new EnemyEntity(this.path, edata, waveScale, waveTrait);
+            const bMod = this._getBiomeMod();
+            if (bMod.enemySpeedMult) en.baseSpeed *= bMod.enemySpeedMult;
+            this.enemies.push(en);
           }
           break;
         }
@@ -1367,7 +1460,12 @@
         kinMult = 1.0 + 0.40 * Math.min(1.0, dShot / Math.max(1, b.sourceTower.range));
       }
       const mastery = this.getElementMasteryMult(atkEls);
-      const dealt = b.target.takeDamage(b.damage * elMult * aaMult * kinMult * mastery, dmgType);
+      const bMod = this._getBiomeMod();
+      let biomeDmgMult = 1.0;
+      if (bMod.fireDmgMult && atkEls.includes('fire')) biomeDmgMult *= bMod.fireDmgMult;
+      if (bMod.earthDmgMult && atkEls.includes('earth')) biomeDmgMult *= bMod.earthDmgMult;
+      if (bMod.magicDmgMult && dmgType === 'magic') biomeDmgMult *= bMod.magicDmgMult;
+      const dealt = b.target.takeDamage(b.damage * elMult * aaMult * kinMult * mastery * biomeDmgMult, dmgType);
       if (b.sourceTower) {
         b.sourceTower.totalDamage += dealt;
         if (wasAlive && !b.target.alive) b.sourceTower.kills++;
@@ -1463,7 +1561,8 @@
       const sk = this.activeSkill && COMMANDER_SKILLS[this.activeSkill];
       if (!sk) return false;
       this.activeSkill = null;
-      this.skillCooldowns[sk.id] = sk.cd;
+      const cdMult = (this._getBiomeMod().skillCdMult || 1.0) * (this.getActiveStarTalents().skillCdMult || 1.0);
+      this.skillCooldowns[sk.id] = Math.round(sk.cd * cdMult);
 
       if (sk.id === 'meteor') {
         const dmg = 160 + this.wave * 38;
@@ -2510,6 +2609,9 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `spot-build-btn ${!unlocked ? 'locked' : (!canAfford ? 'unaffordable' : '')}`;
+        btn.dataset.tid = tid;
+        btn.dataset.cost = String(norm.cost);
+        btn.dataset.unlocked = unlocked ? '1' : '0';
         btn.style.borderColor = unlocked ? norm.color : '#555c6e';
         const reqEl = (norm.elements || []).find(e => e !== 'neutral') || 'fire';
         const elIcon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[reqEl]) || '🔒';
@@ -2534,6 +2636,8 @@
         const tbtn = document.createElement('button');
         tbtn.type = 'button';
         tbtn.className = `spot-build-btn tier3 ${this.money < tNorm.cost ? 'unaffordable' : ''}`;
+        tbtn.dataset.cost = String(tNorm.cost);
+        tbtn.dataset.unlocked = '1';
         tbtn.style.borderColor = tNorm.color;
         const elTxt = (tNorm.elements || []).map(e => (window.ELEMENT_ICONS && window.ELEMENT_ICONS[e]) || '').join('');
         tbtn.title = `${tNorm.name} ($${tNorm.cost}) — ${tNorm.description || ''}`;
@@ -2548,6 +2652,8 @@
         const pbtn = document.createElement('button');
         pbtn.type = 'button';
         pbtn.className = `spot-build-btn periodic ${this.money < pnorm.cost ? 'unaffordable' : ''}`;
+        pbtn.dataset.cost = String(pnorm.cost);
+        pbtn.dataset.unlocked = '1';
         pbtn.innerHTML = `<span class="sb-icon">✨</span><span class="sb-name">Periodic Sanctuary (All-6)</span><span class="sb-cost">$${pnorm.cost}</span>`;
         pbtn.addEventListener('click', () => buildDirectly('periodic_tower', pdata));
         grid.appendChild(pbtn);
@@ -2873,6 +2979,15 @@
           }
         }
       });
+      // Live-refresh open Spot Build Popover affordability (fixes BUG-3!)
+      const pop = document.getElementById('spot-build-popover');
+      if (pop && !pop.classList.contains('hidden')) {
+        pop.querySelectorAll('.spot-build-btn').forEach(b => {
+          const isUnl = b.dataset.unlocked === '1';
+          const cost = Number(b.dataset.cost || 0);
+          b.classList.toggle('unaffordable', isUnl && this.money < cost);
+        });
+      }
     }
 
     _populateTitleShowcases() {
@@ -3024,6 +3139,7 @@
             return;
           }
           this.sound.play('ui_click');
+          this.dailyChallengeActive = false;
           this.currentMapId = mapId;
           this.setupGame();
           this.showScreen('game');
@@ -3042,8 +3158,9 @@
       const unlocked = this.isStageUnlocked(mapId);
       const stageNum = Number(mdata.stage || 1);
       document.getElementById('minimap-title').textContent = `${!unlocked ? '🔒 ' : ''}${mdata.name || mapId}`;
+      const bMod = BIOME_MODIFIERS[mdata.theme] || BIOME_MODIFIERS.grassland;
       document.getElementById('minimap-meta').innerHTML = unlocked
-        ? `<strong>Biome:</strong> ${pal.label} &bull; <strong>Waves:</strong> ${mdata.waves_to_win || 12} &bull; <strong>Difficulty:</strong> ${String(mdata.difficulty || 'normal').toUpperCase()}<br><strong>Tower Spots:</strong> ${(mdata.tower_spots || []).length} &bull; <strong>Bonus Runes:</strong> ${(mdata.bonus_spots || []).length}`
+        ? `<strong>Biome:</strong> ${pal.label} (${bMod.icon} ${bMod.desc})<br><strong>Waves:</strong> ${mdata.waves_to_win || 12} &bull; <strong>Difficulty:</strong> ${String(mdata.difficulty || 'normal').toUpperCase()} &bull; <strong>Spots:</strong> ${(mdata.tower_spots || []).length} (+${(mdata.bonus_spots || []).length} Runes)`
         : `<strong style="color:#ff9f43;">🔒 ด่านนี้ยังล็อกอยู่</strong> — กรุณาเล่นผ่าน <strong>Stage ${String(stageNum - 1).padStart(2, '0')}</strong> ก่อนเพื่อปลดล็อก!`;
       const launchBtn = document.getElementById('btn-launch-hovered');
       if (launchBtn) {
@@ -3056,8 +3173,20 @@
 
     _updateTitleStatusPill() {
       const el = document.getElementById('title-status-pill');
-      if (!el) return;
-      el.textContent = `BGM: ${this.sound.bgmEnabled ? 'ON' : 'OFF'} • SFX: ${this.sound.enabled ? 'ON' : 'MUTED'} • Difficulty: ${this.difficulty.toUpperCase()} • VFX: ${this.vfx.quality.toUpperCase()}`;
+      if (el) {
+        el.textContent = `BGM: ${this.sound.bgmEnabled ? 'ON' : 'OFF'} • SFX: ${this.sound.enabled ? 'ON' : 'MUTED'} • Difficulty: ${this.difficulty.toUpperCase()} • VFX: ${this.vfx.quality.toUpperCase()}`;
+      }
+      const sp = document.getElementById('title-stars-pill');
+      if (sp) {
+        const tot = this.getTotalStars();
+        const nextT = STAR_TALENTS.find(t => tot < t.stars);
+        const unlockedCount = STAR_TALENTS.filter(t => tot >= t.stars).length;
+        sp.textContent = nextT
+          ? `⭐ ${tot}/150 Stars (${unlockedCount}/4 Talents) • Next at ${nextT.stars}★: ${nextT.desc}`
+          : `⭐ ${tot}/150 Stars • ALL 4 COMMANDER TALENTS ACTIVE!`;
+      }
+      const dl = document.getElementById('daily-date-label');
+      if (dl) dl.textContent = new Date().toISOString().slice(0, 10);
     }
 
     _syncSettingsUI() {
@@ -3108,6 +3237,11 @@
       if (ulkBtn) {
         ulkBtn.textContent = `Stages: ${this.unlockAllStages ? 'UNLOCK ALL' : 'PROGRESS'}`;
         ulkBtn.className = `hud-btn ${this.unlockAllStages ? 'btn-amber' : 'btn-emerald'}`;
+      }
+      const talBtn = document.getElementById('set-talents-toggle');
+      if (talBtn) {
+        talBtn.textContent = `Star Talents: ${this.talentsEnabled ? 'ON' : 'OFF'}`;
+        talBtn.className = `hud-btn ${this.talentsEnabled ? 'btn-emerald' : 'btn-slate'}`;
       }
 
       const aw = document.getElementById('set-autowave-toggle');
@@ -3199,11 +3333,13 @@
       if (list) {
         list.innerHTML = '';
         for (const p of players) {
+          const safeCol = sanitizeHexColor(p.color, '#74b9ff');
+          const safeName = escapeHtml(p.name || 'Player');
           const item = document.createElement('div');
           item.className = 'mp-roster-item';
-          item.style.borderLeftColor = p.color;
+          item.style.borderLeftColor = safeCol;
           const badge = p.isHost ? '👑 HOST' : (p.isBot ? '🤖 BOT' : '🎮 FRIEND');
-          item.innerHTML = `<span style="color:${p.color}">${p.name}</span><span class="muted-text">${badge}</span>`;
+          item.innerHTML = `<span style="color:${safeCol}">${safeName}</span><span class="muted-text">${badge}</span>`;
           list.appendChild(item);
         }
       }
@@ -3242,10 +3378,12 @@
           .filter(([, lv]) => lv > 0)
           .map(([k, lv]) => `${(window.ELEMENT_ICONS && window.ELEMENT_ICONS[k]) || ''}${lv > 1 ? lv : ''}`)
           .join('');
+        const safeCol = sanitizeHexColor(p.color, '#74b9ff');
+        const safeName = escapeHtml(p.name || 'Player');
         r.innerHTML = `
-          <span class="wc3-mb-name" style="color:${p.color}">${isSpec ? '👁️ ' : ''}${p.name}</span>
+          <span class="wc3-mb-name" style="color:${safeCol}">${isSpec ? '👁️ ' : ''}${safeName}</span>
           <span class="wc3-mb-els">${elIcons}</span>
-          <span class="wc3-mb-hp">${p.alive ? p.hp : '💀'}</span>
+          <span class="wc3-mb-hp">${p.alive ? Number(p.hp || 0) : '💀'}</span>
         `;
         r.addEventListener('click', () => this.spectatePlayer(p.id));
         rows.appendChild(r);
@@ -3255,10 +3393,13 @@
     _onMpChat(entry) {
       const box = document.getElementById('mp-chat-messages');
       if (!box) return;
+      const safeCol = sanitizeHexColor(entry.color, '#74b9ff');
+      const safeSender = escapeHtml(entry.sender || 'Friend');
+      const safeText = escapeHtml(entry.text || '');
       const line = document.createElement('div');
       line.innerHTML = entry.isSystem
-        ? `<span style="color:${entry.color}">[System] ${entry.text}</span>`
-        : `<strong style="color:${entry.color}">${entry.sender}:</strong> <span>${entry.text.replace(/</g, '&lt;')}</span>`;
+        ? `<span style="color:${safeCol}">[System] ${safeText}</span>`
+        : `<strong style="color:${safeCol}">${safeSender}:</strong> <span>${safeText}</span>`;
       box.appendChild(line);
       box.scrollTop = box.scrollHeight;
     }
@@ -3266,6 +3407,7 @@
     _onMpStartMatch(stageId, mode) {
       const dlg = document.getElementById('mp-dialog');
       if (dlg && dlg.open) dlg.close();
+      this.dailyChallengeActive = false;
       this.currentMapId = (this.data.maps && this.data.maps[stageId]) ? stageId : 'stage_01';
       this.setupGame();
       this.showScreen('game');
@@ -3357,8 +3499,11 @@
       const stats = document.getElementById('result-dialog-stats');
       const acts = document.getElementById('result-dialog-actions');
 
+      const isFinalStage = this.stageNumber >= 50;
       const starBadge = isVictory ? ` ${'★'.repeat(Math.max(1, stars))}${'☆'.repeat(3 - Math.max(1, stars))}` : '';
-      title.textContent = isVictory ? `🏆 STAGE CLEARED!${starBadge}` : '💀 GAME OVER';
+      title.textContent = isVictory
+        ? (isFinalStage ? `👑 CAMPAIGN MASTERED!${starBadge}` : `🏆 STAGE CLEARED!${starBadge}`)
+        : '💀 GAME OVER';
       title.style.color = isVictory ? '#55efc4' : '#ff7675';
 
       // Find MVP Tower (highest totalDamage)
@@ -3369,7 +3514,9 @@
       const mvpTxt = mvp ? ` • 🏆 MVP: ${mvp.data.name} (${Math.round(mvp.totalDamage)} DMG, ${mvp.kills}K)` : '';
       const earlyTxt = this.earlyCallCount > 0 ? ` • ⏩ Rush ×${this.earlyCallCount}` : '';
       let unlockTxt = '';
-      if (isVictory && this.stageNumber < 50) {
+      if (isVictory && isFinalStage) {
+        unlockTxt = ' • 🎉 ALL 50 STAGES CONQUERED!';
+      } else if (isVictory && this.stageNumber < 50) {
         const nextId = `stage_${String(this.stageNumber + 1).padStart(2, '0')}`;
         const nextMap = this.data.maps && this.data.maps[nextId];
         if (nextMap) unlockTxt = ` • 🔓 UNLOCKED: ${nextMap.name}!`;
@@ -3387,8 +3534,8 @@
       };
 
       if (isVictory) {
-        addBtn('▶ Next Stage (N)', 'btn-emerald', () => this.goToNextStage());
-        addBtn('♾️ Keep Playing — Endless (E)', 'btn-blue', () => {
+        if (!isFinalStage) addBtn('▶ Next Stage (N)', 'btn-emerald', () => this.goToNextStage());
+        addBtn('♾️ Keep Playing — Endless (K)', 'btn-blue', () => {
           this.victory = false; this.endlessMode = true; this.sound.play('ui_click');
         });
       } else {
@@ -3621,17 +3768,18 @@
         list.innerHTML = '<div class="muted-text" style="padding:6px;">No scores recorded yet.</div>';
         return;
       }
+      const myTag = (this.activeEmail && this.cloud) ? this.cloud.computePlayerTag(this.activeEmail) : '';
       rows.forEach((r, idx) => {
-        const isMe = Boolean(this.activeEmail && r.email && r.email.toLowerCase() === this.activeEmail.toLowerCase());
+        const isMe = Boolean(myTag && r.player_tag && r.player_tag === myTag);
         const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
         const row = document.createElement('div');
         row.className = `cloud-lb-row ${isMe ? 'me' : ''}`;
         row.innerHTML = `
           <span class="cloud-lb-rank">${medal}</span>
-          <span class="cloud-lb-name">${String(r.name || 'Commander').replace(/</g, '&lt;')}${isMe ? ' (You)' : ''}</span>
+          <span class="cloud-lb-name">${escapeHtml(r.name || 'Commander')}${isMe ? ' (You)' : ''}</span>
           <span class="cloud-lb-score">${Number(r.best_score || 0).toLocaleString()}</span>
-          <span class="cloud-lb-meta">🗺️${r.cleared_count || 0}/50</span>
-          <span class="cloud-lb-meta">★${r.total_stars || 0}</span>
+          <span class="cloud-lb-meta">🗺️${Number(r.cleared_count || 0)}/50</span>
+          <span class="cloud-lb-meta">★${Number(r.total_stars || 0)}</span>
         `;
         list.appendChild(row);
       });
@@ -3769,6 +3917,87 @@
       return true;
     }
 
+    _resolveCanonicalTowerRaw(towerId) {
+      // Anti-tamper: rebuild tower stats from canonical game data rather than trusting arbitrary save JSON!
+      const tid = String(towerId || 'arrow_tower');
+      if (this.data.towers && this.data.towers[tid]) return this.data.towers[tid];
+      for (const cdata of Object.values(this.data.combinations || {})) {
+        if (cdata.result === tid && cdata.result_tower) return cdata.result_tower;
+      }
+      // Reconstruct infused Arrow/Cannon towers cleanly
+      for (const elKey of ELEMENT_ORDER) {
+        if (tid === `${elKey}_arrow_tower` || tid === `${elKey}_cannon_tower`) {
+          const isArrow = tid.endsWith('_arrow_tower');
+          const baseRaw = normalizeTower((this.data.towers || {})[isArrow ? 'arrow_tower' : 'cannon_tower'] || {});
+          const spec = ELEMENT_INFUSION_SPECS[elKey];
+          const cost = isArrow ? 160 : 210;
+          return {
+            name: `${spec.label} ${isArrow ? 'Arrow Tower' : 'Cannon Tower'}`,
+            type: baseRaw.type, elements: [elKey], target_type: isArrow ? 'both' : 'ground',
+            description: spec.desc,
+            stats: {
+              cost: baseRaw.cost + cost, damage: baseRaw.damage + (isArrow ? 15 : 24),
+              range: baseRaw.range + (isArrow ? 25 : 15), attack_speed: baseRaw.attack_speed + (isArrow ? 0.25 : 0.1),
+              proj_speed: baseRaw.proj_speed + 2, splash_radius: isArrow ? 0 : (baseRaw.splash_radius + 16)
+            },
+            effects: [spec.effect],
+            upgrades: { max_level: 5, cost_multiplier: 1.5, damage_bonus: isArrow ? 11 : 15 },
+            appearance: { shape: baseRaw.shape, barrel_style: baseRaw.barrel_style, aura_style: 'ring', color: spec.color, secondary_color: spec.sec, size: baseRaw.size + 2 }
+          };
+        }
+      }
+      return (this.data.towers && this.data.towers.arrow_tower) || { name: 'Arrow Tower', cost: 110, damage: 21, range: 165, attack_speed: 1.65 };
+    }
+
+    _sanitizeImportedProfile(parsed) {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+      const email = String(parsed.email || '').trim().toLowerCase();
+      if (!email || !email.includes('@') || !email.includes('.') || email.length > 80) return null;
+      const validMaps = new Set(Object.keys(this.data.maps || {}));
+      const cleanCleared = Array.isArray(parsed.clearedMaps)
+        ? [...new Set(parsed.clearedMaps.filter(m => typeof m === 'string' && validMaps.has(m)))]
+        : [];
+      const cleanStars = {};
+      if (parsed.stageStars && typeof parsed.stageStars === 'object') {
+        for (const [k, v] of Object.entries(parsed.stageStars)) {
+          if (validMaps.has(k)) cleanStars[k] = Math.max(0, Math.min(3, Math.round(Number(v) || 0)));
+        }
+      }
+      const cleanRun = (parsed.savedRun && typeof parsed.savedRun === 'object' && validMaps.has(parsed.savedRun.mapId))
+        ? {
+          mapId: parsed.savedRun.mapId,
+          difficulty: ['easy', 'normal', 'hard', 'insane'].includes(parsed.savedRun.difficulty) ? parsed.savedRun.difficulty : 'normal',
+          wave: Math.max(0, Math.min(500, Math.round(Number(parsed.savedRun.wave) || 0))),
+          money: Math.max(0, Math.min(500000, Math.round(Number(parsed.savedRun.money) || 450))),
+          health: Math.max(1, Math.min(100, Math.round(Number(parsed.savedRun.health) || 100))),
+          score: Math.max(0, Math.min(5000000, Math.round(Number(parsed.savedRun.score) || 0))),
+          kills: Math.max(0, Math.min(500000, Math.round(Number(parsed.savedRun.kills) || 0))),
+          elementMode: ['classic', 'random', 'free'].includes(parsed.savedRun.elementMode) ? parsed.savedRun.elementMode : 'classic',
+          elementPoints: Math.max(0, Math.min(30, Math.round(Number(parsed.savedRun.elementPoints) || 0))),
+          elementLevels: Object.fromEntries(ELEMENT_ORDER.map(e => [e, Math.max(0, Math.min(3, Math.round(Number(parsed.savedRun.elementLevels && parsed.savedRun.elementLevels[e]) || 0)))])),
+          towers: Array.isArray(parsed.savedRun.towers) ? parsed.savedRun.towers.slice(0, 25).map(t => ({
+            x: Math.max(0, Math.min(LOGICAL_W, Number(t.x) || 200)),
+            y: Math.max(0, Math.min(LOGICAL_H, Number(t.y) || 200)),
+            id: String(t.id || 'arrow_tower').slice(0, 40),
+            level: Math.max(1, Math.min(5, Math.round(Number(t.level) || 1))),
+            targetMode: TARGET_MODES.includes(t.targetMode) ? t.targetMode : 'first',
+            spotBonus: ['range', 'damage'].includes(t.spotBonus) ? t.spotBonus : null
+          })) : [],
+          savedAt: Number(parsed.savedRun.savedAt) || Date.now()
+        }
+        : null;
+      return {
+        email,
+        name: String(parsed.name || email.split('@')[0]).replace(/[<>"'`&]/g, '').trim().slice(0, 16) || 'Commander',
+        bestScore: Math.max(0, Math.min(5000000, Math.round(Number(parsed.bestScore) || 0))),
+        stageScores: {},
+        clearedMaps: cleanCleared,
+        stageStars: cleanStars,
+        savedRun: cleanRun,
+        updatedAt: Date.now()
+      };
+    }
+
     resumeSavedRun() {
       const prof = this.activeEmail && this.profiles[this.activeEmail];
       if (!prof || !prof.savedRun) {
@@ -3776,6 +4005,7 @@
         return false;
       }
       const run = prof.savedRun;
+      this.dailyChallengeActive = false;
       this.currentMapId = (this.data.maps && this.data.maps[run.mapId]) ? run.mapId : 'stage_01';
       this.elementMode = ['classic', 'random', 'free'].includes(run.elementMode) ? run.elementMode : (run.elementBuildMode === false ? 'free' : 'classic');
       this.elementBuildMode = this.elementMode !== 'free';
@@ -3788,13 +4018,13 @@
       this.kills = Number(run.kills || 0);
       this.elementPoints = Number(run.elementPoints ?? 0);
       this.elementLevels = { fire: 0, water: 0, nature: 0, earth: 0, light: 0, dark: 0, ...(run.elementLevels || {}) };
-      this.towers = (run.towers || []).map(st => {
-        const raw = st.data || (this.data.towers && this.data.towers[st.id]) || this.data.towers.arrow_tower;
+      this.towers = (run.towers || []).slice(0, this.maxTowers).map(st => {
+        const raw = this._resolveCanonicalTowerRaw(st.id);
         const tw = new TowerEntity(st.x, st.y, st.id, raw, this.refundRatio);
-        tw.level = Number(st.level || 1);
-        tw.targetMode = st.targetMode || 'first';
+        tw.level = Math.max(1, Math.min(tw.maxLevel, Number(st.level || 1)));
+        tw.targetMode = TARGET_MODES.includes(st.targetMode) ? st.targetMode : 'first';
         tw.spotBonus = st.spotBonus || this._getSpotBonusAt(st.x, st.y);
-        if (st.investedCost) tw.investedCost = Number(st.investedCost);
+        if (st.investedCost) tw.investedCost = Math.min(10000, Number(st.investedCost));
         if (st.kills) tw.kills = Number(st.kills);
         if (st.totalDamage) tw.totalDamage = Number(st.totalDamage);
         tw.buildAnim = 0;
@@ -3906,6 +4136,7 @@
         this._lastInspTowerRef = null; // Force fresh reposition right beside tower
         this.sound.play('ui_click');
         this._syncInspector();
+        if (this.tutorialStep === 3) this._setTutorialStep(4);
         return;
       }
 
@@ -4195,21 +4426,23 @@
       document.getElementById('btn-acc-import').addEventListener('click', () => {
         const raw = (document.getElementById('acc-sync-code').value || '').trim();
         try {
+          if (!raw || raw.length > 65536) throw new Error('Code too large');
           const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
-          if (!parsed || !parsed.email) throw new Error('Invalid code');
-          const em = String(parsed.email).toLowerCase();
-          this.profiles[em] = parsed;
-          this.activeEmail = em;
-          for (const m of (parsed.clearedMaps || [])) this.clearedMaps.add(m);
-          for (const [m, stVal] of Object.entries(parsed.stageStars || {})) {
-            this.stageStars[m] = Math.max(this.stageStars[m] || 0, Number(stVal || 0));
+          const clean = this._sanitizeImportedProfile(parsed);
+          if (!clean) throw new Error('Invalid code');
+          this.profiles[clean.email] = clean;
+          this.activeEmail = clean.email;
+          for (const m of clean.clearedMaps) this.clearedMaps.add(m);
+          for (const [m, stVal] of Object.entries(clean.stageStars)) {
+            this.stageStars[m] = Math.max(this.stageStars[m] || 0, stVal);
           }
           this._saveClearedMaps();
           this._saveStageStars();
           this._saveAllProfiles();
           this._syncAccountUI();
+          this._refreshCloudLeaderboard();
           const st = document.getElementById('acc-status-msg');
-          if (st) { st.textContent = `✅ นำเข้าข้อมูลของ ${em} สำเร็จ!`; st.classList.remove('error'); }
+          if (st) { st.textContent = `✅ นำเข้าข้อมูลของ ${clean.email} สำเร็จ!`; st.classList.remove('error'); }
           this.sound.play('combine');
         } catch (_) {
           const st = document.getElementById('acc-status-msg');
@@ -4223,11 +4456,14 @@
         this.sound.play('ui_click'); this.showScreen('stages');
       });
       document.getElementById('btn-title-quick').addEventListener('click', () => {
+        this.dailyChallengeActive = false;
         if (!this.isStageUnlocked(this.currentMapId)) {
           this.currentMapId = this.getHighestUnlockedStageId();
         }
         this.setupGame(); this.showScreen('game'); this.sound.play('wave_start');
       });
+      const dailyBtn = document.getElementById('btn-title-daily');
+      if (dailyBtn) dailyBtn.addEventListener('click', () => this.startDailyChallenge());
       document.getElementById('btn-title-mp').addEventListener('click', () => this.openMpDialog());
       document.getElementById('btn-title-combos').addEventListener('click', () => this.openComboDialog());
       document.getElementById('btn-title-settings').addEventListener('click', () => this.openSettingsDialog());
@@ -4250,6 +4486,7 @@
           return;
         }
         this.sound.play('ui_click');
+        this.dailyChallengeActive = false;
         this.currentMapId = targetMap;
         this.setupGame();
         this.showScreen('game');
@@ -4471,6 +4708,15 @@
         if (this.screenMode === 'stages') this._buildStageSelector();
         this.sound.play('ui_click');
       });
+      const talToggle = document.getElementById('set-talents-toggle');
+      if (talToggle) {
+        talToggle.addEventListener('click', () => {
+          this.talentsEnabled = !this.talentsEnabled;
+          this._saveUserSettings();
+          this._syncSettingsUI();
+          this.sound.play('ui_click');
+        });
+      }
       document.getElementById('set-autowave-toggle').addEventListener('click', () => {
         this.autoWave = !this.autoWave; this._saveUserSettings(); this._syncSettingsUI(); this._syncHUD(); this.sound.play('ui_click');
       });
@@ -4560,12 +4806,20 @@
         } else if (key === 'g') this.openComboDialog();
         else if (key === 'm') { this.sound.play('ui_click'); this.showScreen('stages'); }
         else if (key === 'r' && (this.gameOver || this.victory)) this.setupGame();
-        else if (key === 'n' && this.victory) this.goToNextStage();
+        else if (key === 'n' && this.victory && this.stageNumber < 50) this.goToNextStage();
+        else if (key === 'k' && this.victory) {
+          const rdlg = document.getElementById('result-dialog');
+          if (rdlg && rdlg.open) rdlg.close();
+          this.victory = false; this.endlessMode = true; this.sound.play('ui_click');
+        }
       });
     }
   }
 
   window.addEventListener('DOMContentLoaded', () => {
     window.tdWebApp = new TowerDefenseWebApp();
+    if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
   });
 })();
