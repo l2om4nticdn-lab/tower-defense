@@ -113,7 +113,7 @@
       <header class="hud-top">
         <div class="hud-stats">
           <div class="stat-chip stat-hp" title="Base Lives">❤️ <span id="hud-hp">100</span></div>
-          <div class="stat-chip stat-money" title="Gold">🪙 <span id="hud-money">1000</span></div>
+          <div class="stat-chip stat-money" title="Gold (+3% Interest on Wave Clear, max $150)">🪙 <span id="hud-money">450</span></div>
           <div class="stat-chip stat-lumber" id="hud-lumber-chip" title="Element Points (Lumber) — Spend on Element Altar below to unlock & power up Elements!">🪵 <span id="hud-lumber">0</span></div>
           <div class="stat-chip stat-towers" title="Towers Built">🗼 <span id="hud-towers">0/20</span></div>
         </div>
@@ -137,7 +137,7 @@
         </div>
 
         <div class="hud-score">
-          <div id="hud-wave" class="hud-wave">Wave 0/10</div>
+          <div id="hud-wave" class="hud-wave">Wave 0/12</div>
           <div id="hud-kills" class="hud-kills">Score: 0 | Kills: 0</div>
         </div>
       </header>
@@ -164,6 +164,16 @@
         <div id="spectate-banner" class="spectate-banner hidden">
           <span id="spectate-label">👁️ Spectating Friend</span>
           <button type="button" id="btn-spectate-back" class="hud-btn btn-emerald">↩ My Lane</button>
+        </div>
+
+        <!-- Next-Wave Intel Preview Pill -->
+        <div id="next-wave-preview" class="next-wave-preview" title="Upcoming wave intel">W1: 🌿NATURE • 🛡️GND • Weak:🔥</div>
+
+        <!-- Commander Active Skills Bar (Meteor, Frost Nova, Overcharge) -->
+        <div id="commander-skills" class="commander-skills" aria-label="Commander Active Skills">
+          <button type="button" id="btn-skill-meteor" class="skill-btn" title="Meteor Strike (Q) — Heavy AoE Burn">☄️<span class="skill-cd">Q</span></button>
+          <button type="button" id="btn-skill-nova" class="skill-btn" title="Frost Nova (E) — Area Freeze &amp; Slow">❄️<span class="skill-cd">E</span></button>
+          <button type="button" id="btn-skill-overcharge" class="skill-btn" title="Overcharge (V) — +50% Tower Speed for 6s">⚡<span class="skill-cd">V</span></button>
         </div>
 
         <!-- Zoom & Pan Floating Controls (works alongside Pinch-to-Zoom & Mouse Wheel!) -->
@@ -199,29 +209,18 @@
           </div>
         </aside>
 
-        <!-- Mobile Tap-to-Cancel Placement Pill -->
-        <button type="button" id="btn-cancel-place" class="cancel-place-pill hidden">✕ Cancel Placement</button>
-
-        <!-- Fullscreen / iOS Immersive Toast -->
-        <div id="mobile-fs-toast" class="mobile-fs-toast hidden" role="status" aria-live="polite"></div>
-      </div>
-
-      <!-- Bottom Shop + Element Altar + Selected Tower Panel (Warcraft III Stone Frame) -->
-      <footer id="hud-bottom" class="hud-bottom">
-        <div class="shop-area">
-          <div class="altar-strip">
-            <div class="altar-label">
-              <span class="altar-title-txt">✨ ALTAR</span>
-              <span id="altar-points-pill" class="altar-points-pill">🪵 0 (W4)</span>
-              <button type="button" id="btn-summon-periodic" class="periodic-btn hidden" title="Build Periodic Sanctuary (All 6 Elements — $1200)">✨ ALL-EL ($1200)</button>
-            </div>
-            <div id="element-altar-bar" class="element-altar-bar" aria-label="Element Summoning Altar"></div>
-            <button type="button" id="btn-shop-toggle" class="shop-fold-btn" title="Fold / Expand Shop Bar">▾</button>
+        <!-- Contextual On-Spot Build Popover (appears right on the clicked build pad!) -->
+        <aside id="spot-build-popover" class="spot-build-popover hidden" aria-label="Build Tower on Spot">
+          <div class="popover-head">
+            <strong id="spot-build-title">🔨 Build Tower</strong>
+            <span id="spot-bonus-badge" class="spot-bonus-badge hidden"></span>
+            <button type="button" id="btn-spot-build-close" class="insp-close-btn" aria-label="Close Build Menu">✕</button>
           </div>
-          <div id="tower-shop" class="tower-shop"></div>
-        </div>
+          <div id="spot-build-grid" class="spot-build-grid"></div>
+        </aside>
 
-        <aside id="tower-inspector" class="tower-inspector hidden" aria-label="Selected Tower Controls">
+        <!-- Contextual On-Tower Floating Inspector (appears right beside the selected tower!) -->
+        <aside id="tower-inspector" class="tower-inspector floating-popover hidden" aria-label="Selected Tower Controls">
           <div class="inspector-head">
             <strong id="insp-name">Tower</strong>
             <span id="insp-target-badge" class="target-badge">🌐 BOTH</span>
@@ -241,6 +240,40 @@
           <button type="button" id="btn-fuse" class="insp-fuse-btn">⚡ Fuse (C)</button>
           <div id="insp-evolve-row" class="insp-evolve-row hidden" aria-label="Direct Dual-Element Evolve or Elemental Infusion"></div>
         </aside>
+
+        <!-- 30-Second Interactive First-Time Tutorial Coachmark -->
+        <aside id="tutorial-coach" class="tutorial-coach hidden" aria-live="polite">
+          <div class="tut-head">
+            <span id="tut-step-badge" class="tut-step-badge">🎓 GUIDE 1/4</span>
+            <button type="button" id="btn-tut-skip" class="tut-skip-btn" title="Skip Tutorial">ข้าม ✕</button>
+          </div>
+          <p id="tut-text" class="tut-text"></p>
+          <div class="tut-actions">
+            <button type="button" id="btn-tut-next" class="hud-btn btn-emerald hidden">เข้าใจแล้ว ▶</button>
+          </div>
+        </aside>
+
+        <!-- Mobile Tap-to-Cancel Placement Pill -->
+        <button type="button" id="btn-cancel-place" class="cancel-place-pill hidden">✕ Cancel Placement</button>
+
+        <!-- Fullscreen / iOS Immersive Toast -->
+        <div id="mobile-fs-toast" class="mobile-fs-toast hidden" role="status" aria-live="polite"></div>
+      </div>
+
+      <!-- Bottom Shop + Element Altar (Warcraft III Stone Frame) -->
+      <footer id="hud-bottom" class="hud-bottom">
+        <div class="shop-area">
+          <div class="altar-strip">
+            <div class="altar-label">
+              <span class="altar-title-txt">✨ ALTAR</span>
+              <span id="altar-points-pill" class="altar-points-pill">🪵 0 (W4)</span>
+              <button type="button" id="btn-summon-periodic" class="periodic-btn hidden" title="Build Periodic Sanctuary (All 6 Elements — $1200)">✨ ALL-EL ($1200)</button>
+            </div>
+            <div id="element-altar-bar" class="element-altar-bar" aria-label="Element Summoning Altar"></div>
+            <button type="button" id="btn-shop-toggle" class="shop-fold-btn" title="Fold / Expand Shop Bar">▾</button>
+          </div>
+          <div id="tower-shop" class="tower-shop"></div>
+        </div>
       </footer>
     </main>
   </div>
@@ -345,10 +378,12 @@
         <div class="setting-row">
           <span>Gameplay Rules</span>
           <div class="setting-control-group">
-            <button type="button" id="set-element-mode-toggle" class="hud-btn btn-emerald">Element Build: CLASSIC</button>
+            <button type="button" id="set-element-mode-toggle" class="hud-btn btn-emerald">Element Mode: CLASSIC</button>
+            <button type="button" id="set-unlock-all-toggle" class="hud-btn btn-slate" title="Stage Progression Lock (Clear stage N to unlock N+1)">Stages: PROGRESS</button>
             <button type="button" id="set-autowave-toggle" class="hud-btn btn-slate">Auto-Wave: OFF</button>
             <button type="button" id="set-sell-toggle" class="hud-btn btn-emerald">Sell Tower: ON</button>
             <button type="button" id="set-boss-toggle" class="hud-btn btn-emerald">Bosses: ON</button>
+            <button type="button" id="set-replay-tutorial" class="hud-btn btn-indigo">🎓 Replay Tutorial</button>
           </div>
         </div>
       </div>
@@ -492,6 +527,26 @@
           <button type="button" id="btn-acc-import" class="hud-btn btn-amber">Import</button>
         </div>
       </div>
+
+      <!-- Global Cloud Leaderboard / Hall of Fame -->
+      <div class="mp-action-card cloud-lb-card">
+        <div class="mp-room-header">
+          <div>
+            <strong>🏆 Global Leaderboard</strong>
+            <span id="cloud-lb-badge" class="cloud-badge">LOCAL HALL OF FAME</span>
+          </div>
+          <button type="button" id="btn-cloud-refresh" class="hud-btn btn-slate">🔄 Refresh</button>
+        </div>
+        <div id="cloud-lb-list" class="cloud-lb-list"></div>
+        <details class="cloud-cfg-details">
+          <summary>☁️ Connect Supabase Cloud (Cross-Device Auto-Sync &amp; Global Rankings)</summary>
+          <div class="cloud-cfg-body">
+            <input type="url" id="cloud-url-input" class="mp-input" placeholder="Supabase URL (https://xxx.supabase.co)">
+            <input type="text" id="cloud-key-input" class="mp-input" placeholder="Supabase Publishable / Anon Key">
+            <button type="button" id="btn-cloud-save-cfg" class="hud-btn btn-emerald">☁️ Save &amp; Connect Cloud</button>
+          </div>
+        </details>
+      </div>
     </div>
   </dialog>
 
@@ -500,6 +555,7 @@
   <script src="vfx.js"></script>
   <script src="renderer.js"></script>
   <script src="multiplayer.js"></script>
+  <script src="cloud.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

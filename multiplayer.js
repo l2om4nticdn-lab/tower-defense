@@ -320,7 +320,7 @@
       this.players.set(id, {
         id, name: prof.name, color: col, isHost: false, isBot: true,
         prefs: prof.prefs, hp: 100, wave: 0, score: 0, kills: 0,
-        elements: { [prof.prefs[0]]: 1 }, alive: true
+        elements: {}, alive: true
       });
       this._pushChat('System', col, `🤖 ${prof.name} entered the lobby.`, true);
       this._broadcastAll({ type: 'roster', players: [...this.players.values()], stageId: this.stageId, mode: this.mode });
@@ -343,7 +343,7 @@
       this.inMatch = true;
       for (const p of this.players.values()) {
         p.hp = 100; p.wave = 0; p.score = 0; p.kills = 0; p.alive = true;
-        if (p.isBot && p.prefs) p.elements = { [p.prefs[0]]: 1 };
+        if (p.isBot) p.elements = {};
       }
       this._broadcastAll({ type: 'roster', players: [...this.players.values()], stageId: this.stageId, mode: this.mode });
       this._broadcastAll({ type: 'start_match', stageId: this.stageId, mode: this.mode });
@@ -388,9 +388,9 @@
         p.wave = waveNum;
         p.kills += 6 + Math.floor(waveNum * 1.6);
         p.score += 180 + waveNum * 85 + Math.floor(Math.random() * 120);
-        // Bots collect elements every 5 waves like players (Frozen Throne balance!)
-        if (waveNum % 5 === 0 && p.prefs) {
-          const pick = p.prefs[Math.floor(waveNum / 5) % p.prefs.length];
+        // Bots collect elements every 4 waves like human players!
+        if (waveNum % 4 === 0 && p.prefs) {
+          const pick = p.prefs[(Math.floor(waveNum / 4) - 1) % p.prefs.length];
           p.elements[pick] = Math.min(3, (p.elements[pick] || 0) + 1);
         }
         // Small realistic chance of leaking on hard/boss waves

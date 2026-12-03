@@ -651,11 +651,26 @@ class WebRenderer {
     }
   }
 
-  drawTowerSpots(ctx, spots, towers, tick, placing = false) {
+  drawTowerSpots(ctx, spots, towers, tick, placing = false, bonusSpots = []) {
     const pulse = 0.68 + 0.32 * Math.sin(tick * 0.07);
     for (const [x, y] of spots) {
       if (towers.some(t => Math.hypot(t.x - x, t.y - y) < 20)) continue;
+      const bonus = bonusSpots && bonusSpots.find(b => Math.hypot(b.x - x, b.y - y) <= 22);
       const sz = 16;
+      if (bonus) {
+        const isRng = bonus.type === 'range';
+        ctx.fillStyle = isRng ? `rgba(60, 190, 255, ${(0.22 + 0.14 * pulse).toFixed(2)})` : `rgba(255, 195, 45, ${(0.22 + 0.14 * pulse).toFixed(2)})`;
+        ctx.fillRect(x - sz, y - sz, sz * 2, sz * 2);
+        ctx.strokeStyle = isRng ? '#64d8ff' : '#ffd859';
+        ctx.lineWidth = placing ? 2.6 : 1.9;
+        ctx.strokeRect(x - sz, y - sz, sz * 2, sz * 2);
+        ctx.font = 'bold 9px system-ui, sans-serif';
+        ctx.fillStyle = isRng ? '#c4f3ff' : '#fff3b0';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isRng ? '+RNG' : '+DMG', x, y);
+        continue;
+      }
       // Warcraft III carved stone build pad (glows emerald green when placing!)
       ctx.fillStyle = placing ? `rgba(46, 204, 113, ${(0.28 * pulse).toFixed(2)})` : 'rgba(28, 32, 38, 0.34)';
       ctx.fillRect(x - sz, y - sz, sz * 2, sz * 2);
@@ -1080,6 +1095,20 @@ class WebRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(t.level), t.x + s * 0.78, t.y + s * 0.52 + 0.5);
+
+    // Overcharge golden pulse or Boss-Stunned indicator
+    if (t.overchargeTimer > 0) {
+      ctx.strokeStyle = '#ffe066';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(t.x, topY, s + 9 + Math.sin(tick * 0.28) * 2, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (t.disabledTimer > 0) {
+      ctx.fillStyle = 'rgba(255, 70, 70, 0.25)';
+      ctx.beginPath(); ctx.arc(t.x, topY, s + 6, 0, Math.PI * 2); ctx.fill();
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillStyle = '#ffeb75';
+      ctx.fillText('💫', t.x, barY - 8);
+    }
   }
 
   drawEnemy(ctx, e, tick, vfx) {
@@ -1124,15 +1153,15 @@ class WebRenderer {
 
     drawEnemyFeatureVisual(ctx, feat === 'wings' ? 'eyes' : feat, e.x, drawY, s, e.facingAngle, colStr, secStr, tick);
 
-    // Frozen crystal prism
+    // Frozen crystal prism (aligned to drawY for flying units too!)
     if (e.effects.some(ef => ef.type === 'freeze')) {
-      drawPolygon(ctx, getShapePoints('crystal', e.x, e.y, s + 4, 0), 'rgba(130, 235, 255, 0.28)', '#b4f6ff', 2);
+      drawPolygon(ctx, getShapePoints('crystal', e.x, drawY, s + 4, 0), 'rgba(130, 235, 255, 0.28)', '#b4f6ff', 2);
     }
 
     // Magic Shield
     if (e.shieldCharges > 0) {
       ctx.strokeStyle = '#64dcff'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(e.x, e.y, s + 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(e.x, drawY, s + 6, 0, Math.PI * 2); ctx.stroke();
     }
 
     // Health bar (elevated with air creeps + clear AIR badge!)

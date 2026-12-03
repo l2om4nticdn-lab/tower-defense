@@ -27,9 +27,10 @@
                 "water"
             ],
             "target_type": "both",
+            "aa_specialist": false,
             "description": "🔥+💧 คลื่นไอน้ำเดือด AoE สร้างสถานะ Burn & Slow (บกและอากาศ)",
             "cost": 680,
-            "damage": 74.0,
+            "damage": 82.0,
             "range": 190.0,
             "attack_speed": 1.25,
             "proj_speed": 11.0,
@@ -38,6 +39,11 @@
                 "burn",
                 "slow"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 19.7
+            },
             "appearance": {
                 "shape": "octagon",
                 "barrel_style": "frost",
@@ -67,7 +73,7 @@
             "burn",
             "vulnerable"
         ],
-        "description": "🔥+🌿 เตาหลอมเพลิง ยิงรัวทำลายเกราะด้วย Burn & Vulnerable (บกและอากาศ)",
+        "description": "🔥+🌿 เตาหลอมเพลิง ยิงรัว Burn & Vulnerable + ออร่าบัฟดาเมจป้อมรอบข้าง +18%!",
         "result_tower": {
             "name": "Blacksmith Tower",
             "type": "hybrid",
@@ -76,7 +82,8 @@
                 "nature"
             ],
             "target_type": "both",
-            "description": "🔥+🌿 เตาหลอมเพลิง ยิงรัวทำลายเกราะด้วย Burn & Vulnerable (บกและอากาศ)",
+            "aa_specialist": false,
+            "description": "🔥+🌿 เตาหลอมเพลิง ยิงรัว Burn & Vulnerable + ออร่าบัฟดาเมจป้อมรอบข้าง +18%!",
             "cost": 680,
             "damage": 70.0,
             "range": 200.0,
@@ -87,6 +94,11 @@
                 "burn",
                 "vulnerable"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 18.0
+            },
             "appearance": {
                 "shape": "pentagon",
                 "barrel_style": "gatling",
@@ -94,6 +106,11 @@
                 "color": "#ff6348",
                 "secondary_color": "#7bed9f",
                 "size": 26
+            },
+            "aura_buff": {
+                "stat": "damage",
+                "bonus": 0.18,
+                "radius": 175
             }
         }
     },
@@ -125,6 +142,7 @@
                 "earth"
             ],
             "target_type": "ground",
+            "aa_specialist": false,
             "description": "🔥+🪨 ภูเขาไฟลาวา หินหลอมระเบิดกว้างพร้อม Burn & Stun (เฉพาะภาคพื้นดิน)",
             "cost": 700,
             "damage": 112.0,
@@ -136,6 +154,11 @@
                 "burn",
                 "stun"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 26.9
+            },
             "appearance": {
                 "shape": "square",
                 "barrel_style": "cannon",
@@ -174,6 +197,7 @@
                 "light"
             ],
             "target_type": "both",
+            "aa_specialist": false,
             "description": "🔥+☀️ สายฟ้าพลาสมา ชิ่งต่อเนื่องระหว่างศัตรูพร้อม Burn & Shock (บกและอากาศ)",
             "cost": 710,
             "damage": 80.0,
@@ -185,6 +209,11 @@
                 "burn",
                 "shock"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 19.2
+            },
             "appearance": {
                 "shape": "star",
                 "barrel_style": "tesla",
@@ -223,6 +252,7 @@
                 "dark"
             ],
             "target_type": "both",
+            "aa_specialist": false,
             "description": "🔥+🌑 หอกเพลิงอเวจี เจาะทะลุแรงสูงติด Burn & Bleed (บกและอากาศ)",
             "cost": 710,
             "damage": 120.0,
@@ -234,6 +264,11 @@
                 "burn",
                 "bleed"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 28.8
+            },
             "appearance": {
                 "shape": "diamond",
                 "barrel_style": "sniper",
@@ -263,7 +298,7 @@
             "slow",
             "poison"
         ],
-        "description": "💧+🌿 บ่อน้ำพุพิษสาดกระเซ็น Slow & Poison เป็นกลุ่ม (บกและอากาศ)",
+        "description": "💧+🌿 บ่อน้ำพุพิษ Slow & Poison + ออร่าเร่งความเร็วโจมตีป้อมรอบข้าง +18%!",
         "result_tower": {
             "name": "Well Spring Tower",
             "type": "hybrid",
@@ -272,9 +307,10 @@
                 "nature"
             ],
             "target_type": "both",
-            "description": "💧+🌿 บ่อน้ำพุพิษสาดกระเซ็น Slow & Poison เป็นกลุ่ม (บกและอากาศ)",
+            "aa_specialist": false,
+            "description": "💧+🌿 บ่อน้ำพุพิษ Slow & Poison + ออร่าเร่งความเร็วโจมตีป้อมรอบข้าง +18%!",
             "cost": 680,
-            "damage": 58.0,
+            "damage": 65.0,
             "range": 200.0,
             "attack_speed": 1.55,
             "proj_speed": 12.0,
@@ -283,6 +319,11 @@
                 "slow",
                 "poison"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 18.0
+            },
             "appearance": {
                 "shape": "hexagon",
                 "barrel_style": "cauldron",
@@ -290,6 +331,11 @@
                 "color": "#00b894",
                 "secondary_color": "#74b9ff",
                 "size": 26
+            },
+            "aura_buff": {
+                "stat": "speed",
+                "bonus": 0.18,
+                "radius": 175
             }
         }
     },
@@ -321,17 +367,23 @@
                 "earth"
             ],
             "target_type": "both",
+            "aa_specialist": false,
             "description": "💧+🪨 ธารน้ำแข็งยักษ์ แช่แข็งและหน่วงศัตรูเป็นวงกว้าง (บกและอากาศ)",
             "cost": 690,
-            "damage": 84.0,
+            "damage": 94.0,
             "range": 195.0,
-            "attack_speed": 1.05,
+            "attack_speed": 1.08,
             "proj_speed": 11.0,
             "splash_radius": 82.0,
             "effects": [
                 "freeze",
                 "slow"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 22.6
+            },
             "appearance": {
                 "shape": "crystal",
                 "barrel_style": "frost",
@@ -362,7 +414,7 @@
             "freeze",
             "slow"
         ],
-        "description": "💧+☀️ [🦅 ต่อต้านอากาศยาน] พายุสายฟ้าสกัดมอนสเตอร์บินด้วยดาเมจมหาศาล Shock & Freeze!",
+        "description": "💧+☀️ [🦅 Anti-Air 1.65×] พายุสายฟ้าสกัดมอนสเตอร์บินแรงสุดขีด Shock & Freeze (ยิงบกได้ 0.55×)",
         "result_tower": {
             "name": "Storm Tempest AA",
             "type": "hybrid",
@@ -370,10 +422,11 @@
                 "water",
                 "light"
             ],
-            "target_type": "air",
-            "description": "💧+☀️ [🦅 ต่อต้านอากาศยาน] พายุสายฟ้าสกัดมอนสเตอร์บินด้วยดาเมจมหาศาล Shock & Freeze!",
+            "target_type": "both",
+            "aa_specialist": true,
+            "description": "💧+☀️ [🦅 Anti-Air 1.65×] พายุสายฟ้าสกัดมอนสเตอร์บินแรงสุดขีด Shock & Freeze (ยิงบกได้ 0.55×)",
             "cost": 710,
-            "damage": 138.0,
+            "damage": 108.0,
             "range": 290.0,
             "attack_speed": 1.65,
             "proj_speed": 20.0,
@@ -383,6 +436,11 @@
                 "freeze",
                 "slow"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 25.9
+            },
             "appearance": {
                 "shape": "star",
                 "barrel_style": "tesla",
@@ -422,6 +480,7 @@
                 "dark"
             ],
             "target_type": "ground",
+            "aa_specialist": false,
             "description": "💧+🌑 บ่อพิษน้ำกรด สร้าง Poison, Slow & Confuse (เฉพาะภาคพื้นดิน)",
             "cost": 700,
             "damage": 82.0,
@@ -434,6 +493,11 @@
                 "confuse",
                 "slow"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 19.7
+            },
             "appearance": {
                 "shape": "crystal",
                 "barrel_style": "cauldron",
@@ -472,6 +536,7 @@
                 "earth"
             ],
             "target_type": "ground",
+            "aa_specialist": false,
             "description": "🌿+🪨 แผ่นดินไหวหนาม แรงสั่นสะเทือน Stun & Bleed วงกว้าง (เฉพาะภาคพื้นดิน)",
             "cost": 690,
             "damage": 96.0,
@@ -483,6 +548,11 @@
                 "stun",
                 "bleed"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 23.0
+            },
             "appearance": {
                 "shape": "octagon",
                 "barrel_style": "cannon",
@@ -512,7 +582,7 @@
             "bleed",
             "vulnerable"
         ],
-        "description": "🌿+☀️ [🦅 ต่อต้านอากาศยาน] หนามแสงสุริยะยิงรัวสุดขีด เจาะมอนสเตอร์บินด้วย Bleed & Vulnerable!",
+        "description": "🌿+☀️ [🦅 Anti-Air 1.65×] หนามแสงสุริยะยิงรัวเจาะมอนสเตอร์บิน Bleed & Vulnerable (ยิงบกได้ 0.55×)",
         "result_tower": {
             "name": "Sky-Thorn Sentinel AA",
             "type": "hybrid",
@@ -520,10 +590,11 @@
                 "nature",
                 "light"
             ],
-            "target_type": "air",
-            "description": "🌿+☀️ [🦅 ต่อต้านอากาศยาน] หนามแสงสุริยะยิงรัวสุดขีด เจาะมอนสเตอร์บินด้วย Bleed & Vulnerable!",
+            "target_type": "both",
+            "aa_specialist": true,
+            "description": "🌿+☀️ [🦅 Anti-Air 1.65×] หนามแสงสุริยะยิงรัวเจาะมอนสเตอร์บิน Bleed & Vulnerable (ยิงบกได้ 0.55×)",
             "cost": 700,
-            "damage": 118.0,
+            "damage": 94.0,
             "range": 295.0,
             "attack_speed": 1.95,
             "proj_speed": 21.0,
@@ -532,6 +603,11 @@
                 "bleed",
                 "vulnerable"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 22.6
+            },
             "appearance": {
                 "shape": "cross",
                 "barrel_style": "dual",
@@ -570,6 +646,7 @@
                 "dark"
             ],
             "target_type": "ground",
+            "aa_specialist": false,
             "description": "🌿+🌑 หม้อต้มโรคระบาด แพร่พิษ Poison & Vulnerable (เฉพาะภาคพื้นดิน)",
             "cost": 700,
             "damage": 78.0,
@@ -581,6 +658,11 @@
                 "poison",
                 "vulnerable"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 18.7
+            },
             "appearance": {
                 "shape": "hexagon",
                 "barrel_style": "cauldron",
@@ -619,6 +701,7 @@
                 "light"
             ],
             "target_type": "ground",
+            "aa_specialist": false,
             "description": "🪨+☀️ ปืนใหญ่ดินปืนสุริยะ แรงระเบิด Stun & Vulnerable (เฉพาะภาคพื้นดิน)",
             "cost": 720,
             "damage": 148.0,
@@ -630,6 +713,11 @@
                 "stun",
                 "vulnerable"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 35.5
+            },
             "appearance": {
                 "shape": "cross",
                 "barrel_style": "sniper",
@@ -668,6 +756,7 @@
                 "dark"
             ],
             "target_type": "ground",
+            "aa_specialist": false,
             "description": "🪨+🌑 โคลนออบซิเดียน หน่วงและสตันศัตรูพื้นดินอย่างหนัก (เฉพาะภาคพื้นดิน)",
             "cost": 710,
             "damage": 102.0,
@@ -679,6 +768,11 @@
                 "slow",
                 "stun"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 24.5
+            },
             "appearance": {
                 "shape": "square",
                 "barrel_style": "cannon",
@@ -718,18 +812,24 @@
                 "dark"
             ],
             "target_type": "both",
+            "aa_specialist": false,
             "description": "☀️+🌑 ปริซึมสุริยุปราคา ยิงลำแสงทไวไลท์ Shock, Vulnerable & Confuse (บกและอากาศ)",
             "cost": 740,
-            "damage": 128.0,
-            "range": 285.0,
-            "attack_speed": 1.6,
+            "damage": 96.0,
+            "range": 275.0,
+            "attack_speed": 1.35,
             "proj_speed": 22.0,
-            "splash_radius": 65.0,
+            "splash_radius": 55.0,
             "effects": [
                 "shock",
                 "vulnerable",
                 "confuse"
             ],
+            "upgrades": {
+                "max_level": 5,
+                "cost_multiplier": 1.52,
+                "damage_bonus": 23.0
+            },
             "appearance": {
                 "shape": "star",
                 "barrel_style": "prism",

@@ -8,8 +8,8 @@
         "target_type": "both",
         "description": "หอคอยยามยุคกลาง ยิงธนูเร็ว โจมตีได้ทั้งบกและอากาศ (อัปเกรดเสริมธาตุได้เมื่อปลดล็อกธาตุ!)",
         "stats": {
-            "cost": 100,
-            "damage": 25.0,
+            "cost": 110,
+            "damage": 21.0,
             "range": 165.0,
             "attack_speed": 1.65,
             "proj_speed": 12.0
@@ -18,7 +18,7 @@
         "upgrades": {
             "max_level": 5,
             "cost_multiplier": 1.45,
-            "damage_bonus": 8.0
+            "damage_bonus": 7.5
         },
         "appearance": {
             "shape": "pentagon",
@@ -28,8 +28,8 @@
             "secondary_color": "#dfe6e9",
             "size": 20
         },
-        "cost": 100,
-        "damage": 25.0,
+        "cost": 110,
+        "damage": 21.0,
         "range": 165.0,
         "attack_speed": 1.65,
         "color": "#7f8c8d",
@@ -393,5 +393,213 @@
         "barrel_style": "prism",
         "aura_style": "arcane",
         "size": 28
+    },
+    "polar_tower": {
+        "name": "Polar Frostspire",
+        "type": "ultimate",
+        "tier": 3,
+        "elements": [
+            "water",
+            "earth",
+            "light"
+        ],
+        "target_type": "both",
+        "description": "❄️☀️🪨 [3-Element] มหาวิหารขั้วโลกเหนือ แช่แข็งวงกว้าง Freeze + Slow + Vulnerable (+35% DMG) ทั้งบกและอากาศ!",
+        "stats": {
+            "cost": 960,
+            "damage": 145.0,
+            "range": 255.0,
+            "attack_speed": 1.35,
+            "proj_speed": 18.0,
+            "splash_radius": 92.0
+        },
+        "effects": [
+            "freeze",
+            "slow",
+            "vulnerable"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.55,
+            "damage_bonus": 38.0
+        },
+        "appearance": {
+            "shape": "crystal",
+            "barrel_style": "frost",
+            "aura_style": "frost",
+            "color": "#48dbfb",
+            "secondary_color": "#fff6a9",
+            "size": 27
+        },
+        "cost": 960,
+        "damage": 145.0,
+        "range": 255.0,
+        "attack_speed": 1.35,
+        "splash_radius": 92.0,
+        "color": "#48dbfb",
+        "secondary_color": "#fff6a9",
+        "shape": "crystal",
+        "barrel_style": "frost",
+        "aura_style": "frost",
+        "size": 27
+    },
+    "impulse_tower": {
+        "name": "Impulse Kinetic Spire",
+        "type": "ultimate",
+        "tier": 3,
+        "elements": [
+            "fire",
+            "water",
+            "nature"
+        ],
+        "target_type": "both",
+        "kinetic_distance_bonus": true,
+        "aura_buff": {
+            "stat": "speed",
+            "bonus": 0.22,
+            "radius": 190
+        },
+        "description": "🔥💧🌿 [3-Element] หอคอยแรงผลักจลน์ ยิ่งศัตรูอยู่ไกลยิ่งแรงขึ้นสูงสุด +40% (Burn/Slow/Bleed) + ออร่าเร่งความเร็วป้อมรอบข้าง +22%!",
+        "stats": {
+            "cost": 940,
+            "damage": 126.0,
+            "range": 290.0,
+            "attack_speed": 1.65,
+            "proj_speed": 20.0,
+            "splash_radius": 62.0
+        },
+        "effects": [
+            "burn",
+            "slow",
+            "bleed"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.55,
+            "damage_bonus": 34.0
+        },
+        "appearance": {
+            "shape": "hexagon",
+            "barrel_style": "dual",
+            "aura_style": "ring",
+            "color": "#00d2d3",
+            "secondary_color": "#ff9f43",
+            "size": 27
+        },
+        "cost": 940,
+        "damage": 126.0,
+        "range": 290.0,
+        "attack_speed": 1.65,
+        "splash_radius": 62.0,
+        "color": "#00d2d3",
+        "secondary_color": "#ff9f43",
+        "shape": "hexagon",
+        "barrel_style": "dual",
+        "aura_style": "ring",
+        "size": 27
+    },
+    "nova_tower": {
+        "name": "Nova Cataclysm",
+        "type": "ultimate",
+        "tier": 3,
+        "elements": [
+            "fire",
+            "nature",
+            "light"
+        ],
+        "target_type": "both",
+        "aura_buff": {
+            "stat": "damage",
+            "bonus": 0.22,
+            "radius": 190
+        },
+        "description": "🔥🌿☀️ [3-Element] โนวาเพลิงสุริยะ ระเบิดวงกว้าง Burn + Shock + Vulnerable + ออร่าบัฟดาเมจป้อมรอบข้าง +22%!",
+        "stats": {
+            "cost": 980,
+            "damage": 152.0,
+            "range": 245.0,
+            "attack_speed": 1.3,
+            "proj_speed": 18.0,
+            "splash_radius": 105.0
+        },
+        "effects": [
+            "burn",
+            "shock",
+            "vulnerable"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.55,
+            "damage_bonus": 40.0
+        },
+        "appearance": {
+            "shape": "star",
+            "barrel_style": "tesla",
+            "aura_style": "flame",
+            "color": "#ff6b35",
+            "secondary_color": "#fff200",
+            "size": 27
+        },
+        "cost": 980,
+        "damage": 152.0,
+        "range": 245.0,
+        "attack_speed": 1.3,
+        "splash_radius": 105.0,
+        "color": "#ff6b35",
+        "secondary_color": "#fff200",
+        "shape": "star",
+        "barrel_style": "tesla",
+        "aura_style": "flame",
+        "size": 27
+    },
+    "laser_tower": {
+        "name": "Void-Laser Obelisk",
+        "type": "ultimate",
+        "tier": 3,
+        "elements": [
+            "earth",
+            "light",
+            "dark"
+        ],
+        "target_type": "both",
+        "description": "🪨☀️🌑 [3-Element] เสาเลเซอร์สุริยุปราคา ยิงลำแสงทะลุระยะไกลมาก Shock + Vulnerable + Poison + Stun ทั้งบกและอากาศ!",
+        "stats": {
+            "cost": 1020,
+            "damage": 210.0,
+            "range": 315.0,
+            "attack_speed": 1.15,
+            "proj_speed": 24.0,
+            "splash_radius": 48.0
+        },
+        "effects": [
+            "shock",
+            "vulnerable",
+            "poison",
+            "stun"
+        ],
+        "upgrades": {
+            "max_level": 5,
+            "cost_multiplier": 1.56,
+            "damage_bonus": 48.0
+        },
+        "appearance": {
+            "shape": "diamond",
+            "barrel_style": "prism",
+            "aura_style": "electric",
+            "color": "#a55eea",
+            "secondary_color": "#ffeaa7",
+            "size": 27
+        },
+        "cost": 1020,
+        "damage": 210.0,
+        "range": 315.0,
+        "attack_speed": 1.15,
+        "splash_radius": 48.0,
+        "color": "#a55eea",
+        "secondary_color": "#ffeaa7",
+        "shape": "diamond",
+        "barrel_style": "prism",
+        "aura_style": "electric",
+        "size": 27
     }
 }

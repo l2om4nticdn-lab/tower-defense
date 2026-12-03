@@ -3,6 +3,7 @@
         "number": 1,
         "element": "nature",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "normal_enemy": 9
         },
@@ -10,12 +11,13 @@
             "Element: NATURE"
         ],
         "boss": null,
-        "reward": 158
+        "reward": 137
     },
     "wave_2": {
         "number": 2,
         "element": "fire",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "fast_enemy": 11
         },
@@ -23,25 +25,28 @@
             "Element: FIRE"
         ],
         "boss": null,
-        "reward": 206
+        "reward": 179
     },
     "wave_3": {
         "number": 3,
         "element": "water",
         "move_type": "ground",
+        "trait": "armored",
         "enemies": {
             "water_elemental": 13
         },
         "special_events": [
-            "Element: WATER"
+            "Element: WATER",
+            "🛡️ Armored"
         ],
         "boss": null,
-        "reward": 254
+        "reward": 221
     },
     "wave_4": {
         "number": 4,
         "element": "earth",
         "move_type": "air",
+        "trait": null,
         "enemies": {
             "wind_hawk": 10
         },
@@ -51,12 +56,13 @@
             "+1 Wood"
         ],
         "boss": null,
-        "reward": 302
+        "reward": 263
     },
     "wave_5": {
         "number": 5,
         "element": "light",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "light_seraph": 17
         },
@@ -64,42 +70,47 @@
             "Element: LIGHT",
             "Elemental Boss"
         ],
-        "boss": "light_archon",
-        "reward": 700
+        "boss": "forest_titan",
+        "reward": 610
     },
     "wave_6": {
         "number": 6,
         "element": "dark",
         "move_type": "ground",
+        "trait": "spellshield",
         "enemies": {
             "armored_knight": 19,
             "void_stalker": 3
         },
         "special_events": [
-            "Element: DARK"
+            "Element: DARK",
+            "✨ Spellshield"
         ],
         "boss": null,
-        "reward": 398
+        "reward": 347
     },
     "wave_7": {
         "number": 7,
         "element": "nature",
         "move_type": "ground",
+        "trait": "spellshield",
         "enemies": {
             "normal_enemy": 21,
             "troll_berserker": 3
         },
         "special_events": [
             "Element: NATURE",
+            "✨ Spellshield",
             "Faster Spawn"
         ],
         "boss": null,
-        "reward": 446
+        "reward": 389
     },
     "wave_8": {
         "number": 8,
         "element": "fire",
         "move_type": "air",
+        "trait": null,
         "enemies": {
             "wind_hawk": 16
         },
@@ -109,26 +120,29 @@
             "+1 Wood"
         ],
         "boss": null,
-        "reward": 494
+        "reward": 431
     },
     "wave_9": {
         "number": 9,
         "element": "water",
         "move_type": "ground",
+        "trait": "mechanical",
         "enemies": {
             "water_elemental": 25,
             "tank_enemy": 3
         },
         "special_events": [
-            "Element: WATER"
+            "Element: WATER",
+            "⚙️ Mechanical"
         ],
         "boss": null,
-        "reward": 542
+        "reward": 473
     },
     "wave_10": {
         "number": 10,
         "element": "earth",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "tank_enemy": 27,
             "light_seraph": 3
@@ -138,71 +152,80 @@
             "Elemental Boss"
         ],
         "boss": "sand_emperor",
-        "reward": 1180
+        "reward": 1030
     },
     "wave_11": {
         "number": 11,
         "element": "light",
         "move_type": "ground",
+        "trait": "undead",
         "enemies": {
             "light_seraph": 29,
             "armored_knight": 3
         },
         "special_events": [
-            "Element: LIGHT"
+            "Element: LIGHT",
+            "💀 Undead"
         ],
         "boss": null,
-        "reward": 638
+        "reward": 557
     },
     "wave_12": {
         "number": 12,
         "element": "dark",
         "move_type": "air",
+        "trait": "haste",
         "enemies": {
             "void_stalker": 22
         },
         "special_events": [
             "Element: DARK",
             "AIR WAVE",
+            "⚡ Haste",
             "+1 Wood"
         ],
         "boss": null,
-        "reward": 686
+        "reward": 599
     },
     "wave_13": {
         "number": 13,
         "element": "nature",
         "move_type": "ground",
+        "trait": "haste",
         "enemies": {
             "normal_enemy": 33,
             "troll_berserker": 6,
             "fast_enemy": 4
         },
         "special_events": [
-            "Element: NATURE"
+            "Element: NATURE",
+            "⚡ Haste"
         ],
         "boss": null,
-        "reward": 734
+        "reward": 641
     },
     "wave_14": {
         "number": 14,
         "element": "fire",
         "move_type": "ground",
+        "trait": "armored",
         "enemies": {
             "fast_enemy": 35,
             "water_elemental": 4
         },
         "special_events": [
             "Element: FIRE",
+            "🛡️ Armored",
             "Faster Spawn"
         ],
         "boss": null,
-        "reward": 782
+        "reward": 683
     },
     "wave_15": {
         "number": 15,
         "element": "water",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "water_elemental": 37,
             "tank_enemy": 5
@@ -212,12 +235,13 @@
             "Elemental Boss"
         ],
         "boss": "frost_wyrm",
-        "reward": 1660
+        "reward": 1450
     },
     "wave_16": {
         "number": 16,
         "element": "earth",
         "move_type": "air",
+        "trait": null,
         "enemies": {
             "void_stalker": 28
         },
@@ -227,56 +251,63 @@
             "+1 Wood"
         ],
         "boss": null,
-        "reward": 878
+        "reward": 767
     },
     "wave_17": {
         "number": 17,
         "element": "light",
         "move_type": "ground",
+        "trait": "splitting",
         "enemies": {
             "light_seraph": 41,
             "armored_knight": 5
         },
         "special_events": [
-            "Element: LIGHT"
+            "Element: LIGHT",
+            "🧬 Splitting"
         ],
         "boss": null,
-        "reward": 926
+        "reward": 809
     },
     "wave_18": {
         "number": 18,
         "element": "dark",
         "move_type": "ground",
+        "trait": "spellshield",
         "enemies": {
             "armored_knight": 42,
             "void_stalker": 9,
             "normal_enemy": 6
         },
         "special_events": [
-            "Element: DARK"
+            "Element: DARK",
+            "✨ Spellshield"
         ],
         "boss": null,
-        "reward": 974
+        "reward": 851
     },
     "wave_19": {
         "number": 19,
         "element": "nature",
         "move_type": "ground",
+        "trait": "spellshield",
         "enemies": {
             "normal_enemy": 42,
             "troll_berserker": 9,
             "fast_enemy": 6
         },
         "special_events": [
-            "Element: NATURE"
+            "Element: NATURE",
+            "✨ Spellshield"
         ],
         "boss": null,
-        "reward": 1022
+        "reward": 893
     },
     "wave_20": {
         "number": 20,
         "element": "fire",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "fast_enemy": 42,
             "water_elemental": 6
@@ -287,27 +318,30 @@
             "Elemental Boss"
         ],
         "boss": "dragon_boss",
-        "reward": 2140
+        "reward": 1870
     },
     "wave_21": {
         "number": 21,
         "element": "water",
         "move_type": "ground",
+        "trait": "mechanical",
         "enemies": {
             "water_elemental": 42,
             "tank_enemy": 7
         },
         "special_events": [
             "Element: WATER",
+            "⚙️ Mechanical",
             "Faster Spawn"
         ],
         "boss": null,
-        "reward": 1118
+        "reward": 977
     },
     "wave_22": {
         "number": 22,
         "element": "earth",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "tank_enemy": 42,
             "light_seraph": 7
@@ -316,41 +350,46 @@
             "Element: EARTH"
         ],
         "boss": null,
-        "reward": 1166
+        "reward": 1019
     },
     "wave_23": {
         "number": 23,
         "element": "light",
         "move_type": "ground",
+        "trait": "undead",
         "enemies": {
             "light_seraph": 42,
             "armored_knight": 7
         },
         "special_events": [
-            "Element: LIGHT"
+            "Element: LIGHT",
+            "💀 Undead"
         ],
         "boss": null,
-        "reward": 1214
+        "reward": 1061
     },
     "wave_24": {
         "number": 24,
         "element": "dark",
         "move_type": "air",
+        "trait": "haste",
         "enemies": {
             "void_stalker": 30
         },
         "special_events": [
             "Element: DARK",
             "AIR WAVE",
+            "⚡ Haste",
             "+1 Wood"
         ],
         "boss": null,
-        "reward": 1262
+        "reward": 1103
     },
     "wave_25": {
         "number": 25,
         "element": "nature",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "normal_enemy": 42,
             "troll_berserker": 12,
@@ -360,13 +399,14 @@
             "Element: NATURE",
             "Elemental Boss"
         ],
-        "boss": "forest_titan",
-        "reward": 2620
+        "boss": "light_archon",
+        "reward": 2290
     },
     "wave_26": {
         "number": 26,
         "element": "fire",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "fast_enemy": 42,
             "water_elemental": 8
@@ -375,56 +415,63 @@
             "Element: FIRE"
         ],
         "boss": null,
-        "reward": 1358
+        "reward": 1187
     },
     "wave_27": {
         "number": 27,
         "element": "water",
         "move_type": "ground",
+        "trait": "armored",
         "enemies": {
             "water_elemental": 42,
             "tank_enemy": 9
         },
         "special_events": [
-            "Element: WATER"
+            "Element: WATER",
+            "🛡️ Armored"
         ],
         "boss": null,
-        "reward": 1406
+        "reward": 1229
     },
     "wave_28": {
         "number": 28,
         "element": "earth",
         "move_type": "air",
+        "trait": "splitting",
         "enemies": {
             "void_stalker": 30
         },
         "special_events": [
             "Element: EARTH",
             "AIR WAVE",
+            "🧬 Splitting",
             "+1 Wood",
             "Faster Spawn"
         ],
         "boss": null,
-        "reward": 1454
+        "reward": 1271
     },
     "wave_29": {
         "number": 29,
         "element": "light",
         "move_type": "ground",
+        "trait": "splitting",
         "enemies": {
             "light_seraph": 42,
             "armored_knight": 9
         },
         "special_events": [
-            "Element: LIGHT"
+            "Element: LIGHT",
+            "🧬 Splitting"
         ],
         "boss": null,
-        "reward": 1502
+        "reward": 1313
     },
     "wave_30": {
         "number": 30,
         "element": "dark",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "armored_knight": 42,
             "void_stalker": 15,
@@ -435,27 +482,30 @@
             "Elemental Boss"
         ],
         "boss": "void_overlord",
-        "reward": 3100
+        "reward": 2710
     },
     "wave_31": {
         "number": 31,
         "element": "nature",
         "move_type": "ground",
+        "trait": "spellshield",
         "enemies": {
             "normal_enemy": 42,
             "troll_berserker": 15,
             "fast_enemy": 10
         },
         "special_events": [
-            "Element: NATURE"
+            "Element: NATURE",
+            "✨ Spellshield"
         ],
         "boss": null,
-        "reward": 1598
+        "reward": 1397
     },
     "wave_32": {
         "number": 32,
         "element": "fire",
         "move_type": "air",
+        "trait": null,
         "enemies": {
             "light_seraph": 30
         },
@@ -465,26 +515,29 @@
             "+1 Wood"
         ],
         "boss": null,
-        "reward": 1646
+        "reward": 1439
     },
     "wave_33": {
         "number": 33,
         "element": "water",
         "move_type": "ground",
+        "trait": "mechanical",
         "enemies": {
             "water_elemental": 42,
             "tank_enemy": 11
         },
         "special_events": [
-            "Element: WATER"
+            "Element: WATER",
+            "⚙️ Mechanical"
         ],
         "boss": null,
-        "reward": 1694
+        "reward": 1481
     },
     "wave_34": {
         "number": 34,
         "element": "earth",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "tank_enemy": 42,
             "light_seraph": 11
@@ -493,12 +546,13 @@
             "Element: EARTH"
         ],
         "boss": null,
-        "reward": 1742
+        "reward": 1523
     },
     "wave_35": {
         "number": 35,
         "element": "light",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "light_seraph": 42,
             "armored_knight": 11
@@ -508,43 +562,48 @@
             "Elemental Boss",
             "Faster Spawn"
         ],
-        "boss": "light_archon",
-        "reward": 3580
+        "boss": "forest_titan",
+        "reward": 3130
     },
     "wave_36": {
         "number": 36,
         "element": "dark",
         "move_type": "air",
+        "trait": "haste",
         "enemies": {
             "void_stalker": 30
         },
         "special_events": [
             "Element: DARK",
             "AIR WAVE",
+            "⚡ Haste",
             "+1 Wood"
         ],
         "boss": null,
-        "reward": 1838
+        "reward": 1607
     },
     "wave_37": {
         "number": 37,
         "element": "nature",
         "move_type": "ground",
+        "trait": "haste",
         "enemies": {
             "normal_enemy": 42,
             "troll_berserker": 18,
             "fast_enemy": 12
         },
         "special_events": [
-            "Element: NATURE"
+            "Element: NATURE",
+            "⚡ Haste"
         ],
         "boss": null,
-        "reward": 1886
+        "reward": 1649
     },
     "wave_38": {
         "number": 38,
         "element": "fire",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "fast_enemy": 42,
             "water_elemental": 12
@@ -553,26 +612,29 @@
             "Element: FIRE"
         ],
         "boss": null,
-        "reward": 1934
+        "reward": 1691
     },
     "wave_39": {
         "number": 39,
         "element": "water",
         "move_type": "ground",
+        "trait": "armored",
         "enemies": {
             "water_elemental": 42,
             "tank_enemy": 13
         },
         "special_events": [
-            "Element: WATER"
+            "Element: WATER",
+            "🛡️ Armored"
         ],
         "boss": null,
-        "reward": 1982
+        "reward": 1733
     },
     "wave_40": {
         "number": 40,
         "element": "earth",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "tank_enemy": 42,
             "light_seraph": 13
@@ -583,26 +645,29 @@
             "Elemental Boss"
         ],
         "boss": "sand_emperor",
-        "reward": 4060
+        "reward": 3550
     },
     "wave_41": {
         "number": 41,
         "element": "light",
         "move_type": "ground",
+        "trait": "splitting",
         "enemies": {
             "light_seraph": 42,
             "armored_knight": 13
         },
         "special_events": [
-            "Element: LIGHT"
+            "Element: LIGHT",
+            "🧬 Splitting"
         ],
         "boss": null,
-        "reward": 2078
+        "reward": 1817
     },
     "wave_42": {
         "number": 42,
         "element": "dark",
         "move_type": "ground",
+        "trait": "spellshield",
         "enemies": {
             "armored_knight": 42,
             "void_stalker": 21,
@@ -610,30 +675,34 @@
         },
         "special_events": [
             "Element: DARK",
+            "✨ Spellshield",
             "Faster Spawn"
         ],
         "boss": null,
-        "reward": 2126
+        "reward": 1859
     },
     "wave_43": {
         "number": 43,
         "element": "nature",
         "move_type": "ground",
+        "trait": "spellshield",
         "enemies": {
             "normal_enemy": 42,
             "troll_berserker": 21,
             "fast_enemy": 14
         },
         "special_events": [
-            "Element: NATURE"
+            "Element: NATURE",
+            "✨ Spellshield"
         ],
         "boss": null,
-        "reward": 2174
+        "reward": 1901
     },
     "wave_44": {
         "number": 44,
         "element": "fire",
         "move_type": "air",
+        "trait": null,
         "enemies": {
             "light_seraph": 30
         },
@@ -643,12 +712,13 @@
             "+1 Wood"
         ],
         "boss": null,
-        "reward": 2222
+        "reward": 1943
     },
     "wave_45": {
         "number": 45,
         "element": "water",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "water_elemental": 42,
             "tank_enemy": 15
@@ -658,12 +728,13 @@
             "Elemental Boss"
         ],
         "boss": "frost_wyrm",
-        "reward": 4540
+        "reward": 3970
     },
     "wave_46": {
         "number": 46,
         "element": "earth",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "tank_enemy": 42,
             "light_seraph": 15
@@ -672,41 +743,46 @@
             "Element: EARTH"
         ],
         "boss": null,
-        "reward": 2318
+        "reward": 2027
     },
     "wave_47": {
         "number": 47,
         "element": "light",
         "move_type": "ground",
+        "trait": "undead",
         "enemies": {
             "light_seraph": 42,
             "armored_knight": 15
         },
         "special_events": [
-            "Element: LIGHT"
+            "Element: LIGHT",
+            "💀 Undead"
         ],
         "boss": null,
-        "reward": 2366
+        "reward": 2069
     },
     "wave_48": {
         "number": 48,
         "element": "dark",
         "move_type": "air",
+        "trait": "haste",
         "enemies": {
             "void_stalker": 30
         },
         "special_events": [
             "Element: DARK",
             "AIR WAVE",
+            "⚡ Haste",
             "+1 Wood"
         ],
         "boss": null,
-        "reward": 2414
+        "reward": 2111
     },
     "wave_49": {
         "number": 49,
         "element": "nature",
         "move_type": "ground",
+        "trait": "haste",
         "enemies": {
             "normal_enemy": 42,
             "troll_berserker": 24,
@@ -714,15 +790,17 @@
         },
         "special_events": [
             "Element: NATURE",
+            "⚡ Haste",
             "Faster Spawn"
         ],
         "boss": null,
-        "reward": 2462
+        "reward": 2153
     },
     "wave_50": {
         "number": 50,
         "element": "fire",
         "move_type": "ground",
+        "trait": null,
         "enemies": {
             "fast_enemy": 42,
             "water_elemental": 16
@@ -732,6 +810,6 @@
             "Elemental Boss"
         ],
         "boss": "dragon_boss",
-        "reward": 5020
+        "reward": 4390
     }
 }

@@ -16,7 +16,9 @@ class WebSoundManager {
     this._bgmTimer = null;
     this._bgmStep = 0;
     this._bgmNextTime = 0;
+    this._iosWarmedUp = false;
     this._initBgmThemes();
+    this._installMobileUnlockHooks();
     this.cooldownMs = {
       shoot_basic: 55,
       shoot_sniper: 90,
@@ -98,22 +100,72 @@ class WebSoundManager {
     };
   }
 
+  _installMobileUnlockHooks() {
+    if (typeof window === 'undefined') return;
+    const onGesture = () => {
+      this.unlock();
+    };
+    // iOS Safari requires touchend/touchstart/click (not just pointerdown once!)
+    for (const evt of ['touchstart', 'touchend', 'pointerdown', 'click', 'keydown']) {
+      window.addEventListener(evt, onGesture, { passive: true, capture: true });
+    }
+    window.addEventListener('pageshow', () => {
+      if (this.ctx && this.ctx.state !== 'running') {
+        this.ctx.resume().then(() => this._ensureBgmScheduler()).catch(() => {});
+      }
+    });
+  }
+
   unlock() {
     try {
+      // iOS 17+ Safari: allow game audio even when hardware silent switch is toggled
+      if (typeof navigator !== 'undefined' && navigator.audioSession) {
+        try { navigator.audioSession.type = 'playback'; } catch (_) {}
+      }
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       if (!this.ctx) {
-        this.ctx = new AudioCtx();
+        try {
+          this.ctx = new AudioCtx({ latencyHint: 'interactive' });
+        } catch (_) {
+          this.ctx = new AudioCtx();
+        }
         this.bgmMaster = this.ctx.createGain();
         this.bgmMaster.gain.value = this.bgmEnabled ? this.bgmVolume * 0.42 : 0;
         this.bgmMaster.connect(this.ctx.destination);
-        const len = this.ctx.sampleRate * 0.5;
+        const len = Math.max(2048, Math.floor(this.ctx.sampleRate * 0.5));
         this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const data = this.noiseBuffer.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        this.ctx.onstatechange = () => {
+          if (this.ctx && this.ctx.state === 'running' && this.bgmEnabled) {
+            this._ensureBgmScheduler();
+          }
+        };
       }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().then(() => this._ensureBgmScheduler()).catch(() => {});
+      // Synchronous 1-sample silent warm-up buffer (required by iOS WebKit to unlock hardware output)
+      if (!this._iosWarmedUp || this.ctx.state !== 'running') {
+        try {
+          const buf = this.ctx.createBuffer(1, 1, 22050);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(this.ctx.destination);
+          if (src.start) src.start(0);
+          else if (src.noteOn) src.noteOn(0);
+          this._iosWarmedUp = true;
+        } catch (_) {}
+      }
+      // Resume both 'suspended' AND iOS 'interrupted' states
+      if (this.ctx.state !== 'running') {
+        const p = this.ctx.resume();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (this.bgmMaster && this.ctx) {
+              this.bgmMaster.gain.setValueAtTime(this.bgmEnabled ? this.bgmVolume * 0.42 : 0, this.ctx.currentTime);
+            }
+            this._ensureBgmScheduler();
+          }).catch(() => {});
+        }
       } else {
         this._ensureBgmScheduler();
       }
@@ -205,9 +257,16 @@ class WebSoundManager {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
           this._stopBgmScheduler();
-        } else if (this.bgmEnabled && this.ctx && this.ctx.state === 'running') {
-          this._bgmNextTime = this.ctx.currentTime + 0.05;
-          this._ensureBgmScheduler();
+        } else if (this.bgmEnabled && this.ctx) {
+          if (this.ctx.state !== 'running') {
+            this.ctx.resume().then(() => {
+              this._bgmNextTime = this.ctx.currentTime + 0.05;
+              this._ensureBgmScheduler();
+            }).catch(() => {});
+          } else {
+            this._bgmNextTime = this.ctx.currentTime + 0.05;
+            this._ensureBgmScheduler();
+          }
         }
       });
     }
@@ -382,7 +441,22 @@ class WebSoundManager {
   play(name) {
     if (!this.enabled || this.volume <= 0.001) return;
     this.unlock();
-    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (!this.ctx) return;
+    if (this.ctx.state !== 'running') {
+      // On mobile first-tap, resume() finishes a few ms later — schedule UI/action SFX once running
+      if (name === 'ui_click' || name === 'build' || name === 'upgrade' || name === 'combine' || name === 'wave_start') {
+        const p = this.ctx.resume();
+        if (p && typeof p.then === 'function') {
+          p.then(() => this._playImmediate(name)).catch(() => {});
+        }
+      }
+      return;
+    }
+    this._playImmediate(name);
+  }
+
+  _playImmediate(name) {
+    if (!this.enabled || this.volume <= 0.001 || !this.ctx || this.ctx.state !== 'running') return;
 
     const spec = this._specs[name];
     if (!spec) return;

@@ -10,12 +10,35 @@
   const PLAY_MIN_Y = 55;
   const PLAY_MAX_Y = 740;
   const GRID_SIZE = 40;
-  const TARGET_MODES = ['first', 'strong', 'weak', 'close'];
+  const TARGET_MODES = ['first', 'strong', 'weak', 'close', 'undebuffed'];
   const ELEMENT_ORDER = ['fire', 'water', 'nature', 'earth', 'light', 'dark'];
+  const TRIPLE_TOWER_IDS = ['polar_tower', 'impulse_tower', 'nova_tower', 'laser_tower'];
   const STORAGE_SETTINGS_KEY = 'td_advanced_web_settings_v1';
   const STORAGE_CLEARED_KEY = 'td_advanced_web_cleared_v1';
+  const STORAGE_STARS_KEY = 'td_advanced_web_stars_v1';
   const STORAGE_PROFILES_KEY = 'td_advanced_email_profiles_v1';
   const STORAGE_ACTIVE_EMAIL_KEY = 'td_advanced_active_email_v1';
+  const STORAGE_TUTORIAL_KEY = 'td_advanced_tutorial_done_v1';
+
+  const ELEMENT_COUNTERED_BY = {
+    nature: 'fire', fire: 'water', water: 'light',
+    earth: 'nature', light: 'dark', dark: 'earth'
+  };
+
+  const WAVE_TRAIT_META = {
+    haste:       { icon: '⚡', label: 'Haste',       tip: '+25% Move Speed' },
+    armored:     { icon: '🛡️', label: 'Armored',     tip: '+40 Armor (Use Magic/DoT)' },
+    splitting:   { icon: '🧬', label: 'Splitting',   tip: 'Splits into 2 mini-units on death' },
+    spellshield: { icon: '✨', label: 'Spellshield', tip: '+45 Magic Resist (Use Physical)' },
+    mechanical:  { icon: '⚙️', label: 'Mechanical',  tip: 'Immune to Slow/Stun/Freeze' },
+    undead:      { icon: '💀', label: 'Undead',      tip: 'Revives once at 40% HP' }
+  };
+
+  const COMMANDER_SKILLS = {
+    meteor:     { id: 'meteor',     name: 'Meteor Strike', icon: '☄️', cd: 28, radius: 120, color: '#ff6b35', key: 'q' },
+    nova:       { id: 'nova',       name: 'Frost Nova',    icon: '❄️', cd: 24, radius: 145, color: '#5ce1ff', key: 'e' },
+    overcharge: { id: 'overcharge', name: 'Overcharge',    icon: '⚡', cd: 32, radius: 185, color: '#ffe066', key: 'v' }
+  };
 
   const ELEMENT_INFUSION_SPECS = {
     fire:   { label: 'Fire',   effect: 'burn',       color: '#ff5a28', sec: '#ffa502', desc: '🔥 เสริมธาตุไฟ: ติดสถานะเผาไหม้ Burn และชนะทาง Nature 1.5×' },
@@ -74,6 +97,10 @@
       type,
       elements: elements.map(e => String(e).toLowerCase()),
       target_type: String(raw.target_type || (type === 'cannon' ? 'ground' : 'both')).toLowerCase(),
+      aa_specialist: Boolean(raw.aa_specialist),
+      kinetic_distance_bonus: Boolean(raw.kinetic_distance_bonus),
+      tier: Number(raw.tier || 1),
+      aura_buff: raw.aura_buff ? { ...raw.aura_buff } : null,
       cost: Math.round(Number(stats.cost ?? raw.cost ?? 200)),
       damage: Number(stats.damage ?? raw.damage ?? 15),
       range: Number(stats.range ?? raw.range ?? 120),
@@ -115,6 +142,7 @@
       is_boss: isBoss,
       abilities: Array.isArray(raw.abilities) ? [...raw.abilities] : [],
       phases: Array.isArray(raw.phases) ? [...raw.phases] : [],
+      special_attacks: Array.isArray(raw.special_attacks) ? [...raw.special_attacks] : [],
       color: app.color || raw.color || '#e74c3c',
       secondary_color: app.secondary_color || raw.secondary_color || (isBoss ? '#ffd700' : '#ffffff'),
       shape: app.shape || raw.shape || 'circle',
@@ -135,7 +163,7 @@
   // ENTITIES: Enemy, Tower, Bullet
   // ==========================================
   class EnemyEntity {
-    constructor(path, rawData, healthMult = 1) {
+    constructor(path, rawData, healthMult = 1, waveTrait = null) {
       this.data = normalizeEnemy(rawData);
       this.path = path;
       this.pathIndex = 0;
@@ -145,11 +173,16 @@
       this.isBoss = this.data.is_boss;
       this.moveType = this.data.move_type || 'ground';
       this.name = this.data.name;
+      this.trait = this.isBoss ? null : (waveTrait || null);
+      this.revived = false;
+      this.justRevived = false;
+      this.isSplitChild = false;
       this.maxHealth = Math.max(1, this.data.health * healthMult);
       this.health = this.maxHealth;
-      this.baseSpeed = this.data.speed;
+      this.baseSpeed = this.data.speed * (this.trait === 'haste' ? 1.25 : 1.0);
       this.currentSpeed = this.baseSpeed;
-      this.armor = this.data.armor;
+      this.armor = this.data.armor + (this.trait === 'armored' ? 40 : 0);
+      this.magicResist = (this.data.magic_resist || 0) + (this.trait === 'spellshield' ? 45 : 0);
       this.reward = this.data.reward;
       this.size = this.data.size;
       this.canMove = true;
@@ -157,11 +190,16 @@
       this.effects = [];
       this.abilities = [...this.data.abilities];
       this.phases = [...this.data.phases];
+      this.specialAttacks = [...(this.data.special_attacks || [])];
       this.triggeredPhases = new Set();
       this.shieldCharges = this.abilities.includes('Magic Shield') ? 2 : 0;
       this.speedBurstTimer = 0;
       this.damageTakenMult = 1.0;
       this.hitFlash = 0;
+      this.ccImmunityTimer = 0;
+      this.ccCount = 0;
+      this.bossSkillCooldown = this.isBoss ? 220 : 0;
+      this.pendingBossEvent = null;
     }
 
     getProgress() {
@@ -170,13 +208,31 @@
       return this.pathIndex * 1000 - Math.hypot(nxt[0] - this.x, nxt[1] - this.y);
     }
 
-    applyEffect(name, effectsCatalog) {
+    applyEffect(name, effectsCatalog, opts = {}) {
+      // Mechanical trait is immune to movement CC
+      if (this.trait === 'mechanical' && (name === 'slow' || name === 'stun' || name === 'freeze' || name === 'confuse')) {
+        return false;
+      }
       const cfg = (effectsCatalog && effectsCatalog[name]) || {};
       const existing = this.effects.find(e => e.type === name);
-      const duration = Number(cfg.duration ?? (name === 'stun' ? 1.1 : name === 'freeze' ? 2.0 : 3.2));
+      let duration = Number(cfg.duration ?? (name === 'stun' ? 1.1 : name === 'freeze' ? 2.0 : 3.2));
       const dpt = Number(cfg.damage_per_tick ?? (name === 'burn' ? 8 : name === 'bleed' ? 7 : name === 'poison' ? 6 : name === 'shock' ? 10 : 0));
       const tps = Number(cfg.ticks_per_second ?? 2.0);
       const slowPct = name === 'slow' ? Math.min(0.85, Number(cfg.strength ?? 45) / 100) : 0;
+
+      // Hard CC (Stun / Freeze): Proc chance + Diminishing Returns + Boss Resistance (no perma-lock!)
+      if (name === 'stun' || name === 'freeze') {
+        if (!opts.force && this.ccImmunityTimer > 0) return false;
+        if (!opts.force) {
+          const chance = name === 'freeze' ? (opts.highProc ? 0.45 : 0.30) : (opts.highProc ? 0.52 : 0.38);
+          if (Math.random() > chance) return false;
+        }
+        const dr = Math.pow(0.7, Math.min(3, this.ccCount));
+        const bossMult = this.isBoss ? 0.36 : 1.0;
+        duration = Math.max(0.28, duration * dr * bossMult);
+        this.ccCount++;
+        this.ccImmunityTimer = duration + (this.isBoss ? 3.2 : 1.3);
+      }
 
       if (existing) {
         existing.remaining = Math.max(existing.remaining, duration);
@@ -192,23 +248,34 @@
           stacks: 1
         });
       }
+      return true;
     }
 
-    takeDamage(dmg, applyArmor = true) {
+    takeDamage(dmg, damageType = 'physical') {
       if (!this.alive) return 0;
+      const mode = damageType === true ? 'physical' : (damageType === false ? 'true' : String(damageType || 'physical'));
       let actual = dmg;
-      if (applyArmor && this.shieldCharges > 0) {
+      if (mode !== 'true' && this.shieldCharges > 0) {
         this.shieldCharges -= 1;
         actual *= 0.25;
       }
-      if (applyArmor) {
+      if (mode === 'physical') {
         actual *= 100 / (100 + Math.max(0, this.armor));
+      } else if (mode === 'magic') {
+        actual *= 100 / (100 + Math.max(0, this.magicResist));
       }
       actual *= this.damageTakenMult;
       const before = this.health;
       this.health -= actual;
       this.hitFlash = 4;
       if (this.health <= 0) {
+        if (this.trait === 'undead' && !this.revived && !this.isBoss) {
+          this.revived = true;
+          this.justRevived = true;
+          this.health = Math.max(1, this.maxHealth * 0.4);
+          this.effects = [];
+          return Math.max(0, before);
+        }
         this.health = 0;
         this.alive = false;
       }
@@ -225,6 +292,7 @@
       this.damageTakenMult = 1.0;
       let dotDmg = 0;
       const dt = 1 / 60;
+      if (this.ccImmunityTimer > 0) this.ccImmunityTimer = Math.max(0, this.ccImmunityTimer - dt);
 
       for (let i = this.effects.length - 1; i >= 0; i--) {
         const ef = this.effects[i];
@@ -241,23 +309,35 @@
         else if (ef.type === 'vulnerable') this.damageTakenMult = 1.35;
         if (ef.remaining <= 0) this.effects.splice(i, 1);
       }
-      if (dotDmg > 0) this.takeDamage(dotDmg, false);
+      if (dotDmg > 0) this.takeDamage(dotDmg, 'true');
       if (!this.alive) return false;
 
-      // Boss phases & abilities
+      // Boss phases & abilities (fixed: Magic Shield actually grants +4 charges!)
       const hpPct = (this.health / this.maxHealth) * 100;
       this.phases.forEach((ph, idx) => {
         if (!this.triggeredPhases.has(idx) && hpPct > 0 && hpPct <= Number(ph.hp_threshold || 0)) {
           this.triggeredPhases.add(idx);
-          if (ph.new_ability && !this.abilities.includes(ph.new_ability)) {
-            this.abilities.push(ph.new_ability);
+          if (ph.new_ability) {
+            if (!this.abilities.includes(ph.new_ability)) this.abilities.push(ph.new_ability);
+            if (ph.new_ability === 'Magic Shield') this.shieldCharges += 4;
           }
-          this.baseSpeed *= 1.12;
+          this.baseSpeed *= 1.1;
+          this.pendingBossEvent = { type: 'phase', label: ph.new_ability || 'Enrage', x: this.x, y: this.y };
         }
       });
 
+      // Active Boss Special Attacks on cooldown
+      if (this.isBoss && this.specialAttacks.length > 0 && this.canMove) {
+        this.bossSkillCooldown--;
+        if (this.bossSkillCooldown <= 0) {
+          this.bossSkillCooldown = 340; // ~5.6s between special attacks
+          const atk = this.specialAttacks[Math.floor(Math.random() * this.specialAttacks.length)];
+          this.pendingBossEvent = { type: 'special', attack: atk, x: this.x, y: this.y };
+        }
+      }
+
       if (this.abilities.includes('Regeneration') && this.health < this.maxHealth) {
-        this.health = Math.min(this.maxHealth, this.health + (this.maxHealth * 0.012) / 60);
+        this.health = Math.min(this.maxHealth, this.health + (this.maxHealth * 0.01) / 60);
       }
 
       this.currentSpeed = this.baseSpeed * speedMult * (this.isBoss ? 0.72 : 1.0);
@@ -308,16 +388,29 @@
       this.recoil = 0;
       this.buildAnim = 30;
       this.refundRatio = refundRatio;
+      this.investedCost = this.data.cost;
+      this.spotBonus = null; // 'range' | 'damage' | null
+      this.auraDmgMult = 1.0;
+      this.auraSpdMult = 1.0;
+      this.overchargeTimer = 0;
+      this.disabledTimer = 0;
     }
 
+    get damageType() {
+      return ['magic', 'hybrid', 'ultimate'].includes(this.data.type) ? 'magic' : 'physical';
+    }
     get damage() {
-      return this.data.damage + (this.level - 1) * Number(this.data.upgrades.damage_bonus ?? 5);
+      const base = this.data.damage + (this.level - 1) * Number(this.data.upgrades.damage_bonus ?? 5);
+      const spotMult = this.spotBonus === 'damage' ? 1.15 : 1.0;
+      return base * spotMult * this.auraDmgMult;
     }
     get range() {
-      return this.data.range + (this.level - 1) * 12;
+      const base = this.data.range + (this.level - 1) * 12;
+      return base * (this.spotBonus === 'range' ? 1.15 : 1.0);
     }
     get attackSpeed() {
-      return this.data.attack_speed * (1 + (this.level - 1) * 0.12);
+      const base = this.data.attack_speed * (1 + (this.level - 1) * 0.12);
+      return base * this.auraSpdMult * (this.overchargeTimer > 0 ? 1.5 : 1.0);
     }
     get splashRadius() {
       return this.data.splash_radius > 0 ? this.data.splash_radius + (this.level - 1) * 5 : 0;
@@ -327,12 +420,7 @@
       return Math.floor(this.data.cost * Math.pow(mult, this.level - 1) * 0.6);
     }
     get sellValue() {
-      const mult = Number(this.data.upgrades.cost_multiplier ?? 1.5);
-      let spent = this.data.cost;
-      for (let lv = 1; lv < this.level; lv++) {
-        spent += Math.floor(this.data.cost * Math.pow(mult, lv - 1) * 0.6);
-      }
-      return Math.floor(spent * this.refundRatio);
+      return Math.floor(Math.max(this.data.cost, this.investedCost) * this.refundRatio);
     }
 
     canUpgrade() { return this.level < this.maxLevel; }
@@ -356,6 +444,18 @@
         inRange.sort((a, b) => (a.e.health - b.e.health) || (b.e.getProgress() - a.e.getProgress()));
       } else if (this.targetMode === 'close') {
         inRange.sort((a, b) => a.d - b.d);
+      } else if (this.targetMode === 'undebuffed') {
+        const myEffs = (this.data.effects || []).map(x => String(x).toLowerCase());
+        const score = (en) => {
+          const active = new Set((en.effects || []).map(ef => ef.type));
+          if (myEffs.length) {
+            let missing = 0;
+            for (const me of myEffs) if (!active.has(me)) missing++;
+            return missing;
+          }
+          return active.size === 0 ? 1 : 0;
+        };
+        inRange.sort((a, b) => (score(b.e) - score(a.e)) || (b.e.getProgress() - a.e.getProgress()));
       } else {
         inRange.sort((a, b) => b.e.getProgress() - a.e.getProgress());
       }
@@ -388,32 +488,46 @@
       this.renderer = new window.WebRenderer();
       this.vfx = new window.WebVFX(LOGICAL_W, LOGICAL_H);
       this.sound = new window.WebSoundManager(true, 0.7);
+      this.cloud = typeof window.WebCloudManager === 'function' ? new window.WebCloudManager() : null;
+      this.tutorialDone = this._loadTutorialDone();
+      this.tutorialStep = 0;
 
       this.data = {};
       this.clearedMaps = this._loadClearedMaps();
+      this.stageStars = this._loadStageStars();
       this.userSettings = this._loadUserSettings();
 
       this.currentMapId = 'stage_01';
       this.currentMapName = 'Stage 01';
       this.stageNumber = 1;
+      this.chapterNumber = 1;
       this.mapTheme = 'grassland';
       this.stageSelectPage = 0;
       this.hoveredMapId = 'stage_01';
 
       this.path = [];
       this.towerSpots = [];
+      this.bonusSpots = [];
       this.decorations = [];
       this.obstacles = [];
       this.towers = [];
       this.enemies = [];
       this.bullets = [];
 
-      this.money = 1000;
+      this.money = 450;
       this.health = 100;
-      this.elementBuildMode = true; // Classic Element TD: collect elements to choose build path!
+      this.maxHealthBase = 100;
+      this.elementMode = 'classic'; // 'classic' | 'random' | 'free'
+      this.elementBuildMode = true; // Derived from elementMode !== 'free'
       this.elementPoints = 0;
       this.elementLevels = { fire: 0, water: 0, nature: 0, earth: 0, light: 0, dark: 0 };
       this.bonusIncome = 0;
+      this.earlyCallCount = 0;
+      this.waveElapsedTicks = 0;
+      this.skillCooldowns = { meteor: 0, nova: 0, overcharge: 0 };
+      this.activeSkill = null;
+      this.selectedSpot = null;
+      this.unlockAllStages = false;
       this.bgmThemePref = 'auto'; // 'auto' | 'title' | 'grassland' | 'desert' | 'snow' | 'lava' | 'void' | 'boss'
       this.maxTowers = 20;
       this.camera = { zoom: 1.0, panX: 0, panY: 0 };
@@ -587,7 +701,9 @@
         allow_sell: this.allowSell,
         enable_boss: this.enableBoss,
         auto_wave: this.autoWave,
-        element_build_mode: this.elementBuildMode
+        element_mode: this.elementMode,
+        element_build_mode: this.elementBuildMode,
+        unlock_all_stages: this.unlockAllStages
       };
       try { localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(payload)); } catch (_) {}
       this._updateTitleStatusPill();
@@ -601,6 +717,16 @@
 
     _saveClearedMaps() {
       try { localStorage.setItem(STORAGE_CLEARED_KEY, JSON.stringify([...this.clearedMaps])); } catch (_) {}
+    }
+
+    _loadStageStars() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_STARS_KEY) || '{}') || {};
+      } catch (_) { return {}; }
+    }
+
+    _saveStageStars() {
+      try { localStorage.setItem(STORAGE_STARS_KEY, JSON.stringify(this.stageStars || {})); } catch (_) {}
     }
 
     _applySavedSettings() {
@@ -618,7 +744,14 @@
       this.allowSell = saved.allow_sell ?? (rules.allow_sell ?? true);
       this.enableBoss = saved.enable_boss ?? (rules.enable_boss ?? true);
       this.autoWave = saved.auto_wave ?? false;
-      this.elementBuildMode = saved.element_build_mode ?? true;
+      const savedMode = saved.element_mode;
+      if (['classic', 'random', 'free'].includes(savedMode)) {
+        this.elementMode = savedMode;
+      } else {
+        this.elementMode = (saved.element_build_mode === false) ? 'free' : 'classic';
+      }
+      this.elementBuildMode = this.elementMode !== 'free';
+      this.unlockAllStages = Boolean(saved.unlock_all_stages ?? false);
       this.setDifficulty(saved.difficulty ?? (base.difficulty || 'normal'), false);
     }
 
@@ -646,8 +779,10 @@
         decorations: [], obstacles: []
       };
 
-      this.money = Math.round(Number(rules.start_money ?? base.starting_money ?? 1000));
+      this.money = Math.round(Number(rules.start_money ?? base.starting_money ?? 450));
       this.health = Math.round(Number(rules.start_health ?? base.starting_health ?? 100));
+      this.maxHealthBase = this.health;
+      this.elementBuildMode = this.elementMode !== 'free';
       this.elementPoints = 0;
       this.elementLevels = {
         fire: this.elementBuildMode ? 0 : 1,
@@ -658,16 +793,22 @@
         dark: this.elementBuildMode ? 0 : 1
       };
       this.bonusIncome = 0;
+      this.earlyCallCount = 0;
+      this.waveElapsedTicks = 0;
+      this.skillCooldowns = { meteor: 0, nova: 0, overcharge: 0 };
+      this.activeSkill = null;
       this.maxTowers = Math.round(Number(rules.max_towers ?? 20));
       this.refundRatio = Math.max(0.1, Math.min(1.0, Number(rules.refund_percent ?? 70) / 100));
 
       this.currentMapName = mapData.name || this.currentMapId;
       this.stageNumber = Math.round(Number(mapData.stage || 1));
+      this.chapterNumber = Math.round(Number(mapData.chapter || (Math.floor((this.stageNumber - 1) / 10) + 1)));
       this.mapTheme = mapData.theme || 'grassland';
-      this.targetWaves = Math.round(Number(mapData.waves_to_win || (10 + Math.floor(this.stageNumber / 10) * 5)));
+      this.targetWaves = Math.round(Number(mapData.waves_to_win || (8 + this.chapterNumber * 4)));
 
       this.path = (mapData.path || []).map(p => [Number(p[0]), Number(p[1])]);
       this.towerSpots = (mapData.tower_spots || []).map(p => [Number(p[0]), Number(p[1])]);
+      this.bonusSpots = (mapData.bonus_spots || []).map(b => ({ x: Number(b.x), y: Number(b.y), type: b.type || 'range' }));
       this.decorations = JSON.parse(JSON.stringify(mapData.decorations || []));
       this.obstacles = (mapData.obstacles || []).map(p => [Number(p[0]), Number(p[1])]);
 
@@ -693,6 +834,7 @@
       this.selectedTowerId = null;
       this.selectedTowerData = null;
       this.selectedTowerObj = null;
+      this._closeSpotBuildPopover();
 
       this._lastHudSig = '';
       this._lastShopSig = '';
@@ -702,6 +844,8 @@
       const qn = document.getElementById('quick-stage-name');
       if (qn) qn.textContent = this.currentMapName.split(':')[0];
       this._syncElementAltar();
+      this._syncNextWavePreview();
+      this._syncSkillBar();
       this._syncSettingsUI();
       this._updateActiveBgmTheme();
       this._syncHUD();
@@ -723,49 +867,104 @@
     getElementMasteryMult(elements) {
       const req = (elements || []).filter(e => e && e !== 'neutral');
       if (!req.length) return 1.0;
-      let best = 1.0;
-      for (const e of req) {
+      const bonuses = req.map(e => {
         const lv = this.elementLevels[e] || 0;
-        if (lv >= 3) best = Math.max(best, 1.55);
-        else if (lv === 2) best = Math.max(best, 1.25);
-      }
-      return best;
+        return lv >= 3 ? 0.55 : (lv === 2 ? 0.25 : 0.0);
+      }).sort((a, b) => b - a);
+      // Primary element full bonus + 50% of secondary element bonus (rewards dual mastery!)
+      return 1.0 + bonuses[0] + (bonuses[1] || 0) * 0.5;
     }
 
-    upgradeElement(elKey) {
+    upgradeElement(elKey, isAutoRandom = false) {
       if (!ELEMENT_ORDER.includes(elKey)) return;
+      if (this.elementMode === 'random' && !isAutoRandom) {
+        this.vfx.spawnText(LOGICAL_W / 2, LOGICAL_H - 95, '🎲 Chaos Random Mode: Elements unlock automatically every 4 waves!', '#ffeaa7', 60);
+        this.sound.play('error');
+        return;
+      }
       const curr = this.elementLevels[elKey] || 0;
       if (curr >= 3) {
         this.vfx.spawnText(LOGICAL_W / 2, LOGICAL_H - 95, `${elKey.toUpperCase()} is MAX Lv.3!`, '#ffd859', 45);
         this.sound.play('error');
         return;
       }
-      if (this.elementPoints <= 0) {
-        this.vfx.spawnText(LOGICAL_W / 2, LOGICAL_H - 95, 'Need 🪵 Element Point! (Clear 3 waves or Boss)', '#ff7675', 55);
+      if (!isAutoRandom && this.elementPoints <= 0) {
+        this.vfx.spawnText(LOGICAL_W / 2, LOGICAL_H - 95, 'Need 🪵 Wood! (Earn +1 🪵 every 4 Waves)', '#ff7675', 55);
         this.sound.play('error');
         return;
       }
-      this.elementPoints -= 1;
+      if (!isAutoRandom) this.elementPoints -= 1;
       this.elementLevels[elKey] = curr + 1;
       const icon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[elKey]) || '✨';
       const col = (window.ELEMENT_COLORS && window.ELEMENT_COLORS[elKey]) || '#ffd859';
       const bonusNote = this.elementLevels[elKey] === 1 ? 'Tower & Combos Unlocked!'
         : (this.elementLevels[elKey] === 2 ? '+25% Element DMG!' : 'MASTERY +55% Element DMG!');
       this.vfx.spawnFusionPillar(LOGICAL_W / 2, LOGICAL_H / 2, col);
-      this._showBanner(`${icon} ${elKey.toUpperCase()} Lv.${this.elementLevels[elKey]} — ${bonusNote}`, 140);
+      const prefix = isAutoRandom ? '🎲 RANDOM ' : '';
+      this._showBanner(`${prefix}${icon} ${elKey.toUpperCase()} Lv.${this.elementLevels[elKey]} — ${bonusNote}`, 150);
       this.sound.play('combine');
       this._syncElementAltar();
       this._updateShopAffordability();
       this._syncInspector();
       this._syncHUD();
       this._pushMpState(true);
+      if (this.tutorialStep === 5) this._completeTutorial(true);
+    }
+
+    _grantWaveCompletionRewards(completedWaveNum, waveObj) {
+      const baseReward = Math.floor(((waveObj && waveObj.reward) || 100) * this.rewardMult) + this.bonusIncome;
+      const interest = Math.min(150, Math.floor(this.money * 0.03));
+      const totalGold = baseReward + interest;
+      this.money += totalGold;
+      this.score += baseReward;
+      let bonusTxt = interest > 0 ? ` (+$${interest} Interest)` : '';
+      if (this.elementBuildMode && completedWaveNum > 0 && completedWaveNum % 4 === 0) {
+        if (this.elementMode === 'random') {
+          const candidates = ELEMENT_ORDER.filter(e => (this.elementLevels[e] || 0) < 3);
+          if (candidates.length) {
+            const pick = candidates[Math.floor(Math.random() * candidates.length)];
+            this.upgradeElement(pick, true);
+            bonusTxt += ` 🎲+1 ${pick.toUpperCase()}!`;
+          }
+        } else {
+          this.elementPoints += 1;
+          bonusTxt += '  +1 🪵 WOOD!';
+          this._syncElementAltar();
+          if (this.tutorialStep === 4) this._setTutorialStep(5);
+        }
+      }
+      this.vfx.spawnText(LOGICAL_W / 2, 130, `Wave ${completedWaveNum} Clear! +$${baseReward}${bonusTxt}`, '#64ff9a', 80, true);
+    }
+
+    canCallWaveEarly() {
+      if (this.waveComplete || this.gameOver || this.paused || !this.currentWave) return false;
+      if (this.wave >= this.targetWaves && !this.endlessMode) return false;
+      const rem = Object.values(this.currentWave.enemies || {}).reduce((a, b) => a + b, 0);
+      const bossPending = Boolean(this.currentWave.boss && !this.bossSpawned);
+      return (rem === 0 && !bossPending) || this.waveElapsedTicks >= 360;
     }
 
     startNextWave(fromSync = false) {
-      if (!this.waveComplete || this.gameOver || this.paused) return;
+      if (this.gameOver || this.paused) return;
+      const isEarlyCall = !this.waveComplete;
+      if (isEarlyCall && !fromSync && !this.canCallWaveEarly()) return;
+
+      let earlyBonus = 0;
+      if (isEarlyCall) {
+        // Award current wave completion bonus + Early Call Rush bonus!
+        this._grantWaveCompletionRewards(this.wave, this.currentWave);
+        earlyBonus = 30 + this.wave * 8;
+        this.money += earlyBonus;
+        this.score += earlyBonus * 2;
+        this.earlyCallCount++;
+        this.vfx.spawnText(LOGICAL_W / 2, 168, `⏩ EARLY CALL BONUS +$${earlyBonus}!`, '#ffe066', 65, true);
+      }
+
+      const prevQueue = (isEarlyCall && this.currentWave && this.currentWave.enemies) ? { ...this.currentWave.enemies } : null;
       this.wave++;
       this.waveComplete = false;
       this.bossSpawned = false;
+      this.waveElapsedTicks = 0;
       this.sound.play('wave_start');
 
       const waveKey = `wave_${this.wave}`;
@@ -775,6 +974,11 @@
         this.currentWave = this._generateRandomWave();
       }
       if (!this.enableBoss) this.currentWave.boss = null;
+      if (prevQueue) {
+        for (const [k, v] of Object.entries(prevQueue)) {
+          if (v > 0) this.currentWave.enemies[k] = (this.currentWave.enemies[k] || 0) + v;
+        }
+      }
 
       const evs = this.currentWave.special_events || [];
       const wEl = String(this.currentWave.element || '').toLowerCase();
@@ -785,7 +989,9 @@
         this.mp.broadcastWaveStart(this.wave);
       }
       this._pushMpState(true);
+      this._syncNextWavePreview();
       this._syncHUD();
+      if (this.tutorialStep === 2) this._setTutorialStep(3);
     }
 
     _generateRandomWave() {
@@ -793,19 +999,24 @@
       const regulars = allEnemies.filter(([, d]) => !d.is_boss).map(([k]) => k);
       const bosses = allEnemies.filter(([, d]) => d.is_boss).map(([k]) => k);
       const enemies = {};
-      const total = Math.min(6 + this.wave * 3, 65);
+      const total = Math.min(8 + this.wave * 2, 55);
       for (let i = 0; i < total; i++) {
         const pick = regulars[Math.floor(Math.random() * regulars.length)] || 'normal_enemy';
         enemies[pick] = (enemies[pick] || 0) + 1;
       }
       const boss = (this.enableBoss && this.wave % 5 === 0 && bosses.length)
         ? bosses[(Math.floor(this.wave / 5) - 1) % bosses.length] : null;
+      const traits = Object.keys(WAVE_TRAIT_META);
+      const trait = (!boss && this.wave % 2 === 1) ? traits[this.wave % traits.length] : null;
       return {
         number: this.wave,
+        element: ELEMENT_ORDER[(this.wave - 1) % ELEMENT_ORDER.length],
+        move_type: (this.wave % 4 === 0 && !boss) ? 'air' : 'ground',
+        trait,
         enemies,
         boss,
-        reward: (100 + this.wave * 50) * (boss ? 2 : 1),
-        special_events: []
+        reward: (95 + this.wave * 42) * (boss ? 2 : 1),
+        special_events: trait ? [`${WAVE_TRAIT_META[trait].icon} ${WAVE_TRAIT_META[trait].label}`] : []
       };
     }
 
@@ -831,6 +1042,11 @@
       }
 
       for (let step = 0; step < this.timeScale; step++) {
+        if (!this.waveComplete) this.waveElapsedTicks++;
+        // Tick Commander Skill cooldowns
+        for (const sk of Object.keys(this.skillCooldowns)) {
+          if (this.skillCooldowns[sk] > 0) this.skillCooldowns[sk] = Math.max(0, this.skillCooldowns[sk] - 1 / 60);
+        }
         this._spawnEnemies();
         this._updateEnemies();
         this._updateTowers();
@@ -841,9 +1057,15 @@
       if (this.tick % 4 === 0) {
         this._syncHUD();
         this._syncBossBar();
+        this._syncSkillBar();
         this._syncInspector();
         this._updateShopAffordability();
       }
+    }
+
+    _getWaveHealthScale(waveNum) {
+      const chapterMult = 1 + Math.max(0, (this.chapterNumber || 1) - 1) * 0.12;
+      return Math.pow(1.108, Math.max(0, waveNum - 1)) * chapterMult * this.enemyHealthMult;
     }
 
     _spawnEnemies() {
@@ -856,8 +1078,9 @@
       if (this.spawnTimer < Math.max(15, interval)) return;
       this.spawnTimer = 0;
 
-      let waveScale = (1 + (this.wave - 1) * 0.14) * this.enemyHealthMult;
+      let waveScale = this._getWaveHealthScale(this.wave);
       if (evs.includes('Double Health')) waveScale *= 1.5;
+      const waveTrait = this.currentWave.trait || null;
 
       const counts = this.currentWave.enemies || {};
       for (const [etype, cnt] of Object.entries(counts)) {
@@ -865,7 +1088,7 @@
           counts[etype]--;
           const edata = (this.data.enemies || {})[etype];
           if (edata) {
-            this.enemies.push(new EnemyEntity(this.path, edata, waveScale));
+            this.enemies.push(new EnemyEntity(this.path, edata, waveScale, waveTrait));
           }
           break;
         }
@@ -876,7 +1099,7 @@
       if (remaining === 0 && bossId && !this.bossSpawned) {
         const bdata = (this.data.enemies || {})[bossId] || (this.data.bosses || {})[bossId];
         if (bdata) {
-          const boss = new EnemyEntity(this.path, bdata, waveScale);
+          const boss = new EnemyEntity(this.path, bdata, waveScale, null);
           boss.isBoss = true;
           this.enemies.push(boss);
           this.bossSpawned = true;
@@ -890,29 +1113,76 @@
 
       if (remaining === 0 && (!bossId || this.bossSpawned) && !this.enemies.some(e => e.alive)) {
         this.waveComplete = true;
-        const reward = Math.floor((this.currentWave.reward || 100) * this.rewardMult) + this.bonusIncome;
-        this.money += reward;
-        this.score += reward;
-        let bonusTxt = '';
-        if (this.elementBuildMode && this.wave % 4 === 0) {
-          this.elementPoints += 1;
-          bonusTxt = '  +1 🪵 WOOD!';
-          this._syncElementAltar();
-        }
-        this.vfx.spawnText(LOGICAL_W / 2, 130, `Wave ${this.wave} Clear! +$${reward}${bonusTxt}`, '#64ff9a', 75, true);
+        this._grantWaveCompletionRewards(this.wave, this.currentWave);
         this._autoSaveProfileRun();
         this._pushMpState(true);
+        this._syncNextWavePreview();
 
         if (this.wave >= this.targetWaves && !this.endlessMode) {
           this.victory = true;
           this.clearedMaps.add(this.currentMapId);
           this._saveClearedMaps();
+          const stars = this.health >= this.maxHealthBase ? 3 : (this.health >= this.maxHealthBase * 0.75 ? 2 : 1);
+          this.stageStars[this.currentMapId] = Math.max(this.stageStars[this.currentMapId] || 0, stars);
+          this._saveStageStars();
+          this._autoSaveProfileRun();
           this.sound.play('victory');
           this.vfx.spawnShockwave(LOGICAL_W / 2, LOGICAL_H / 2, 320, '#ffd859', 36, 7, 0.2);
-          this._openResultDialog(true);
+          this._openResultDialog(true, stars);
         } else {
           this.sound.play('wave_clear');
         }
+      }
+    }
+
+    _handleBossEvent(boss, ev) {
+      if (!ev) return;
+      if (ev.type === 'phase') {
+        this.vfx.spawnShockwave(boss.x, boss.y, 110, '#ffd859', 24, 5, 0.26);
+        this.vfx.spawnText(boss.x, boss.y - 34, `🔥 PHASE: ${ev.label}!`, '#ffd859', 70, true);
+        this.sound.play('boss_spawn');
+        return;
+      }
+      const atk = String(ev.attack || '');
+      if (atk === 'Earthquake' || atk === 'Area Smash') {
+        // Stuns up to 2 nearest towers within 220px for 2.2s!
+        const nearby = this.towers
+          .map(t => ({ t, d: Math.hypot(t.x - boss.x, t.y - boss.y) }))
+          .filter(x => x.d <= 220)
+          .sort((a, b) => a.d - b.d)
+          .slice(0, 2);
+        for (const { t } of nearby) {
+          t.disabledTimer = Math.max(t.disabledTimer, 130);
+          this.vfx.spawnText(t.x, t.y - 24, '💫 STUNNED!', '#ffbe76', 50, true);
+        }
+        this.vfx.spawnShockwave(boss.x, boss.y, 210, '#e67e22', 26, 6, 0.25);
+        this.vfx.addShake(6.5);
+        this.vfx.spawnText(boss.x, boss.y - 34, `🌋 ${atk}!`, '#ff9f43', 65, true);
+        this.sound.play('explosion');
+      } else if (atk === 'Heal' || atk === 'Tidal Wave') {
+        const healAmt = boss.maxHealth * 0.08;
+        boss.health = Math.min(boss.maxHealth, boss.health + healAmt);
+        boss.effects = boss.effects.filter(ef => ef.type === 'vulnerable');
+        for (const ally of this.enemies) {
+          if (ally !== boss && ally.alive && Math.hypot(ally.x - boss.x, ally.y - boss.y) <= 180) {
+            ally.health = Math.min(ally.maxHealth, ally.health + ally.maxHealth * 0.2);
+          }
+        }
+        this.vfx.spawnShockwave(boss.x, boss.y, 175, '#55efc4', 24, 5, 0.22);
+        this.vfx.spawnText(boss.x, boss.y - 34, `💚 ${atk}!`, '#55efc4', 65, true);
+        this.sound.play('upgrade');
+      } else if (atk === 'Meteor Shower' || atk === 'Solar Nova') {
+        boss.shieldCharges += 3;
+        this.vfx.spawnShockwave(boss.x, boss.y, 140, '#ffeaa7', 22, 5, 0.28);
+        this.vfx.spawnText(boss.x, boss.y - 34, `🛡️ ${atk} (+3 Shield)!`, '#ffeaa7', 65, true);
+        this.sound.play('combine');
+      } else if (atk === 'Void Rift') {
+        boss.shieldCharges += 2;
+        boss.speedBurstTimer = 0;
+        if (!boss.abilities.includes('Speed Burst')) boss.abilities.push('Speed Burst');
+        this.vfx.spawnShockwave(boss.x, boss.y, 150, '#c382ff', 24, 5, 0.3);
+        this.vfx.spawnText(boss.x, boss.y - 34, '🌌 Void Rift!', '#d6a2e8', 65, true);
+        this.sound.play('combine');
       }
     }
 
@@ -926,35 +1196,69 @@
           this.kills++;
           this.score += reward * 10;
           this.vfx.spawnParticles(e.x, e.y, e.data.color, e.isBoss ? 44 : 18, e.isBoss ? 4.8 : 3.0);
-          this.vfx.spawnText(e.x, e.y - 12, `+$${reward}`, '#ffe57f', 32, false);
+
+          // Splitting trait: spawns 2 mini-units on death!
+          if (e.trait === 'splitting' && !e.isSplitChild && !e.isBoss && e.pathIndex < this.path.length - 1) {
+            for (const off of [-14, 14]) {
+              const childRaw = {
+                ...e.data,
+                name: `Mini ${e.name}`,
+                health: Math.max(12, e.maxHealth * 0.28),
+                speed: e.baseSpeed * 1.15,
+                reward: Math.max(5, Math.floor(e.reward * 0.35)),
+                size: Math.max(10, Math.round(e.size * 0.72))
+              };
+              const child = new EnemyEntity(this.path, childRaw, 1, null);
+              child.x = e.x + off * 0.6;
+              child.y = e.y + off * 0.4;
+              child.pathIndex = e.pathIndex;
+              child.isSplitChild = true;
+              this.enemies.push(child);
+            }
+            this.vfx.spawnText(e.x, e.y - 22, '🧬 SPLIT!', '#7bed9f', 36, false);
+          }
 
           if (e.isBoss) {
-            this.money += reward;
+            const bossBonus = Math.floor(reward * 0.5);
+            this.money += bossBonus;
             this.vfx.spawnBossDeath(e.x, e.y, e.data.secondary_color);
-            this.vfx.spawnText(e.x, e.y - 32, `👑 BOSS SLAIN! +$${reward}`, '#ffbe76', 78, true);
+            this.vfx.spawnText(e.x, e.y - 32, `👑 BOSS SLAIN! +$${reward + bossBonus}`, '#ffbe76', 78, true);
             this.sound.play('boss_death');
           } else {
+            this.vfx.spawnText(e.x, e.y - 12, `+$${reward}`, '#ffe57f', 32, false);
             this.vfx.spawnShockwave(e.x, e.y, e.size * 2.2, e.data.color, 13, 3, 0.18);
             this.sound.play('enemy_death');
           }
-        } else if (e.pathIndex >= this.path.length - 1) {
-          const dmg = e.isBoss ? 20 : 10;
-          this.health = Math.max(0, this.health - dmg);
-          this.enemies.splice(i, 1);
-          const [ex, ey] = this.path[this.path.length - 1];
-          this.vfx.spawnText(ex, ey - 22, `-${dmg} HP!`, '#ff5252', 52, true);
-          this.vfx.addShake(e.isBoss ? 11 : 6.5);
-          this.vfx.addFlash('#ff3b3b', 0.3);
-          this.vfx.spawnShockwave(ex, ey, 95, '#ff5252', 20, 5, 0.25);
+        } else {
+          if (e.justRevived) {
+            e.justRevived = false;
+            this.vfx.spawnShockwave(e.x, e.y, 48, '#a29bfe', 16, 3, 0.25);
+            this.vfx.spawnText(e.x, e.y - 20, '💀 REVIVED!', '#d6a2e8', 42, true);
+          }
+          if (e.pendingBossEvent) {
+            const ev = e.pendingBossEvent;
+            e.pendingBossEvent = null;
+            this._handleBossEvent(e, ev);
+          }
+          if (e.pathIndex >= this.path.length - 1) {
+            const dmg = e.isBoss ? 20 : (e.isSplitChild ? 5 : 10);
+            this.health = Math.max(0, this.health - dmg);
+            this.enemies.splice(i, 1);
+            const [ex, ey] = this.path[this.path.length - 1];
+            this.vfx.spawnText(ex, ey - 22, `-${dmg} HP!`, '#ff5252', 52, true);
+            this.vfx.addShake(e.isBoss ? 11 : 6.5);
+            this.vfx.addFlash('#ff3b3b', 0.3);
+            this.vfx.spawnShockwave(ex, ey, 95, '#ff5252', 20, 5, 0.25);
 
-          if (this.health <= 0) {
-            this.gameOver = true;
-            this.sound.play('game_over');
-            this._pushMpState(true);
-            this._openResultDialog(false);
-          } else {
-            this.sound.play('base_hit');
-            this._pushMpState(true);
+            if (this.health <= 0) {
+              this.gameOver = true;
+              this.sound.play('game_over');
+              this._pushMpState(true);
+              this._openResultDialog(false, 0);
+            } else {
+              this.sound.play('base_hit');
+              this._pushMpState(true);
+            }
           }
         }
       }
@@ -963,10 +1267,13 @@
     _updateTowers() {
       for (const t of this.towers) {
         if (t.recoil > 0) t.recoil = Math.max(0, t.recoil - 0.6);
-        if (t.buildAnim > 0) t.buildAnim--;
+        if (t.buildAnim > 0) { t.buildAnim--; continue; } // Don't fire while under WC3 scaffolding!
+        if (t.overchargeTimer > 0) t.overchargeTimer--;
+        if (t.disabledTimer > 0) { t.disabledTimer--; continue; } // Stunned by Boss Earthquake!
         if (t.cooldown > 0) t.cooldown--;
 
-        if (!t.target || !t.target.alive || !canTowerHitEnemy(t, t.target) || Math.hypot(t.x - t.target.x, t.y - t.target.y) > t.range) {
+        // Always re-evaluate target mode when ready to shoot (fixes First/Strong/Weak accuracy!)
+        if (t.cooldown <= 0 || !t.target || !t.target.alive || !canTowerHitEnemy(t, t.target) || Math.hypot(t.x - t.target.x, t.y - t.target.y) > t.range) {
           t.findTarget(this.enemies);
         }
         if (t.target && t.target.alive) {
@@ -978,6 +1285,12 @@
       }
     }
 
+    _getAaSpecialistMult(tower, enemy) {
+      if (!tower || !tower.data || !tower.data.aa_specialist) return 1.0;
+      const isAir = enemy.moveType === 'air' || (enemy.data && enemy.data.move_type === 'air');
+      return isAir ? 1.65 : 0.55;
+    }
+
     _towerShoot(t) {
       const tipX = t.x + Math.cos(t.angle) * (t.size + 8);
       const tipY = t.y + Math.sin(t.angle) * (t.size + 8);
@@ -986,7 +1299,7 @@
         t.data.color, t, t.splashRadius, t.data.effects
       );
       this.bullets.push(b);
-      for (const ef of t.data.effects) t.target.applyEffect(ef, this.data.effects);
+      // Fixed B1: Status effects are applied strictly on bullet impact (no double-stacking on shoot!)
 
       // Weapon-specific Ultra-VFX!
       const bstyle = String(t.data.barrel_style || 'single').toLowerCase();
@@ -1001,8 +1314,8 @@
         for (const other of this.enemies) {
           if (other !== t.target && other.alive && canTowerHitEnemy(t, other) && Math.hypot(other.x - t.target.x, other.y - t.target.y) <= 105) {
             this.vfx.spawnBeam(t.target.x, t.target.y, other.x, other.y, '#81ecec', 'lightning', 10, 2.4);
-            const cMult = getElementalMultiplier(t.data.elements, other.data.element) * mastery;
-            const dealt = other.takeDamage(t.damage * 0.35 * cMult);
+            const cMult = getElementalMultiplier(t.data.elements, other.data.element) * mastery * this._getAaSpecialistMult(t, other);
+            const dealt = other.takeDamage(t.damage * 0.35 * cMult, t.damageType);
             t.totalDamage += dealt;
             if (!other.alive) t.kills++;
             break;
@@ -1044,15 +1357,23 @@
     _onBulletHit(b) {
       const wasAlive = b.target.alive;
       const atkEls = b.sourceTower ? (b.sourceTower.data.elements || []) : [];
+      const dmgType = b.sourceTower ? b.sourceTower.damageType : 'physical';
+      const highProc = Boolean(b.sourceTower && (b.sourceTower.data.type === 'hybrid' || b.sourceTower.data.type === 'ultimate'));
       const elMult = getElementalMultiplier(atkEls, b.target.data.element);
+      const aaMult = this._getAaSpecialistMult(b.sourceTower, b.target);
+      let kinMult = 1.0;
+      if (b.sourceTower && b.sourceTower.data && b.sourceTower.data.kinetic_distance_bonus) {
+        const dShot = Math.hypot(b.target.x - b.sourceTower.x, b.target.y - b.sourceTower.y);
+        kinMult = 1.0 + 0.40 * Math.min(1.0, dShot / Math.max(1, b.sourceTower.range));
+      }
       const mastery = this.getElementMasteryMult(atkEls);
-      const dealt = b.target.takeDamage(b.damage * elMult * mastery);
+      const dealt = b.target.takeDamage(b.damage * elMult * aaMult * kinMult * mastery, dmgType);
       if (b.sourceTower) {
         b.sourceTower.totalDamage += dealt;
         if (wasAlive && !b.target.alive) b.sourceTower.kills++;
       }
       if (b.target.alive) {
-        for (const ef of b.effects) b.target.applyEffect(ef, this.data.effects);
+        for (const ef of b.effects) b.target.applyEffect(ef, this.data.effects, { highProc });
       }
 
       const effs = b.effects.map(e => String(e).toLowerCase());
@@ -1061,33 +1382,171 @@
           if (other === b.target || !other.alive || (b.sourceTower && !canTowerHitEnemy(b.sourceTower, other))) continue;
           if (Math.hypot(other.x - b.target.x, other.y - b.target.y) <= b.splashRadius) {
             const oAlive = other.alive;
-            const oMult = getElementalMultiplier(atkEls, other.data.element) * mastery;
-            const sd = other.takeDamage(b.damage * 0.55 * oMult);
+            const oMult = getElementalMultiplier(atkEls, other.data.element) * this._getAaSpecialistMult(b.sourceTower, other) * mastery;
+            const sd = other.takeDamage(b.damage * 0.55 * oMult, dmgType);
             if (b.sourceTower) {
               b.sourceTower.totalDamage += sd;
               if (oAlive && !other.alive) b.sourceTower.kills++;
             }
-            if (other.alive) for (const ef of b.effects) other.applyEffect(ef, this.data.effects);
+            if (other.alive) for (const ef of b.effects) other.applyEffect(ef, this.data.effects, { highProc: false });
           }
         }
         const kind = (effs.includes('freeze') || effs.includes('slow')) ? 'frost'
           : (effs.includes('poison') ? 'acid' : 'scorch');
         this.vfx.spawnExplosion(b.target.x, b.target.y, b.splashRadius, b.color, kind);
-        if (elMult > 1.05) {
-          this.vfx.spawnText(b.target.x, b.target.y - 18, `${Math.round(dealt)} (1.5×!)`, '#ffe875', 28, true);
+        if (elMult > 1.05 || aaMult > 1.2) {
+          this.vfx.spawnText(b.target.x, b.target.y - 18, `${Math.round(dealt)} (${aaMult > 1.2 ? 'AA!' : '1.5×!'})`, '#ffe875', 28, true);
         }
         this.sound.play('explosion');
       } else {
         this.vfx.spawnParticles(b.target.x, b.target.y, b.color, elMult > 1.05 ? 12 : 7, 2.6, { life: 16 });
         if (effs.includes('poison')) this.vfx.spawnDecal(b.target.x, b.target.y, 18, 'acid', 130);
         else if (effs.includes('freeze')) this.vfx.spawnDecal(b.target.x, b.target.y, 18, 'frost', 120);
-        if (elMult > 1.05) {
-          this.vfx.spawnText(b.target.x, b.target.y - 16, `${Math.round(dealt)} (1.5×!)`, '#ffe875', 26, true);
+        if (elMult > 1.05 || aaMult > 1.2) {
+          this.vfx.spawnText(b.target.x, b.target.y - 16, `${Math.round(dealt)} (${aaMult > 1.2 ? 'AA!' : '1.5×!'})`, '#ffe875', 26, true);
         } else if (dealt >= 55) {
           this.vfx.spawnText(b.target.x, b.target.y - 14, `${Math.round(dealt)}!`, '#fff099', 24, true);
         }
         this.sound.play('hit');
       }
+    }
+
+    // ==========================================
+    // SUPPORT AURAS, BONUS SPOTS & COMMANDER SKILLS
+    // ==========================================
+    _getSpotBonusAt(x, y) {
+      for (const b of (this.bonusSpots || [])) {
+        if (Math.hypot(b.x - x, b.y - y) <= 22) return b.type;
+      }
+      return null;
+    }
+
+    _recomputeTowerAuras() {
+      for (const t of this.towers) {
+        t.auraDmgMult = 1.0;
+        t.auraSpdMult = 1.0;
+      }
+      for (const src of this.towers) {
+        const ab = src.data && src.data.aura_buff;
+        if (!ab) continue;
+        const rad = Number(ab.radius || 175);
+        const bonus = Number(ab.bonus || 0.18);
+        for (const dst of this.towers) {
+          if (dst === src) continue;
+          if (Math.hypot(dst.x - src.x, dst.y - src.y) <= rad) {
+            if (ab.stat === 'damage') dst.auraDmgMult = Math.min(1.36, dst.auraDmgMult + bonus);
+            else if (ab.stat === 'speed') dst.auraSpdMult = Math.min(1.36, dst.auraSpdMult + bonus);
+          }
+        }
+      }
+    }
+
+    selectCommanderSkill(skillId) {
+      const sk = COMMANDER_SKILLS[skillId];
+      if (!sk || this.gameOver || this.paused) return;
+      if ((this.skillCooldowns[skillId] || 0) > 0) {
+        this.vfx.spawnText(LOGICAL_W / 2, LOGICAL_H - 95, `${sk.icon} ${sk.name} recharging (${Math.ceil(this.skillCooldowns[skillId])}s)`, '#ffbe76', 45);
+        this.sound.play('error');
+        return;
+      }
+      this.activeSkill = this.activeSkill === skillId ? null : skillId;
+      if (this.activeSkill) {
+        this.placingTower = false;
+        this.selectedTowerData = null;
+      }
+      this.sound.play('ui_click');
+      this._syncSkillBar();
+      this._syncHUD();
+    }
+
+    castCommanderSkill(x, y) {
+      const sk = this.activeSkill && COMMANDER_SKILLS[this.activeSkill];
+      if (!sk) return false;
+      this.activeSkill = null;
+      this.skillCooldowns[sk.id] = sk.cd;
+
+      if (sk.id === 'meteor') {
+        const dmg = 160 + this.wave * 38;
+        this.vfx.spawnExplosion(x, y, sk.radius, '#ff6b35', 'scorch');
+        this.vfx.spawnShockwave(x, y, sk.radius * 1.15, '#ffd859', 26, 6, 0.25);
+        this.vfx.addShake(8);
+        this.vfx.spawnText(x, y - 24, `☄️ METEOR STRIKE!`, '#ff9f43', 60, true);
+        for (const e of this.enemies) {
+          if (e.alive && Math.hypot(e.x - x, e.y - y) <= sk.radius) {
+            e.takeDamage(dmg, 'magic');
+            if (e.alive) e.applyEffect('burn', this.data.effects, { force: true });
+          }
+        }
+        this.sound.play('explosion');
+      } else if (sk.id === 'nova') {
+        const dmg = 45 + this.wave * 14;
+        this.vfx.spawnExplosion(x, y, sk.radius, '#5ce1ff', 'frost');
+        this.vfx.spawnShockwave(x, y, sk.radius * 1.1, '#a5f0ff', 26, 5, 0.26);
+        this.vfx.spawnText(x, y - 24, `❄️ FROST NOVA!`, '#81ecec', 60, true);
+        for (const e of this.enemies) {
+          if (e.alive && Math.hypot(e.x - x, e.y - y) <= sk.radius) {
+            e.takeDamage(dmg, 'magic');
+            if (e.alive) {
+              e.applyEffect('freeze', this.data.effects, { force: true });
+              e.applyEffect('slow', this.data.effects, { force: true });
+            }
+          }
+        }
+        this.sound.play('combine');
+      } else if (sk.id === 'overcharge') {
+        this.vfx.spawnShockwave(x, y, sk.radius, '#ffe066', 28, 6, 0.24);
+        this.vfx.spawnText(x, y - 24, `⚡ OVERCHARGE (+50% SPD)!`, '#ffe066', 65, true);
+        for (const t of this.towers) {
+          if (Math.hypot(t.x - x, t.y - y) <= sk.radius) {
+            t.overchargeTimer = Math.max(t.overchargeTimer, 360); // 6 seconds
+            this.vfx.spawnParticles(t.x, t.y, '#ffe066', 14, 2.5);
+          }
+        }
+        this.sound.play('upgrade');
+      }
+      this._syncSkillBar();
+      this._syncHUD();
+      return true;
+    }
+
+    _syncSkillBar() {
+      for (const sk of Object.values(COMMANDER_SKILLS)) {
+        const btn = document.getElementById(`btn-skill-${sk.id}`);
+        if (!btn) continue;
+        const cd = Math.ceil(this.skillCooldowns[sk.id] || 0);
+        btn.classList.toggle('active', this.activeSkill === sk.id);
+        btn.classList.toggle('cooling', cd > 0);
+        const cdEl = btn.querySelector('.skill-cd');
+        if (cdEl) cdEl.textContent = cd > 0 ? `${cd}s` : sk.key.toUpperCase();
+      }
+    }
+
+    _syncNextWavePreview() {
+      const box = document.getElementById('next-wave-preview');
+      if (!box) return;
+      const nextNum = this.wave + 1;
+      const wData = (this.data.waves && this.data.waves[`wave_${nextNum}`]) || null;
+      if (!wData) {
+        box.textContent = `Next W${nextNum}: Endless Random`;
+        return;
+      }
+      const el = String(wData.element || 'neutral').toLowerCase();
+      const elIcon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[el]) || '⚔️';
+      const counter = ELEMENT_COUNTERED_BY[el];
+      const cIcon = (counter && window.ELEMENT_ICONS && window.ELEMENT_ICONS[counter]) || '';
+      const isAir = wData.move_type === 'air';
+      const isBoss = Boolean(wData.boss && this.enableBoss);
+      const traitInfo = wData.trait && WAVE_TRAIT_META[wData.trait];
+      const woodTag = nextNum % 4 === 0 ? ' • +1🪵' : '';
+      const parts = [
+        `W${nextNum}: ${elIcon}${el.toUpperCase()}`,
+        isAir ? '🦅AIR' : '🛡️GND',
+        isBoss ? '👑BOSS' : '',
+        traitInfo ? `${traitInfo.icon}${traitInfo.label}` : '',
+        cIcon ? `Weak:${cIcon}` : ''
+      ].filter(Boolean);
+      box.textContent = `${parts.join(' • ')}${woodTag}`;
+      box.title = traitInfo ? `${traitInfo.label}: ${traitInfo.tip}` : 'Upcoming wave intel — prepare counter elements!';
     }
 
     // ==========================================
@@ -1102,12 +1561,13 @@
         const icon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[reqEl]) || '✨';
         const tip = this.elementPoints > 0
           ? `🔒 Click ${icon} ${reqEl.toUpperCase()} on Element Altar (🪵 ${this.elementPoints}) to unlock!`
-          : `🔒 Requires ${icon} ${reqEl.toUpperCase()} Lv.1 (Earn 🪵 every 3 waves / Boss)`;
+          : `🔒 Requires ${icon} ${reqEl.toUpperCase()} Lv.1 (Earn +1 🪵 every 4 Waves)`;
         this.vfx.spawnText(LOGICAL_W / 2, LOGICAL_H - 70, tip, '#ffbe76', 65, true);
         this.sound.play('error');
         return;
       }
       if (this.money >= norm.cost) {
+        this._closeSpotBuildPopover();
         this.placingTower = true;
         this.selectedTowerId = tid;
         this.selectedTowerData = tdata;
@@ -1166,7 +1626,9 @@
       const sp = this.getNearestSpot(x, y);
       const [px, py] = sp || [x, y];
       const tower = new TowerEntity(px, py, this.selectedTowerId, this.selectedTowerData, this.refundRatio);
+      tower.spotBonus = this._getSpotBonusAt(px, py);
       this.towers.push(tower);
+      this._recomputeTowerAuras();
       this.money -= norm.cost;
       this.placingTower = false;
       this.selectedTowerData = null;
@@ -1174,10 +1636,15 @@
 
       this.vfx.spawnParticles(px, py, tower.data.color, 18, 2.8);
       this.vfx.spawnShockwave(px, py, 56, tower.data.secondary_color, 16, 3.5, 0.22);
+      if (tower.spotBonus) {
+        const bLbl = tower.spotBonus === 'range' ? '⛰️ HIGH GROUND (+15% RNG)' : '⚡ POWER RUNE (+15% DMG)';
+        this.vfx.spawnText(px, py - 26, bLbl, '#ffd859', 55, true);
+      }
       this.sound.play('build');
       this._syncHUD();
       this._syncInspector();
       this._updateShopAffordability();
+      if (this.tutorialStep === 1) this._setTutorialStep(2);
     }
 
     upgradeSelectedTower() {
@@ -1191,6 +1658,7 @@
       const cost = t.upgradeCost;
       if (this.money >= cost) {
         this.money -= cost;
+        t.investedCost += cost;
         t.level++;
         this.vfx.spawnParticles(t.x, t.y, '#ffd859', 22, 3.2);
         this.vfx.spawnShockwave(t.x, t.y, 70, '#ffeaa7', 18, 4, 0.25);
@@ -1213,6 +1681,7 @@
       this.vfx.spawnParticles(t.x, t.y, '#ffd859', 14, 2.5);
       this.vfx.spawnText(t.x, t.y - 18, `+$${val}`, '#ffd859', 38, true);
       this.towers = this.towers.filter(item => item !== t);
+      this._recomputeTowerAuras();
       this.selectedTowerObj = null;
       this.sound.play('sell');
       this._syncHUD();
@@ -1263,6 +1732,38 @@
           });
         }
       }
+      // Tier-3 Triple-Element Direct Evolution from matching Dual-Element towers!
+      let dualEls = null;
+      let dualCost = 680;
+      for (const cdata of Object.values(combos)) {
+        if (cdata.result === towerId && cdata.result_tower) {
+          dualEls = (cdata.result_tower.elements || []).map(e => String(e).toLowerCase());
+          dualCost = Number(cdata.result_tower.cost || 680);
+          break;
+        }
+      }
+      if (dualEls && dualEls.length === 2) {
+        for (const tid of TRIPLE_TOWER_IDS) {
+          const tRaw = towers[tid];
+          if (!tRaw) continue;
+          const tEls = (tRaw.elements || []).map(e => String(e).toLowerCase());
+          if (dualEls.every(e => tEls.includes(e))) {
+            const thirdEl = tEls.find(e => !dualEls.includes(e)) || tEls[0];
+            const tCost = Number((tRaw.stats && tRaw.stats.cost) || tRaw.cost || 960);
+            const evolveCost = Math.max(260, Math.round(tCost - dualCost));
+            out.push({
+              partnerId: `${thirdEl}_tower`,
+              partnerName: `${thirdEl.toUpperCase()} Tier-3`,
+              partnerElement: thirdEl,
+              resultId: tid,
+              resultName: tRaw.name || tid,
+              fuseCost: evolveCost,
+              evolveCost,
+              cdata: { result: tid, result_name: tRaw.name, result_tower: tRaw, elements: tEls }
+            });
+          }
+        }
+      }
       return out;
     }
 
@@ -1290,8 +1791,14 @@
       };
       const fused = new TowerEntity(t1.x, t1.y, rec.resultId, resRaw, this.refundRatio);
       fused.level = t1.level;
+      fused.kills = t1.kills;
+      fused.totalDamage = t1.totalDamage;
+      fused.spotBonus = t1.spotBonus;
+      fused.investedCost = t1.investedCost + rec.evolveCost;
+      fused.buildAnim = 0;
       const idx = this.towers.indexOf(t1);
       if (idx >= 0) this.towers[idx] = fused;
+      this._recomputeTowerAuras();
       this.selectedTowerObj = fused;
 
       this.vfx.spawnFusionPillar(fused.x, fused.y, fused.data.secondary_color);
@@ -1380,8 +1887,14 @@
       };
       const infused = new TowerEntity(t.x, t.y, newId, infusedRaw, this.refundRatio);
       infused.level = t.level;
+      infused.kills = t.kills;
+      infused.totalDamage = t.totalDamage;
+      infused.spotBonus = t.spotBonus;
+      infused.investedCost = t.investedCost + cost;
+      infused.buildAnim = 0;
       const idx = this.towers.indexOf(t);
       if (idx >= 0) this.towers[idx] = infused;
+      this._recomputeTowerAuras();
       this.selectedTowerObj = infused;
       this.vfx.spawnFusionPillar(infused.x, infused.y, spec.color);
       this.vfx.spawnText(infused.x, infused.y - 28, `✨ ${infused.data.name}!`, '#ffe27a', 70, true);
@@ -1428,10 +1941,16 @@
 
       const fused = new TowerEntity(t1.x, t1.y, resId, resRaw, this.refundRatio);
       fused.level = Math.max(t1.level, t2.level);
+      fused.kills = t1.kills + t2.kills;
+      fused.totalDamage = t1.totalDamage + t2.totalDamage;
+      fused.spotBonus = t1.spotBonus;
+      fused.investedCost = t1.investedCost + t2.investedCost + fuseCost;
+      fused.buildAnim = 0;
 
       this.towers = this.towers.filter(item => item !== t2);
       const idx = this.towers.indexOf(t1);
       if (idx >= 0) this.towers[idx] = fused;
+      this._recomputeTowerAuras();
       this.selectedTowerObj = fused;
 
       this.vfx.spawnFusionPillar(fused.x, fused.y, fused.data.secondary_color);
@@ -1475,14 +1994,48 @@
         this.stopSpectating();
       }
 
-      // 2) Portal/Castle, Decals, Spots, Animated/Interactive Decorations
+      // 2) Portal/Castle, Decals, Spots (+ Bonus Runes), Animated/Interactive Decorations
       this.renderer.drawPath(ctx, this.path, pal, this.tick, this.vfx);
       this.vfx.drawDecals(ctx);
-      this.renderer.drawTowerSpots(ctx, this.towerSpots, this.towers, this.tick, this.placingTower);
+      this.renderer.drawTowerSpots(ctx, this.towerSpots, this.towers, this.tick, this.placingTower, this.bonusSpots);
+      if (this.selectedSpot) {
+        const [sx, sy] = this.selectedSpot;
+        const p = 0.72 + 0.28 * Math.sin(this.tick * 0.14);
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 224, 102, ${p.toFixed(2)})`;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sx - 20, sy - 20, 40, 40);
+        ctx.fillStyle = 'rgba(255, 224, 102, 0.18)';
+        ctx.fillRect(sx - 18, sy - 18, 36, 36);
+        ctx.restore();
+      }
+      // Step 1 Tutorial animated target beacon on first open build spot
+      if (this.tutorialStep === 1 && this.towerSpots.length && !this.towers.length) {
+        const [tx, ty] = this.towerSpots[0];
+        const pulse = 22 + Math.sin(this.tick * 0.16) * 6;
+        ctx.save();
+        ctx.strokeStyle = '#ffd859';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(tx, ty, pulse, 0, Math.PI * 2); ctx.stroke();
+        ctx.font = 'bold 13px system-ui, sans-serif';
+        ctx.fillStyle = '#fff5a0'; ctx.textAlign = 'center';
+        ctx.fillText('👇 แตะที่นี่เพื่อสร้างป้อม!', tx, ty - pulse - 8);
+        ctx.restore();
+      }
       this.renderer.drawDecorations(ctx, this.decorations, this.obstacles, this.tick, this.vfx, true);
 
-      // 3) Fusion Energy Links
+      // 3) Fusion Energy Links & Support Aura Rings
       this._drawFusionLinks(ctx);
+      for (const src of this.towers) {
+        const ab = src.data && src.data.aura_buff;
+        if (!ab) continue;
+        ctx.save();
+        ctx.strokeStyle = ab.stat === 'damage' ? 'rgba(255, 130, 80, 0.25)' : 'rgba(80, 225, 255, 0.25)';
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(src.x, src.y, ab.radius || 175, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
 
       // 4) Selected Tower Range
       if (this.selectedTowerObj) {
@@ -1508,9 +2061,23 @@
       }
       for (let i = 0; i < this.bullets.length; i++) this.renderer.drawBullet(ctx, this.bullets[i], this.vfx);
 
-      // 6) Placement Preview
+      // 6) Placement Preview or Commander Skill Target Reticle
       if (this.placingTower && this.selectedTowerData) {
         this._drawPlacementPreview(ctx);
+      } else if (this.activeSkill && COMMANDER_SKILLS[this.activeSkill]) {
+        const sk = COMMANDER_SKILLS[this.activeSkill];
+        const { x, y } = this.pointerPos;
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 220, 120, 0.14)';
+        ctx.strokeStyle = sk.color;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 5]);
+        ctx.beginPath(); ctx.arc(x, y, sk.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.fillText(`${sk.icon} Click to Cast ${sk.name}`, x, y - sk.radius - 8);
+        ctx.restore();
       }
 
       // 7) Ultra-VFX Foreground (Weather, Beams, Lightning, Shockwaves, Sparks, Damage Text)
@@ -1714,6 +2281,13 @@
       }
       if (mode === 'game') {
         requestAnimationFrame(() => this._syncViewportAndCanvas());
+        if (!this.tutorialDone && this.wave === 0 && this.towers.length === 0 && this.tutorialStep === 0) {
+          this._setTutorialStep(1);
+        }
+      } else {
+        this._clearTutorialHighlights();
+        const tc = document.getElementById('tutorial-coach');
+        if (tc) tc.classList.add('hidden');
       }
       this._updateActiveBgmTheme();
     }
@@ -1743,23 +2317,27 @@
       const rem = (!this.waveComplete && this.currentWave)
         ? Object.values(this.currentWave.enemies || {}).reduce((a, b) => a + b, 0) + this.enemies.length + ((this.currentWave.boss && !this.bossSpawned) ? 1 : 0)
         : 0;
-      const sig = `${this.health}|${this.money}|${this.elementPoints}|${this.elementBuildMode}|${this.towers.length}|${this.wave}|${this.score}|${this.kills}|${this.placingTower}|${this.paused}|${this.waveComplete}|${rem}|${this.autoWave}|${this.timeScale}|${this.difficulty}|${this.currentMapId}`;
+      const canEarly = this.canCallWaveEarly();
+      const sig = `${this.health}|${this.money}|${this.elementPoints}|${this.elementMode}|${this.towers.length}|${this.wave}|${this.score}|${this.kills}|${this.placingTower}|${this.activeSkill || ''}|${this.paused}|${this.waveComplete}|${canEarly}|${rem}|${this.autoWave}|${this.timeScale}|${this.difficulty}|${this.currentMapId}`;
       if (sig === this._lastHudSig) return;
       this._lastHudSig = sig;
 
       document.getElementById('hud-hp').textContent = this.health;
       document.getElementById('hud-money').textContent = this.money;
       const lumEl = document.getElementById('hud-lumber');
-      if (lumEl) lumEl.textContent = this.elementBuildMode ? String(this.elementPoints) : '∞';
+      if (lumEl) lumEl.textContent = this.elementMode === 'free' ? '∞' : (this.elementMode === 'random' ? '🎲' : String(this.elementPoints));
       const lumChip = document.getElementById('hud-lumber-chip');
-      if (lumChip) lumChip.classList.toggle('has-points', this.elementBuildMode && this.elementPoints > 0);
+      if (lumChip) lumChip.classList.toggle('has-points', this.elementMode === 'classic' && this.elementPoints > 0);
       document.getElementById('hud-towers').textContent = `${this.towers.length}/${this.maxTowers}`;
       document.getElementById('hud-stage-title').textContent = `${this.currentMapName} (${this.difficulty[0].toUpperCase() + this.difficulty.slice(1)})`;
       document.getElementById('hud-wave').textContent = `Wave ${this.wave}/${this.targetWaves}`;
       document.getElementById('hud-kills').textContent = `Score: ${this.score} | Kills: ${this.kills}`;
 
       let status = 'Ready — Press W or click [▶ Wave] to start';
-      if (this.placingTower) status = 'Placing tower: Click/Tap glowing blue spot | Right-click to cancel';
+      if (this.activeSkill && COMMANDER_SKILLS[this.activeSkill]) {
+        const sk = COMMANDER_SKILLS[this.activeSkill];
+        status = `${sk.icon} Aiming ${sk.name}: Click on map to cast | Right-click to cancel`;
+      } else if (this.placingTower) status = 'Placing tower: Click/Tap glowing spot (Gold spots = +15% Buff!) | Right-click to cancel';
       else if (this.paused) status = 'PAUSED — Press SPACE or ESC to resume';
       else if (!this.waveComplete && this.currentWave) {
         const rem = Object.values(this.currentWave.enemies || {}).reduce((a, b) => a + b, 0);
@@ -1775,7 +2353,20 @@
       statusEl.style.color = (activeEl && window.ELEMENT_COLORS && window.ELEMENT_COLORS[activeEl]) || '#f3e59a';
 
       const waveBtn = document.getElementById('btn-next-wave');
-      waveBtn.className = `hud-btn ${this.waveComplete ? 'btn-emerald' : 'btn-dim'}`;
+      if (this.waveComplete) {
+        waveBtn.textContent = '▶ Wave';
+        waveBtn.className = 'hud-btn btn-emerald';
+        waveBtn.title = 'Start Next Wave (W)';
+      } else if (canEarly) {
+        const bonus = 30 + this.wave * 8;
+        waveBtn.textContent = `⏩ +$${bonus}`;
+        waveBtn.className = 'hud-btn btn-amber';
+        waveBtn.title = `Call Next Wave Early for +$${bonus} Rush Bonus! (W)`;
+      } else {
+        waveBtn.textContent = '▶ Wave';
+        waveBtn.className = 'hud-btn btn-dim';
+        waveBtn.title = 'Wave in progress...';
+      }
 
       const autoBtn = document.getElementById('btn-auto-wave');
       autoBtn.textContent = `Auto: ${this.autoWave ? 'ON' : 'OFF'}`;
@@ -1803,6 +2394,195 @@
       document.getElementById('boss-hp-fill').style.width = `${Math.max(0, (boss.health / boss.maxHealth) * 100)}%`;
     }
 
+    // ==========================================
+    // CONTEXTUAL POPOVERS (BUILD ON SPOT & INSPECT ON TOWER) + STAGE UNLOCK
+    // ==========================================
+    _logicalToWrapPx(lx, ly) {
+      const wrap = document.getElementById('canvas-wrap');
+      if (!wrap || !this.canvas) return { px: 200, py: 200, wrapW: 600, wrapH: 400 };
+      const wr = wrap.getBoundingClientRect();
+      const cr = this.canvas.getBoundingClientRect();
+      const z = this.camera.zoom || 1;
+      const screenLx = (lx - LOGICAL_W / 2) * z + (LOGICAL_W / 2 + this.camera.panX);
+      const screenLy = (ly - LOGICAL_H / 2) * z + (LOGICAL_H / 2 + this.camera.panY);
+      const px = (cr.left - wr.left) + (screenLx / LOGICAL_W) * cr.width;
+      const py = (cr.top - wr.top) + (screenLy / LOGICAL_H) * cr.height;
+      return { px, py, wrapW: wr.width, wrapH: wr.height };
+    }
+
+    _positionPopoverAt(el, lx, ly) {
+      if (!el || el.classList.contains('hidden')) return;
+      const { px, py, wrapW, wrapH } = this._logicalToWrapPx(lx, ly);
+      const w = el.offsetWidth || 300;
+      const h = el.offsetHeight || 220;
+      const pad = 6;
+      const gap = 26;
+
+      let left;
+      let top;
+      // Prefer placing beside the spot/tower so the tower itself stays visible; on narrow mobile screens place above/below
+      if (px + gap + w + pad <= wrapW) {
+        left = px + gap;
+        top = py - h * 0.45;
+      } else if (px - gap - w >= pad) {
+        left = px - gap - w;
+        top = py - h * 0.45;
+      } else {
+        left = px - w / 2;
+        top = (py - gap - h >= pad) ? (py - gap - h) : (py + gap);
+      }
+
+      left = Math.max(pad, Math.min(Math.max(pad, wrapW - w - pad), left));
+      top = Math.max(pad, Math.min(Math.max(pad, wrapH - h - pad), top));
+      el.style.left = `${Math.round(left)}px`;
+      el.style.top = `${Math.round(top)}px`;
+    }
+
+    _repositionActivePopovers() {
+      const pop = document.getElementById('spot-build-popover');
+      if (this.selectedSpot && pop && !pop.classList.contains('hidden')) {
+        this._positionPopoverAt(pop, this.selectedSpot[0], this.selectedSpot[1]);
+      }
+      const insp = document.getElementById('tower-inspector');
+      if (this.selectedTowerObj && insp && !insp.classList.contains('hidden')) {
+        this._positionPopoverAt(insp, this.selectedTowerObj.x, this.selectedTowerObj.y);
+      }
+    }
+
+    _closeSpotBuildPopover() {
+      this.selectedSpot = null;
+      const pop = document.getElementById('spot-build-popover');
+      if (pop) pop.classList.add('hidden');
+    }
+
+    _openSpotBuildPopover(spot) {
+      const pop = document.getElementById('spot-build-popover');
+      const grid = document.getElementById('spot-build-grid');
+      if (!pop || !grid || !spot) return;
+
+      this.selectedSpot = spot;
+      this.selectedTowerObj = null;
+      this._syncInspector();
+
+      const bonus = this._getSpotBonusAt(spot[0], spot[1]);
+      const badge = document.getElementById('spot-bonus-badge');
+      if (badge) {
+        if (bonus) {
+          badge.className = `spot-bonus-badge ${bonus === 'range' ? 'range' : ''}`;
+          badge.textContent = bonus === 'range' ? '⛰️ +15% RNG' : '⚡ +15% DMG';
+        } else {
+          badge.className = 'spot-bonus-badge hidden';
+        }
+      }
+
+      grid.innerHTML = '';
+      const buildDirectly = (tid, tdata) => {
+        const norm = normalizeTower(tdata);
+        if (!this.hasRequiredElements(norm.elements)) {
+          const reqEl = (norm.elements || []).find(e => e !== 'neutral') || 'fire';
+          const icon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[reqEl]) || '✨';
+          const tip = this.elementPoints > 0
+            ? `🔒 Click ${icon} ${reqEl.toUpperCase()} on Element Altar (🪵 ${this.elementPoints}) to unlock!`
+            : `🔒 Requires ${icon} ${reqEl.toUpperCase()} Lv.1 (Earn +1 🪵 every 4 Waves)`;
+          this.vfx.spawnText(spot[0], spot[1] - 26, tip, '#ffbe76', 65, true);
+          this.sound.play('error');
+          return;
+        }
+        if (this.money < norm.cost) {
+          this.vfx.spawnText(spot[0], spot[1] - 26, `Need $${norm.cost}!`, '#ff6b6b', 45, true);
+          this.sound.play('error');
+          return;
+        }
+        this.selectedTowerId = tid;
+        this.selectedTowerData = tdata;
+        this.placeTower(spot[0], spot[1]);
+        this._closeSpotBuildPopover();
+      };
+
+      const iconMap = {
+        arrow_tower: '🏹', cannon_tower: '💣', fire_tower: '🔥', water_tower: '💧',
+        nature_tower: '🌿', earth_tower: '🪨', light_tower: '☀️', dark_tower: '🌑'
+      };
+      this.availableTowers.forEach(([tid, tdata]) => {
+        const norm = normalizeTower(tdata);
+        const unlocked = this.hasRequiredElements(norm.elements);
+        const canAfford = unlocked && this.money >= norm.cost;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `spot-build-btn ${!unlocked ? 'locked' : (!canAfford ? 'unaffordable' : '')}`;
+        btn.style.borderColor = unlocked ? norm.color : '#555c6e';
+        const reqEl = (norm.elements || []).find(e => e !== 'neutral') || 'fire';
+        const elIcon = (window.ELEMENT_ICONS && window.ELEMENT_ICONS[reqEl]) || '🔒';
+        const shortName = norm.name.replace(' Tower', '').replace(' Spire', '').replace(' Monolith', '').replace(' Obelisk', '').replace(' Prism', '');
+        btn.title = `${norm.name} ($${norm.cost}) — ${norm.description || ''}`;
+        btn.innerHTML = `
+          <span class="sb-icon">${iconMap[tid] || elIcon}</span>
+          <span class="sb-name">${shortName}</span>
+          <span class="sb-cost">${unlocked ? `$${norm.cost}` : `🔒${elIcon}1`}</span>
+        `;
+        btn.addEventListener('click', () => buildDirectly(tid, tdata));
+        grid.appendChild(btn);
+      });
+
+      // Unlocked Tier-3 Triple-Element Towers (Polar / Impulse / Nova / Laser)
+      const tripleIcons = { polar_tower: '❄️', impulse_tower: '🌊', nova_tower: '☀️', laser_tower: '⚡' };
+      for (const tid of TRIPLE_TOWER_IDS) {
+        const tRaw = this.data.towers && this.data.towers[tid];
+        if (!tRaw) continue;
+        const tNorm = normalizeTower(tRaw);
+        if (!this.hasRequiredElements(tNorm.elements)) continue;
+        const tbtn = document.createElement('button');
+        tbtn.type = 'button';
+        tbtn.className = `spot-build-btn tier3 ${this.money < tNorm.cost ? 'unaffordable' : ''}`;
+        tbtn.style.borderColor = tNorm.color;
+        const elTxt = (tNorm.elements || []).map(e => (window.ELEMENT_ICONS && window.ELEMENT_ICONS[e]) || '').join('');
+        tbtn.title = `${tNorm.name} ($${tNorm.cost}) — ${tNorm.description || ''}`;
+        tbtn.innerHTML = `<span class="sb-icon">${tripleIcons[tid] || '💎'}</span><span class="sb-name">${elTxt} ${tNorm.name.split(' ')[0]}</span><span class="sb-cost">$${tNorm.cost}</span>`;
+        tbtn.addEventListener('click', () => buildDirectly(tid, tRaw));
+        grid.appendChild(tbtn);
+      }
+
+      if (this.hasAllSixElements() && this.data.towers && this.data.towers.periodic_tower) {
+        const pdata = this.data.towers.periodic_tower;
+        const pnorm = normalizeTower(pdata);
+        const pbtn = document.createElement('button');
+        pbtn.type = 'button';
+        pbtn.className = `spot-build-btn periodic ${this.money < pnorm.cost ? 'unaffordable' : ''}`;
+        pbtn.innerHTML = `<span class="sb-icon">✨</span><span class="sb-name">Periodic Sanctuary (All-6)</span><span class="sb-cost">$${pnorm.cost}</span>`;
+        pbtn.addEventListener('click', () => buildDirectly('periodic_tower', pdata));
+        grid.appendChild(pbtn);
+      }
+
+      pop.classList.remove('hidden');
+      this._positionPopoverAt(pop, spot[0], spot[1]);
+      this.sound.play('ui_click');
+    }
+
+    isStageUnlocked(mapId) {
+      if (this.unlockAllStages) return true;
+      const mdata = (this.data.maps || {})[mapId];
+      const stageNum = mdata ? Number(mdata.stage || 1) : Number(String(mapId || '').replace(/\D/g, '') || 1);
+      if (stageNum <= 1) return true;
+      if (this.clearedMaps.has(mapId)) return true;
+      const prevId = `stage_${String(stageNum - 1).padStart(2, '0')}`;
+      if (this.clearedMaps.has(prevId)) return true;
+      // Also unlocked if any higher stage was already cleared
+      for (const cid of this.clearedMaps) {
+        const cn = Number(String(cid).replace(/\D/g, '') || 0);
+        if (cn >= stageNum - 1) return true;
+      }
+      return false;
+    }
+
+    getHighestUnlockedStageId() {
+      const ids = Object.keys(this.data.maps || {});
+      let best = ids[0] || 'stage_01';
+      for (const id of ids) {
+        if (this.isStageUnlocked(id)) best = id;
+      }
+      return best;
+    }
+
     _syncInspector() {
       const panel = document.getElementById('tower-inspector');
       const evolveRow = document.getElementById('insp-evolve-row');
@@ -1813,6 +2593,7 @@
         this._lastEvolveKey = '';
         return;
       }
+      const wasHidden = panel.classList.contains('hidden');
       panel.classList.remove('hidden');
       const elIcons = (t.data.elements || [])
         .filter(e => e && e !== 'neutral')
@@ -1820,14 +2601,21 @@
         .join('');
       document.getElementById('insp-name').textContent = `${elIcons ? `${elIcons} ` : ''}${t.data.name} Lv.${t.level}/${t.maxLevel}`;
       document.getElementById('insp-stats-mini').textContent = `K:${t.kills} | Dmg:${Math.round(t.totalDamage)}`;
-      document.getElementById('insp-stats').textContent = `DMG ${Math.round(t.damage)} | RNG ${Math.round(t.range)} | SPD ${t.attackSpeed.toFixed(1)}`;
+      const buffs = [];
+      if (t.spotBonus === 'range') buffs.push('⛰️+15%RNG');
+      if (t.spotBonus === 'damage') buffs.push('⚡+15%DMG');
+      if (t.auraDmgMult > 1.01) buffs.push(`🔥+${Math.round((t.auraDmgMult - 1) * 100)}%DMG`);
+      if (t.auraSpdMult > 1.01) buffs.push(`💧+${Math.round((t.auraSpdMult - 1) * 100)}%SPD`);
+      if (t.overchargeTimer > 0) buffs.push('⚡OVERCHARGE');
+      const dTag = t.damageType === 'magic' ? '✨MAG' : '⚔️PHY';
+      document.getElementById('insp-stats').textContent = `${dTag} | DMG ${Math.round(t.damage)} | RNG ${Math.round(t.range)} | SPD ${t.attackSpeed.toFixed(1)}${buffs.length ? ` • ${buffs.join(' ')}` : ''}`;
 
-      // Target domain badge (Ground / Air Only / Air & Ground)
+      // Target domain badge (Ground / AA Specialist / Air & Ground)
       const tt = String(t.data.target_type || 'both').toLowerCase();
       const tBadge = document.getElementById('insp-target-badge');
       if (tBadge) {
-        tBadge.className = `target-badge ${tt}`;
-        tBadge.textContent = tt === 'ground' ? '🛡️ GROUND' : (tt === 'air' ? '🦅 AIR ONLY' : '🌐 AIR+GND');
+        tBadge.className = `target-badge ${t.data.aa_specialist ? 'air' : tt}`;
+        tBadge.textContent = t.data.aa_specialist ? '🦅 AA 1.65×' : (tt === 'ground' ? '🛡️ GROUND' : (tt === 'air' ? '🦅 AIR ONLY' : '🌐 AIR+GND'));
       }
 
       // Detailed Tower Description & Status Effect Explanations
@@ -1867,7 +2655,12 @@
       sellBtn.textContent = `Sell $${t.sellValue} (X)`;
       sellBtn.disabled = !this.allowSell;
 
-      document.getElementById('btn-target').textContent = `Aim: ${t.targetMode[0].toUpperCase() + t.targetMode.slice(1)} (T)`;
+      const aimLabel = t.targetMode === 'undebuffed' ? 'Debuff' : (t.targetMode[0].toUpperCase() + t.targetMode.slice(1));
+      const aimBtn = document.getElementById('btn-target');
+      aimBtn.textContent = `Aim: ${aimLabel} (T)`;
+      aimBtn.title = t.targetMode === 'undebuffed'
+        ? 'Un-debuffed: ยิงมอนสเตอร์ที่ยังไม่ติดสถานะของป้อมนี้ก่อน (เหมาะสำหรับป้อม Slow/Burn/Vulnerable!)'
+        : 'Cycle Target Priority (First / Strong / Weak / Close / Un-debuffed)';
 
       const fuseBtn = document.getElementById('btn-fuse');
       const matches = this.findCombinablePartners(t);
@@ -1957,6 +2750,10 @@
           evolveRow.classList.add('hidden');
           this._lastEvolveKey = '';
         }
+      }
+      if (wasHidden || this._lastInspTowerRef !== t) {
+        this._lastInspTowerRef = t;
+        this._positionPopoverAt(panel, t.x, t.y);
       }
     }
 
@@ -2141,6 +2938,30 @@
         this.renderer.drawMiniIcon(card.querySelector('.c3'), res, false);
         grid.appendChild(card);
       }
+
+      // Append Tier-3 Triple-Element & 6-Element Ultimate recipes!
+      for (const tid of [...TRIPLE_TOWER_IDS, 'periodic_tower']) {
+        const raw = towers[tid];
+        if (!raw) continue;
+        const res = normalizeTower(raw);
+        const card = document.createElement('div');
+        card.className = 'combo-card';
+        card.style.borderColor = tid === 'periodic_tower' ? '#ffeaa7' : res.color;
+        const elIcons = (res.elements || []).map(e => (window.ELEMENT_ICONS && window.ELEMENT_ICONS[e]) || '').join('+');
+        const tierLbl = tid === 'periodic_tower' ? 'ALL-6 ULTIMATE' : 'TIER-3 TRIPLE';
+        card.innerHTML = `
+          <div class="combo-visual">
+            <canvas class="c3" width="44" height="44"></canvas>
+          </div>
+          <div class="combo-info">
+            <strong>💎 ${res.name} ($${res.cost})</strong>
+            <div class="combo-stats">${tierLbl} • DMG:${Math.round(res.damage)} RNG:${Math.round(res.range)} • ${res.effects.map(e => e.toUpperCase()).join(', ')}</div>
+            <div class="combo-desc">Requires: ${elIcons} (Build directly on spot or Evolve from matching Dual Tower!)</div>
+          </div>
+        `;
+        this.renderer.drawMiniIcon(card.querySelector('.c3'), res, false);
+        grid.appendChild(card);
+      }
     }
 
     _buildStageSelector() {
@@ -2176,21 +2997,32 @@
 
       slice.forEach(([mapId, mdata]) => {
         const pal = window.THEME_PALETTES[mdata.theme] || window.THEME_PALETTES.grassland;
+        const unlocked = this.isStageUnlocked(mapId);
         const cleared = this.clearedMaps.has(mapId);
+        const stars = this.stageStars[mapId] || (cleared ? 1 : 0);
+        const stageNum = Number(mdata.stage || 1);
+        const pillText = !unlocked
+          ? `🔒 Clear St.${stageNum - 1}`
+          : (stars > 0 ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : `${mdata.waves_to_win || 12}W`);
         const card = document.createElement('button');
         card.type = 'button';
-        card.className = `stage-card ${mapId === this.hoveredMapId ? 'active' : ''}`;
-        card.style.borderLeftColor = pal.accent;
+        card.className = `stage-card ${mapId === this.hoveredMapId ? 'active' : ''} ${!unlocked ? 'locked' : ''}`;
+        card.style.borderLeftColor = unlocked ? pal.accent : '#636e72';
         card.innerHTML = `
-          <div class="stage-card-title">${mdata.name || mapId}</div>
+          <div class="stage-card-title">${!unlocked ? '🔒 ' : ''}${mdata.name || mapId}</div>
           <div class="stage-card-meta">
             <span>${pal.label} • ${String(mdata.difficulty || 'normal').toUpperCase()}</span>
-            <span class="cleared-pill">${cleared ? '★ CLEARED' : `${(mdata.tower_spots || []).length} Spots`}</span>
+            <span class="cleared-pill">${pillText}</span>
           </div>
         `;
         card.addEventListener('mouseenter', () => this._updateMinimapPreview(mapId));
         card.addEventListener('focus', () => this._updateMinimapPreview(mapId));
         card.addEventListener('click', () => {
+          this._updateMinimapPreview(mapId);
+          if (!unlocked) {
+            this.sound.play('error');
+            return;
+          }
           this.sound.play('ui_click');
           this.currentMapId = mapId;
           this.setupGame();
@@ -2207,11 +3039,18 @@
       if (!mdata) return;
       this.hoveredMapId = mapId;
       const pal = window.THEME_PALETTES[mdata.theme] || window.THEME_PALETTES.grassland;
-      document.getElementById('minimap-title').textContent = mdata.name || mapId;
-      document.getElementById('minimap-meta').innerHTML = `
-        <strong>Biome:</strong> ${pal.label} &bull; <strong>Difficulty:</strong> ${String(mdata.difficulty || 'normal').toUpperCase()}<br>
-        <strong>Tower Spots:</strong> ${(mdata.tower_spots || []).length} &bull; <strong>Waypoints:</strong> ${(mdata.path || []).length} &bull; <strong>Decorations:</strong> ${(mdata.decorations || []).length}
-      `;
+      const unlocked = this.isStageUnlocked(mapId);
+      const stageNum = Number(mdata.stage || 1);
+      document.getElementById('minimap-title').textContent = `${!unlocked ? '🔒 ' : ''}${mdata.name || mapId}`;
+      document.getElementById('minimap-meta').innerHTML = unlocked
+        ? `<strong>Biome:</strong> ${pal.label} &bull; <strong>Waves:</strong> ${mdata.waves_to_win || 12} &bull; <strong>Difficulty:</strong> ${String(mdata.difficulty || 'normal').toUpperCase()}<br><strong>Tower Spots:</strong> ${(mdata.tower_spots || []).length} &bull; <strong>Bonus Runes:</strong> ${(mdata.bonus_spots || []).length}`
+        : `<strong style="color:#ff9f43;">🔒 ด่านนี้ยังล็อกอยู่</strong> — กรุณาเล่นผ่าน <strong>Stage ${String(stageNum - 1).padStart(2, '0')}</strong> ก่อนเพื่อปลดล็อก!`;
+      const launchBtn = document.getElementById('btn-launch-hovered');
+      if (launchBtn) {
+        launchBtn.disabled = !unlocked;
+        launchBtn.textContent = unlocked ? '▶ Play Selected Stage' : `🔒 Clear Stage ${stageNum - 1} First`;
+        launchBtn.className = `menu-btn ${unlocked ? 'btn-emerald' : 'btn-slate'}`;
+      }
       this.renderer.drawMinimap(document.getElementById('minimap-canvas'), mdata);
     }
 
@@ -2261,8 +3100,14 @@
 
       const elBtn = document.getElementById('set-element-mode-toggle');
       if (elBtn) {
-        elBtn.textContent = `Element Build: ${this.elementBuildMode ? 'CLASSIC' : 'FREE'}`;
-        elBtn.className = `hud-btn ${this.elementBuildMode ? 'btn-emerald' : 'btn-amber'}`;
+        const modeLbl = this.elementMode === 'random' ? '🎲 RANDOM' : (this.elementMode === 'free' ? '✨ FREE' : '🪵 CLASSIC');
+        elBtn.textContent = `Element Mode: ${modeLbl}`;
+        elBtn.className = `hud-btn ${this.elementMode === 'classic' ? 'btn-emerald' : (this.elementMode === 'random' ? 'btn-purple' : 'btn-amber')}`;
+      }
+      const ulkBtn = document.getElementById('set-unlock-all-toggle');
+      if (ulkBtn) {
+        ulkBtn.textContent = `Stages: ${this.unlockAllStages ? 'UNLOCK ALL' : 'PROGRESS'}`;
+        ulkBtn.className = `hud-btn ${this.unlockAllStages ? 'btn-amber' : 'btn-emerald'}`;
       }
 
       const aw = document.getElementById('set-autowave-toggle');
@@ -2448,7 +3293,7 @@
       if (this.screenMode !== 'game' || this.gameOver) return;
       const edata = (this.data.enemies && this.data.enemies[creepType]) || Object.values(this.data.enemies || {})[0];
       if (!edata) return;
-      const scale = (1 + Math.max(0, this.wave - 1) * 0.14) * this.enemyHealthMult;
+      const scale = this._getWaveHealthScale(Math.max(1, this.wave));
       this.enemies.push(new EnemyEntity(this.path, edata, scale));
       this._showBanner(`⚔️ ${fromName} sent a ${edata.name} to your lane!`, 110);
       this.sound.play('boss_spawn');
@@ -2506,15 +3351,30 @@
       this._updateShopAffordability();
     }
 
-    _openResultDialog(isVictory) {
+    _openResultDialog(isVictory, stars = 0) {
       const dlg = document.getElementById('result-dialog');
       const title = document.getElementById('result-dialog-title');
       const stats = document.getElementById('result-dialog-stats');
       const acts = document.getElementById('result-dialog-actions');
 
-      title.textContent = isVictory ? `🏆 STAGE CLEARED!` : '💀 GAME OVER';
+      const starBadge = isVictory ? ` ${'★'.repeat(Math.max(1, stars))}${'☆'.repeat(3 - Math.max(1, stars))}` : '';
+      title.textContent = isVictory ? `🏆 STAGE CLEARED!${starBadge}` : '💀 GAME OVER';
       title.style.color = isVictory ? '#55efc4' : '#ff7675';
-      stats.textContent = `${this.currentMapName} • Wave ${this.wave} • Kills: ${this.kills} • Score: ${this.score}`;
+
+      // Find MVP Tower (highest totalDamage)
+      let mvp = null;
+      for (const t of this.towers) {
+        if (!mvp || t.totalDamage > mvp.totalDamage) mvp = t;
+      }
+      const mvpTxt = mvp ? ` • 🏆 MVP: ${mvp.data.name} (${Math.round(mvp.totalDamage)} DMG, ${mvp.kills}K)` : '';
+      const earlyTxt = this.earlyCallCount > 0 ? ` • ⏩ Rush ×${this.earlyCallCount}` : '';
+      let unlockTxt = '';
+      if (isVictory && this.stageNumber < 50) {
+        const nextId = `stage_${String(this.stageNumber + 1).padStart(2, '0')}`;
+        const nextMap = this.data.maps && this.data.maps[nextId];
+        if (nextMap) unlockTxt = ` • 🔓 UNLOCKED: ${nextMap.name}!`;
+      }
+      stats.textContent = `${this.currentMapName} • Wave ${this.wave} • Kills: ${this.kills} • Score: ${this.score}${earlyTxt}${mvpTxt}${unlockTxt}`;
       acts.innerHTML = '';
 
       const addBtn = (label, cls, fn) => {
@@ -2582,6 +3442,7 @@
       const scale = Math.min(cw / LOGICAL_W, ch / LOGICAL_H);
       this.canvas.style.width = `${Math.floor(LOGICAL_W * scale)}px`;
       this.canvas.style.height = `${Math.floor(LOGICAL_H * scale)}px`;
+      this._repositionActivePopovers();
     }
 
     _syncFullscreenButtons() {
@@ -2663,6 +3524,7 @@
       }
       const lbl = document.getElementById('btn-zoom-reset');
       if (lbl) lbl.textContent = `${this.camera.zoom.toFixed(1).replace(/\.0$/, '')}×`;
+      this._repositionActivePopovers();
     }
 
     _clampCameraPan() {
@@ -2687,10 +3549,105 @@
       } catch (_) {}
     }
 
+    _loadTutorialDone() {
+      try { return localStorage.getItem(STORAGE_TUTORIAL_KEY) === '1'; } catch (_) { return false; }
+    }
+
+    _clearTutorialHighlights() {
+      document.querySelectorAll('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
+    }
+
+    _setTutorialStep(step) {
+      this.tutorialStep = step;
+      this._clearTutorialHighlights();
+      const box = document.getElementById('tutorial-coach');
+      const badge = document.getElementById('tut-step-badge');
+      const text = document.getElementById('tut-text');
+      const nextBtn = document.getElementById('btn-tut-next');
+      if (!box || !badge || !text || !nextBtn) return;
+
+      if (step <= 0 || step === 4) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      if (step === 1) {
+        badge.textContent = '🎓 GUIDE 1/4 — สร้างป้อมแรก';
+        text.innerHTML = '👆 <strong>แตะจุดตั้งป้อมสีทอง/กรอบสี่เหลี่ยม</strong> บนแผนที่ แล้วเลือกสร้าง <strong>Arrow</strong> หรือ <strong>Cannon</strong> ได้ตรงจุดนั้นเลย!';
+        nextBtn.classList.add('hidden');
+      } else if (step === 2) {
+        badge.textContent = '🎓 GUIDE 2/4 — ปล่อยเวฟแรก';
+        text.innerHTML = '⚔️ กดปุ่ม <strong>[▶ Wave]</strong> (หรือปุ่ม <code>W</code>) เพื่อเริ่มเวฟ — ดูธาตุและจุดอ่อนเวฟหน้าได้ที่แถบมุมบนซ้าย!';
+        nextBtn.classList.add('hidden');
+        const wb = document.getElementById('btn-next-wave');
+        if (wb) wb.classList.add('tut-highlight');
+      } else if (step === 3) {
+        badge.textContent = '🎓 GUIDE 3/4 — อัปเกรด & สกิลผู้บัญชาการ';
+        text.innerHTML = '✨ <strong>จิ้มที่ป้อม</strong> เพื่ออัปเกรด/เปลี่ยนโหมดเล็ง <code>Debuff</code> และใช้สกิลมุมซ้ายล่าง (<code>Q / E / V</code>) ช่วยจังหวะคับขัน — เคลียร์ <strong>Wave 4</strong> เพื่อรับไม้ 🪵 ชิ้นแรก!';
+        nextBtn.classList.remove('hidden');
+      } else if (step === 5) {
+        badge.textContent = '🎓 GUIDE 4/4 — เก็บธาตุที่แท่นบูชา!';
+        text.innerHTML = '🪵 <strong>ได้ไม้ชิ้นแรกแล้ว!</strong> แตะเลือก <strong>1 ใน 6 ธาตุ</strong> ที่แถบ ALTAR ด้านล่างเพื่อปลดล็อกสายป้อมธาตุและสูตรผสม!';
+        nextBtn.classList.add('hidden');
+        const ab = document.getElementById('element-altar-bar');
+        if (ab) ab.classList.add('tut-highlight');
+      }
+    }
+
+    _completeTutorial(celebrate = false) {
+      this.tutorialDone = true;
+      this.tutorialStep = 0;
+      this._clearTutorialHighlights();
+      const box = document.getElementById('tutorial-coach');
+      if (box) box.classList.add('hidden');
+      try { localStorage.setItem(STORAGE_TUTORIAL_KEY, '1'); } catch (_) {}
+      if (celebrate) {
+        this._showBanner('🎓 Tutorial Complete! ป้องกันฐานให้สำเร็จและผสมป้อม 2–6 ธาตุ!', 150);
+      }
+    }
+
+    async _refreshCloudLeaderboard() {
+      const list = document.getElementById('cloud-lb-list');
+      const badge = document.getElementById('cloud-lb-badge');
+      if (!list || !this.cloud) return;
+      list.innerHTML = '<div class="muted-text" style="padding:6px;">Loading rankings...</div>';
+      const { source, rows } = await this.cloud.fetchLeaderboard(this.profiles);
+      if (badge) {
+        badge.textContent = source === 'cloud' ? '☁️ GLOBAL CLOUD LIVE' : 'LOCAL HALL OF FAME';
+        badge.classList.toggle('online', source === 'cloud');
+      }
+      list.innerHTML = '';
+      if (!rows.length) {
+        list.innerHTML = '<div class="muted-text" style="padding:6px;">No scores recorded yet.</div>';
+        return;
+      }
+      rows.forEach((r, idx) => {
+        const isMe = Boolean(this.activeEmail && r.email && r.email.toLowerCase() === this.activeEmail.toLowerCase());
+        const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
+        const row = document.createElement('div');
+        row.className = `cloud-lb-row ${isMe ? 'me' : ''}`;
+        row.innerHTML = `
+          <span class="cloud-lb-rank">${medal}</span>
+          <span class="cloud-lb-name">${String(r.name || 'Commander').replace(/</g, '&lt;')}${isMe ? ' (You)' : ''}</span>
+          <span class="cloud-lb-score">${Number(r.best_score || 0).toLocaleString()}</span>
+          <span class="cloud-lb-meta">🗺️${r.cleared_count || 0}/50</span>
+          <span class="cloud-lb-meta">★${r.total_stars || 0}</span>
+        `;
+        list.appendChild(row);
+      });
+    }
+
     openAccountDialog() {
       this._syncAccountUI();
+      if (this.cloud) {
+        const uInp = document.getElementById('cloud-url-input');
+        const kInp = document.getElementById('cloud-key-input');
+        if (uInp) uInp.value = this.cloud.url || '';
+        if (kInp) kInp.value = this.cloud.anonKey || '';
+      }
       const dlg = document.getElementById('account-dialog');
       if (dlg && !dlg.open) dlg.showModal();
+      this._refreshCloudLeaderboard();
       this.sound.play('ui_click');
     }
 
@@ -2718,7 +3675,11 @@
       this.activeEmail = email;
       const prof = this.profiles[email];
       for (const m of (prof.clearedMaps || [])) this.clearedMaps.add(m);
+      for (const [m, stVal] of Object.entries(prof.stageStars || {})) {
+        this.stageStars[m] = Math.max(this.stageStars[m] || 0, Number(stVal || 0));
+      }
       this._saveClearedMaps();
+      this._saveStageStars();
       this._saveAllProfiles();
       const mpName = document.getElementById('mp-player-name');
       if (mpName && prof.name) mpName.value = prof.name;
@@ -2726,6 +3687,34 @@
       if (st) { st.textContent = `✅ ล็อกอินสำเร็จ: ${email} — โหลดข้อมูลการเล่นเก่าแล้ว!`; st.classList.remove('error'); }
       this._syncAccountUI();
       this.sound.play('combine');
+      // If Supabase Cloud is connected, pull & merge cloud progress automatically!
+      if (this.cloud && this.cloud.isConfigured()) {
+        this.cloud.pullProfile(email).then(remote => {
+          if (remote) {
+            prof.bestScore = Math.max(prof.bestScore || 0, Number(remote.bestScore || 0));
+            prof.clearedMaps = [...new Set([...(prof.clearedMaps || []), ...(remote.clearedMaps || [])])];
+            prof.stageStars = { ...(remote.stageStars || {}), ...(prof.stageStars || {}) };
+            for (const [m, sv] of Object.entries(remote.stageStars || {})) {
+              prof.stageStars[m] = Math.max(prof.stageStars[m] || 0, Number(sv || 0));
+              this.stageStars[m] = Math.max(this.stageStars[m] || 0, Number(sv || 0));
+            }
+            for (const m of prof.clearedMaps) this.clearedMaps.add(m);
+            if (remote.savedRun && (!prof.savedRun || (remote.savedRun.savedAt || 0) > (prof.savedRun.savedAt || 0))) {
+              prof.savedRun = remote.savedRun;
+            }
+            this._saveClearedMaps();
+            this._saveStageStars();
+            this._saveAllProfiles();
+            this._syncAccountUI();
+            if (st) { st.textContent = `☁️ ซิงค์ข้อมูลจาก Cloud สำเร็จ: ${email}!`; st.classList.remove('error'); }
+          } else {
+            this.cloud.pushProfile(prof);
+          }
+          this._refreshCloudLeaderboard();
+        });
+      } else {
+        this._refreshCloudLeaderboard();
+      }
       return true;
     }
 
@@ -2745,6 +3734,7 @@
       prof.stageScores = prof.stageScores || {};
       prof.stageScores[this.currentMapId] = Math.max(prof.stageScores[this.currentMapId] || 0, this.score);
       prof.clearedMaps = [...new Set([...(prof.clearedMaps || []), ...this.clearedMaps])];
+      prof.stageStars = { ...(prof.stageStars || {}), ...(this.stageStars || {}) };
       prof.savedRun = {
         mapId: this.currentMapId,
         difficulty: this.difficulty,
@@ -2753,17 +3743,24 @@
         health: this.health,
         score: this.score,
         kills: this.kills,
+        elementMode: this.elementMode,
         elementBuildMode: this.elementBuildMode,
         elementPoints: this.elementPoints,
         elementLevels: { ...this.elementLevels },
         towers: this.towers.map(t => ({
-          x: t.x, y: t.y, id: t.towerId, level: t.level, targetMode: t.targetMode, data: t.data
+          x: t.x, y: t.y, id: t.towerId, level: t.level, targetMode: t.targetMode,
+          spotBonus: t.spotBonus, investedCost: t.investedCost, kills: t.kills, totalDamage: t.totalDamage, data: t.data
         })),
         savedAt: Date.now()
       };
       prof.updatedAt = Date.now();
       this._saveAllProfiles();
       this._syncAccountUI();
+      if (this.cloud && this.cloud.isConfigured()) {
+        this.cloud.pushProfile(prof).then(ok => {
+          if (ok && manual) this._refreshCloudLeaderboard();
+        });
+      }
       if (manual) {
         const st = document.getElementById('acc-status-msg');
         if (st) { st.textContent = `💾 บันทึกเกมแล้ว (${this.currentMapName} • Wave ${this.wave} • Score ${this.score})`; st.classList.remove('error'); }
@@ -2780,11 +3777,12 @@
       }
       const run = prof.savedRun;
       this.currentMapId = (this.data.maps && this.data.maps[run.mapId]) ? run.mapId : 'stage_01';
-      this.elementBuildMode = run.elementBuildMode ?? true;
+      this.elementMode = ['classic', 'random', 'free'].includes(run.elementMode) ? run.elementMode : (run.elementBuildMode === false ? 'free' : 'classic');
+      this.elementBuildMode = this.elementMode !== 'free';
       this.setDifficulty(run.difficulty || 'normal', false);
       this.setupGame();
       this.wave = Number(run.wave || 0);
-      this.money = Number(run.money ?? 1000);
+      this.money = Number(run.money ?? 450);
       this.health = Math.max(1, Number(run.health ?? 100));
       this.score = Number(run.score || 0);
       this.kills = Number(run.kills || 0);
@@ -2795,9 +3793,15 @@
         const tw = new TowerEntity(st.x, st.y, st.id, raw, this.refundRatio);
         tw.level = Number(st.level || 1);
         tw.targetMode = st.targetMode || 'first';
+        tw.spotBonus = st.spotBonus || this._getSpotBonusAt(st.x, st.y);
+        if (st.investedCost) tw.investedCost = Number(st.investedCost);
+        if (st.kills) tw.kills = Number(st.kills);
+        if (st.totalDamage) tw.totalDamage = Number(st.totalDamage);
         tw.buildAnim = 0;
         return tw;
       });
+      this._recomputeTowerAuras();
+      this._syncNextWavePreview();
       const dlg = document.getElementById('account-dialog');
       if (dlg && dlg.open) dlg.close();
       this.showScreen('game');
@@ -2856,6 +3860,10 @@
 
     _handleCanvasTap(x, y) {
       this.sound.unlock();
+      if (this.activeSkill && COMMANDER_SKILLS[this.activeSkill]) {
+        this.castCommanderSkill(x, y);
+        return;
+      }
       if (this.placingTower && this.selectedTowerData) {
         if (this.isValidTowerPos(x, y)) {
           this.placeTower(x, y);
@@ -2884,15 +3892,33 @@
         }
       }
 
-      // Select placed tower
-      this.selectedTowerObj = null;
+      // Select placed tower (floating inspector opens right beside it!)
+      let clickedTower = null;
       for (const t of this.towers) {
-        if (Math.hypot(t.x - x, t.y - y) <= t.size + 10) {
-          this.selectedTowerObj = t;
-          this.sound.play('ui_click');
+        if (Math.hypot(t.x - x, t.y - y) <= t.size + 12) {
+          clickedTower = t;
           break;
         }
       }
+      if (clickedTower) {
+        this._closeSpotBuildPopover();
+        this.selectedTowerObj = clickedTower;
+        this._lastInspTowerRef = null; // Force fresh reposition right beside tower
+        this.sound.play('ui_click');
+        this._syncInspector();
+        return;
+      }
+
+      // Clicking/tapping an empty build spot opens Contextual Build Menu right at that spot!
+      const spot = this.getNearestSpot(x, y);
+      if (spot && this.isValidTowerPos(spot[0], spot[1])) {
+        this._openSpotBuildPopover(spot);
+        return;
+      }
+
+      // Tapping empty ground closes both popovers
+      this._closeSpotBuildPopover();
+      this.selectedTowerObj = null;
       this._syncInspector();
     }
 
@@ -2940,8 +3966,7 @@
     }
 
     _bindDOM() {
-      // Unlock Web Audio on first pointer/key interaction
-      window.addEventListener('pointerdown', () => this.sound.unlock(), { once: true });
+      // Persistent mobile/desktop audio unlock is installed inside WebSoundManager (touchstart/touchend/click/pointerdown)
 
       // Keep canvas & mobile viewport perfectly sized across iOS/Android address bar & orientation changes
       const onResize = () => {
@@ -2983,11 +4008,15 @@
 
       this.canvas.addEventListener('pointerdown', (e) => {
         if (e.button === 2) {
+          this.activeSkill = null;
           this.placingTower = false;
           this.selectedTowerData = null;
           this.selectedTowerObj = null;
+          this._closeSpotBuildPopover();
+          this._syncSkillBar();
           this._syncInspector();
           this._updateShopAffordability();
+          this._syncHUD();
           return;
         }
         this._activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -3028,6 +4057,7 @@
             this.camera.panX += (dx / Math.max(1, rect.width)) * LOGICAL_W;
             this.camera.panY += (dy / Math.max(1, rect.height)) * LOGICAL_H;
             this._clampCameraPan();
+            this._repositionActivePopovers();
           }
           this._dragState.lastX = e.clientX;
           this._dragState.lastY = e.clientY;
@@ -3048,6 +4078,12 @@
       this.canvas.addEventListener('pointerup', endPtr);
       this.canvas.addEventListener('pointercancel', endPtr);
       this.canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      // Commander Active Skill buttons
+      for (const skId of Object.keys(COMMANDER_SKILLS)) {
+        const sbtn = document.getElementById(`btn-skill-${skId}`);
+        if (sbtn) sbtn.addEventListener('click', () => this.selectCommanderSkill(skId));
+      }
 
       // Zoom buttons, Shop fold, Periodic summon, Spectate back, Inspector close & Email Account
       document.getElementById('btn-zoom-in').addEventListener('click', () => {
@@ -3076,6 +4112,60 @@
       document.getElementById('btn-insp-close').addEventListener('click', () => {
         this.selectedTowerObj = null; this._syncInspector(); this.sound.play('ui_click');
       });
+      const spotCloseBtn = document.getElementById('btn-spot-build-close');
+      if (spotCloseBtn) {
+        spotCloseBtn.addEventListener('click', () => {
+          this._closeSpotBuildPopover(); this.sound.play('ui_click');
+        });
+      }
+      const tutSkip = document.getElementById('btn-tut-skip');
+      if (tutSkip) tutSkip.addEventListener('click', () => { this._completeTutorial(false); this.sound.play('ui_click'); });
+      const tutNext = document.getElementById('btn-tut-next');
+      if (tutNext) tutNext.addEventListener('click', () => { this._setTutorialStep(4); this.sound.play('ui_click'); });
+      const replayTut = document.getElementById('set-replay-tutorial');
+      if (replayTut) {
+        replayTut.addEventListener('click', () => {
+          this.tutorialDone = false;
+          try { localStorage.removeItem(STORAGE_TUTORIAL_KEY); } catch (_) {}
+          document.getElementById('settings-dialog').close();
+          if (this.screenMode !== 'game') {
+            this.setupGame();
+            this.showScreen('game');
+          }
+          this._setTutorialStep(1);
+          this.sound.play('ui_click');
+        });
+      }
+      const cloudRefresh = document.getElementById('btn-cloud-refresh');
+      if (cloudRefresh) cloudRefresh.addEventListener('click', () => { this._refreshCloudLeaderboard(); this.sound.play('ui_click'); });
+      const cloudSaveCfg = document.getElementById('btn-cloud-save-cfg');
+      if (cloudSaveCfg) {
+        cloudSaveCfg.addEventListener('click', async () => {
+          if (!this.cloud) return;
+          this.cloud.setConfig(
+            document.getElementById('cloud-url-input').value,
+            document.getElementById('cloud-key-input').value
+          );
+          const st = document.getElementById('acc-status-msg');
+          if (this.cloud.isConfigured()) {
+            if (this.activeEmail && this.profiles[this.activeEmail]) {
+              await this.cloud.pushProfile(this.profiles[this.activeEmail]);
+            }
+            await this._refreshCloudLeaderboard();
+            if (st) {
+              st.textContent = this.cloud.lastError
+                ? `⚠️ Cloud connect error: ${this.cloud.lastError}`
+                : '☁️ เชื่อมต่อ Supabase Cloud สำเร็จ! Auto-Sync และ Global Leaderboard พร้อมใช้งาน';
+              st.classList.toggle('error', Boolean(this.cloud.lastError));
+            }
+            this.sound.play(this.cloud.lastError ? 'error' : 'combine');
+          } else {
+            await this._refreshCloudLeaderboard();
+            if (st) { st.textContent = 'Switched to Local Hall of Fame mode.'; st.classList.remove('error'); }
+            this.sound.play('ui_click');
+          }
+        });
+      }
       document.getElementById('btn-title-resume').addEventListener('click', () => this.resumeSavedRun());
       document.getElementById('btn-title-account').addEventListener('click', () => this.openAccountDialog());
       document.getElementById('btn-hud-account').addEventListener('click', () => this.openAccountDialog());
@@ -3111,7 +4201,11 @@
           this.profiles[em] = parsed;
           this.activeEmail = em;
           for (const m of (parsed.clearedMaps || [])) this.clearedMaps.add(m);
+          for (const [m, stVal] of Object.entries(parsed.stageStars || {})) {
+            this.stageStars[m] = Math.max(this.stageStars[m] || 0, Number(stVal || 0));
+          }
           this._saveClearedMaps();
+          this._saveStageStars();
           this._saveAllProfiles();
           this._syncAccountUI();
           const st = document.getElementById('acc-status-msg');
@@ -3129,6 +4223,9 @@
         this.sound.play('ui_click'); this.showScreen('stages');
       });
       document.getElementById('btn-title-quick').addEventListener('click', () => {
+        if (!this.isStageUnlocked(this.currentMapId)) {
+          this.currentMapId = this.getHighestUnlockedStageId();
+        }
         this.setupGame(); this.showScreen('game'); this.sound.play('wave_start');
       });
       document.getElementById('btn-title-mp').addEventListener('click', () => this.openMpDialog());
@@ -3147,8 +4244,13 @@
         this.sound.play('ui_click'); this.toggleFullscreen();
       });
       document.getElementById('btn-launch-hovered').addEventListener('click', () => {
+        const targetMap = this.hoveredMapId || 'stage_01';
+        if (!this.isStageUnlocked(targetMap)) {
+          this.sound.play('error');
+          return;
+        }
         this.sound.play('ui_click');
-        this.currentMapId = this.hoveredMapId || 'stage_01';
+        this.currentMapId = targetMap;
         this.setupGame();
         this.showScreen('game');
       });
@@ -3344,9 +4446,15 @@
         this.sound.play('ui_click'); this.toggleFullscreen();
       });
       document.getElementById('set-element-mode-toggle').addEventListener('click', () => {
-        this.elementBuildMode = !this.elementBuildMode;
-        if (!this.elementBuildMode) {
+        const order = ['classic', 'random', 'free'];
+        this.elementMode = order[(order.indexOf(this.elementMode) + 1) % order.length];
+        this.elementBuildMode = this.elementMode !== 'free';
+        if (this.elementMode === 'free') {
           for (const e of ELEMENT_ORDER) this.elementLevels[e] = Math.max(1, this.elementLevels[e] || 0);
+        } else {
+          // Reset element progress fairly when leaving FREE mode (fixes exploit!)
+          for (const e of ELEMENT_ORDER) this.elementLevels[e] = 0;
+          this.elementPoints = Math.floor(this.wave / 4);
         }
         this._saveUserSettings();
         this._syncSettingsUI();
@@ -3354,6 +4462,13 @@
         this._updateShopAffordability();
         this._syncInspector();
         this._syncHUD();
+        this.sound.play('ui_click');
+      });
+      document.getElementById('set-unlock-all-toggle').addEventListener('click', () => {
+        this.unlockAllStages = !this.unlockAllStages;
+        this._saveUserSettings();
+        this._syncSettingsUI();
+        if (this.screenMode === 'stages') this._buildStageSelector();
         this.sound.play('ui_click');
       });
       document.getElementById('set-autowave-toggle').addEventListener('click', () => {
@@ -3384,11 +4499,20 @@
         if (e.key === 'Escape') {
           if (anyDialogOpen) return; // Native <dialog> handles Esc cleanly!
           if (this.screenMode === 'game') {
-            if (this.placingTower) {
+            if (this.activeSkill) {
+              this.activeSkill = null;
+              this._syncSkillBar();
+              this._syncHUD();
+            } else if (this.selectedSpot) {
+              this._closeSpotBuildPopover();
+            } else if (this.placingTower) {
               this.placingTower = false;
               this.selectedTowerData = null;
               this._updateShopAffordability();
               this._syncHUD();
+            } else if (this.selectedTowerObj) {
+              this.selectedTowerObj = null;
+              this._syncInspector();
             } else {
               this.openEscMenu();
             }
@@ -3413,6 +4537,9 @@
 
         // Gameplay hotkeys
         if (key >= '1' && key <= '8') this.selectShopTower(Number(key) - 1);
+        else if (key === 'q') this.selectCommanderSkill('meteor');
+        else if (key === 'e') this.selectCommanderSkill('nova');
+        else if (key === 'v') this.selectCommanderSkill('overcharge');
         else if (key === 'w') this.startNextWave();
         else if (key === 'a') {
           this.autoWave = !this.autoWave; this._saveUserSettings(); this.sound.play('ui_click'); this._syncHUD();

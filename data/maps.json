@@ -3,6 +3,7 @@
         "name": "Stage 01: Green Meadow",
         "stage": 1,
         "chapter": 1,
+        "waves_to_win": 12,
         "path": [
             [
                 80,
@@ -106,6 +107,18 @@
                 1000,
                 440
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 680,
+                "y": 120,
+                "type": "range"
+            },
+            {
+                "x": 320,
+                "y": 400,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -393,6 +406,7 @@
         "name": "Stage 02: River Bend",
         "stage": 2,
         "chapter": 1,
+        "waves_to_win": 12,
         "path": [
             [
                 80,
@@ -500,6 +514,18 @@
                 800,
                 560
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 960,
+                "y": 600,
+                "type": "range"
+            },
+            {
+                "x": 600,
+                "y": 320,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -811,6 +837,7 @@
         "name": "Stage 03: Whispering Woods",
         "stage": 3,
         "chapter": 1,
+        "waves_to_win": 12,
         "path": [
             [
                 80,
@@ -930,6 +957,18 @@
                 1000,
                 200
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 360,
+                "y": 560,
+                "type": "range"
+            },
+            {
+                "x": 200,
+                "y": 400,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -1253,6 +1292,7 @@
         "name": "Stage 04: Twin Bridges",
         "stage": 4,
         "chapter": 1,
+        "waves_to_win": 12,
         "path": [
             [
                 80,
@@ -1376,6 +1416,18 @@
                 320,
                 520
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 720,
+                "y": 160,
+                "type": "range"
+            },
+            {
+                "x": 440,
+                "y": 440,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -1675,6 +1727,7 @@
         "name": "Stage 05: Forest Outpost",
         "stage": 5,
         "chapter": 1,
+        "waves_to_win": 12,
         "path": [
             [
                 80,
@@ -1774,6 +1827,18 @@
                 760,
                 600
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 600,
+                "y": 440,
+                "type": "range"
+            },
+            {
+                "x": 960,
+                "y": 240,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -2085,6 +2150,7 @@
         "name": "Stage 06: Clover Crossroads",
         "stage": 6,
         "chapter": 1,
+        "waves_to_win": 12,
         "path": [
             [
                 80,
@@ -2196,6 +2262,18 @@
                 480,
                 400
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 720,
+                "y": 400,
+                "type": "range"
+            },
+            {
+                "x": 400,
+                "y": 240,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -2507,6 +2585,7 @@
         "name": "Stage 07: Hillside Zigzag",
         "stage": 7,
         "chapter": 1,
+        "waves_to_win": 12,
         "path": [
             [
                 80,
@@ -2630,6 +2709,18 @@
                 440,
                 360
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 800,
+                "y": 120,
+                "type": "range"
+            },
+            {
+                "x": 320,
+                "y": 120,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -2881,6 +2972,7 @@
         "name": "Stage 08: Old Mill Road",
         "stage": 8,
         "chapter": 1,
+        "waves_to_win": 12,
         "path": [
             [
                 600,
@@ -3000,6 +3092,18 @@
                 400,
                 320
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 520,
+                "y": 480,
+                "type": "range"
+            },
+            {
+                "x": 920,
+                "y": 480,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -3287,6 +3391,7 @@
         "name": "Stage 09: Druid Circle",
         "stage": 9,
         "chapter": 1,
+        "waves_to_win": 12,
         "path": [
             [
                 80,
@@ -3414,6 +3519,18 @@
                 400,
                 240
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 240,
+                "y": 280,
+                "type": "range"
+            },
+            {
+                "x": 800,
+                "y": 400,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -3725,6 +3842,7 @@
         "name": "Stage 10: King's Garrison",
         "stage": 10,
         "chapter": 1,
+        "waves_to_win": 12,
         "path": [
             [
                 80,
@@ -3840,6 +3958,18 @@
                 640,
                 520
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 600,
+                "y": 600,
+                "type": "range"
+            },
+            {
+                "x": 600,
+                "y": 320,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -4103,6 +4233,7 @@
         "name": "Stage 11: Dusty Canyon",
         "stage": 11,
         "chapter": 2,
+        "waves_to_win": 16,
         "path": [
             [
                 80,
@@ -4206,6 +4337,18 @@
                 600,
                 480
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 600,
+                "y": 480,
+                "type": "range"
+            },
+            {
+                "x": 1000,
+                "y": 280,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -4529,6 +4672,7 @@
         "name": "Stage 12: Scorpion Trail",
         "stage": 12,
         "chapter": 2,
+        "waves_to_win": 16,
         "path": [
             [
                 80,
@@ -4644,6 +4788,18 @@
                 400,
                 120
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 880,
+                "y": 120,
+                "type": "range"
+            },
+            {
+                "x": 120,
+                "y": 160,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -4943,6 +5099,7 @@
         "name": "Stage 13: Mirage Oasis",
         "stage": 13,
         "chapter": 2,
+        "waves_to_win": 16,
         "path": [
             [
                 80,
@@ -5062,6 +5219,18 @@
                 200,
                 560
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 480,
+                "y": 480,
+                "type": "range"
+            },
+            {
+                "x": 960,
+                "y": 440,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -5385,6 +5554,7 @@
         "name": "Stage 14: Sunbaked Ruins",
         "stage": 14,
         "chapter": 2,
+        "waves_to_win": 16,
         "path": [
             [
                 160,
@@ -5512,6 +5682,18 @@
                 1080,
                 560
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 800,
+                "y": 600,
+                "type": "range"
+            },
+            {
+                "x": 960,
+                "y": 320,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -5835,6 +6017,7 @@
         "name": "Stage 15: Pharaoh's Pyramid",
         "stage": 15,
         "chapter": 2,
+        "waves_to_win": 16,
         "path": [
             [
                 80,
@@ -5942,6 +6125,18 @@
                 400,
                 600
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 1000,
+                "y": 520,
+                "type": "range"
+            },
+            {
+                "x": 680,
+                "y": 240,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -6265,6 +6460,7 @@
         "name": "Stage 16: Sandstorm Spiral",
         "stage": 16,
         "chapter": 2,
+        "waves_to_win": 16,
         "path": [
             [
                 80,
@@ -6384,6 +6580,18 @@
                 1040,
                 200
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 600,
+                "y": 320,
+                "type": "range"
+            },
+            {
+                "x": 400,
+                "y": 120,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -6623,6 +6831,7 @@
         "name": "Stage 17: Nomad Caravan",
         "stage": 17,
         "chapter": 2,
+        "waves_to_win": 16,
         "path": [
             [
                 80,
@@ -6734,6 +6943,18 @@
                 400,
                 400
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 360,
+                "y": 520,
+                "type": "range"
+            },
+            {
+                "x": 920,
+                "y": 160,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -7045,6 +7266,7 @@
         "name": "Stage 18: Red Mesa Pass",
         "stage": 18,
         "chapter": 2,
+        "waves_to_win": 16,
         "path": [
             [
                 1120,
@@ -7156,6 +7378,18 @@
                 280,
                 600
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 440,
+                "y": 120,
+                "type": "range"
+            },
+            {
+                "x": 920,
+                "y": 280,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -7419,6 +7653,7 @@
         "name": "Stage 19: Golden Dunes",
         "stage": 19,
         "chapter": 2,
+        "waves_to_win": 16,
         "path": [
             [
                 80,
@@ -7550,6 +7785,18 @@
                 960,
                 400
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 960,
+                "y": 400,
+                "type": "range"
+            },
+            {
+                "x": 480,
+                "y": 320,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -7777,6 +8024,7 @@
         "name": "Stage 20: Tomb of Anubis",
         "stage": 20,
         "chapter": 2,
+        "waves_to_win": 16,
         "path": [
             [
                 80,
@@ -7896,6 +8144,18 @@
                 360,
                 280
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 400,
+                "y": 440,
+                "type": "range"
+            },
+            {
+                "x": 840,
+                "y": 280,
+                "type": "damage"
+            }
         ],
         "decorations": [
             {
@@ -8135,6 +8395,7 @@
         "name": "Stage 21: Frostbite Pass",
         "stage": 21,
         "chapter": 3,
+        "waves_to_win": 20,
         "path": [
             [
                 80,
@@ -8246,6 +8507,23 @@
                 440,
                 120
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 960,
+                "y": 480,
+                "type": "range"
+            },
+            {
+                "x": 280,
+                "y": 160,
+                "type": "damage"
+            },
+            {
+                "x": 640,
+                "y": 240,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -8473,6 +8751,7 @@
         "name": "Stage 22: Glacier Valley",
         "stage": 22,
         "chapter": 3,
+        "waves_to_win": 20,
         "path": [
             [
                 80,
@@ -8580,6 +8859,23 @@
                 760,
                 560
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 960,
+                "y": 360,
+                "type": "range"
+            },
+            {
+                "x": 400,
+                "y": 440,
+                "type": "damage"
+            },
+            {
+                "x": 720,
+                "y": 400,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -8879,6 +9175,7 @@
         "name": "Stage 23: Crystal Cavern",
         "stage": 23,
         "chapter": 3,
+        "waves_to_win": 20,
         "path": [
             [
                 80,
@@ -8909,107 +9206,140 @@
                 600
             ],
             [
-                80,
+                600,
+                440
+            ],
+            [
+                1120,
                 400
             ]
         ],
         "tower_spots": [
             [
                 80,
-                320
+                440
             ],
             [
                 80,
-                480
+                320
             ],
             [
-                160,
-                400
+                720,
+                360
+            ],
+            [
+                880,
+                120
+            ],
+            [
+                440,
+                360
             ],
             [
                 240,
-                600
+                160
             ],
             [
-                800,
-                560
+                280,
+                520
             ],
             [
-                480,
+                280,
+                280
+            ],
+            [
+                520,
                 400
+            ],
+            [
+                1120,
+                480
+            ],
+            [
+                320,
+                120
+            ],
+            [
+                640,
+                280
             ],
             [
                 720,
                 560
             ],
             [
-                600,
-                560
-            ],
-            [
-                800,
-                160
-            ],
-            [
-                320,
-                240
-            ],
-            [
-                960,
-                440
-            ],
-            [
-                440,
-                160
-            ],
-            [
                 360,
-                120
-            ],
-            [
-                160,
-                200
-            ],
-            [
-                960,
-                600
-            ],
-            [
-                1120,
-                320
-            ],
-            [
-                240,
-                160
-            ],
-            [
-                880,
                 520
             ],
             [
-                1040,
-                560
-            ],
-            [
-                800,
+                520,
                 280
             ],
             [
-                600,
+                760,
+                200
+            ],
+            [
+                1080,
                 320
+            ],
+            [
+                640,
+                480
+            ],
+            [
+                200,
+                400
+            ],
+            [
+                160,
+                240
+            ],
+            [
+                920,
+                360
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 320,
+                "y": 120,
+                "type": "range"
+            },
+            {
+                "x": 440,
+                "y": 360,
+                "type": "damage"
+            },
+            {
+                "x": 760,
+                "y": 200,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
-                "type": "crystal",
+                "type": "flag",
                 "position": [
-                    1140,
-                    440
+                    125,
+                    445
                 ],
                 "properties": {
                     "block_tower": false,
                     "breakable": false,
-                    "resource": true
+                    "resource": false
+                }
+            },
+            {
+                "type": "lamp",
+                "position": [
+                    600,
+                    230
+                ],
+                "properties": {
+                    "block_tower": false,
+                    "breakable": false,
+                    "resource": false
                 }
             },
             {
@@ -9037,10 +9367,10 @@
                 }
             },
             {
-                "type": "ruins",
+                "type": "rock",
                 "position": [
-                    420,
-                    440
+                    960,
+                    590
                 ],
                 "properties": {
                     "block_tower": true,
@@ -9049,25 +9379,25 @@
                 }
             },
             {
-                "type": "crystal",
+                "type": "snowman",
                 "position": [
-                    360,
-                    530
+                    750,
+                    500
                 ],
                 "properties": {
                     "block_tower": false,
                     "breakable": false,
-                    "resource": true
+                    "resource": false
                 }
             },
             {
-                "type": "ruins",
+                "type": "snowman",
                 "position": [
-                    750,
-                    200
+                    210,
+                    350
                 ],
                 "properties": {
-                    "block_tower": true,
+                    "block_tower": false,
                     "breakable": false,
                     "resource": false
                 }
@@ -9075,8 +9405,8 @@
             {
                 "type": "ice_crystal",
                 "position": [
-                    570,
-                    260
+                    240,
+                    620
                 ],
                 "properties": {
                     "block_tower": false,
@@ -9085,13 +9415,13 @@
                 }
             },
             {
-                "type": "snowman",
+                "type": "rock",
                 "position": [
-                    330,
-                    440
+                    210,
+                    530
                 ],
                 "properties": {
-                    "block_tower": false,
+                    "block_tower": true,
                     "breakable": false,
                     "resource": false
                 }
@@ -9109,9 +9439,21 @@
                 }
             },
             {
-                "type": "flag",
+                "type": "snowman",
                 "position": [
-                    450,
+                    690,
+                    110
+                ],
+                "properties": {
+                    "block_tower": false,
+                    "breakable": false,
+                    "resource": false
+                }
+            },
+            {
+                "type": "lamp",
+                "position": [
+                    1050,
                     530
                 ],
                 "properties": {
@@ -9121,39 +9463,15 @@
                 }
             },
             {
-                "type": "rock",
+                "type": "pine",
                 "position": [
-                    750,
-                    380
+                    810,
+                    320
                 ],
                 "properties": {
                     "block_tower": true,
                     "breakable": false,
                     "resource": false
-                }
-            },
-            {
-                "type": "flag",
-                "position": [
-                    60,
-                    260
-                ],
-                "properties": {
-                    "block_tower": false,
-                    "breakable": false,
-                    "resource": false
-                }
-            },
-            {
-                "type": "crystal",
-                "position": [
-                    120,
-                    290
-                ],
-                "properties": {
-                    "block_tower": false,
-                    "breakable": false,
-                    "resource": true
                 }
             },
             {
@@ -9169,49 +9487,13 @@
                 }
             },
             {
-                "type": "lamp",
+                "type": "ruins",
                 "position": [
-                    600,
-                    470
-                ],
-                "properties": {
-                    "block_tower": false,
-                    "breakable": false,
-                    "resource": false
-                }
-            },
-            {
-                "type": "pine",
-                "position": [
-                    750,
+                    420,
                     440
                 ],
                 "properties": {
                     "block_tower": true,
-                    "breakable": false,
-                    "resource": false
-                }
-            },
-            {
-                "type": "flag",
-                "position": [
-                    870,
-                    380
-                ],
-                "properties": {
-                    "block_tower": false,
-                    "breakable": false,
-                    "resource": false
-                }
-            },
-            {
-                "type": "flag",
-                "position": [
-                    60,
-                    200
-                ],
-                "properties": {
-                    "block_tower": false,
                     "breakable": false,
                     "resource": false
                 }
@@ -9243,6 +9525,18 @@
             {
                 "type": "pine",
                 "position": [
+                    1050,
+                    590
+                ],
+                "properties": {
+                    "block_tower": true,
+                    "breakable": false,
+                    "resource": false
+                }
+            },
+            {
+                "type": "pine",
+                "position": [
                     960,
                     170
                 ],
@@ -9255,8 +9549,8 @@
             {
                 "type": "lamp",
                 "position": [
-                    1140,
-                    500
+                    90,
+                    230
                 ],
                 "properties": {
                     "block_tower": false,
@@ -9267,8 +9561,8 @@
             {
                 "type": "crystal",
                 "position": [
-                    720,
-                    500
+                    870,
+                    320
                 ],
                 "properties": {
                     "block_tower": false,
@@ -9277,25 +9571,13 @@
                 }
             },
             {
-                "type": "ruins",
+                "type": "snowman",
                 "position": [
-                    900,
-                    440
+                    810,
+                    500
                 ],
                 "properties": {
-                    "block_tower": true,
-                    "breakable": false,
-                    "resource": false
-                }
-            },
-            {
-                "type": "pine",
-                "position": [
-                    510,
-                    440
-                ],
-                "properties": {
-                    "block_tower": true,
+                    "block_tower": false,
                     "breakable": false,
                     "resource": false
                 }
@@ -9303,11 +9585,47 @@
             {
                 "type": "lamp",
                 "position": [
-                    660,
-                    260
+                    780,
+                    140
                 ],
                 "properties": {
                     "block_tower": false,
+                    "breakable": false,
+                    "resource": false
+                }
+            },
+            {
+                "type": "crystal",
+                "position": [
+                    600,
+                    140
+                ],
+                "properties": {
+                    "block_tower": false,
+                    "breakable": false,
+                    "resource": true
+                }
+            },
+            {
+                "type": "lamp",
+                "position": [
+                    120,
+                    500
+                ],
+                "properties": {
+                    "block_tower": false,
+                    "breakable": false,
+                    "resource": false
+                }
+            },
+            {
+                "type": "pine",
+                "position": [
+                    1110,
+                    140
+                ],
+                "properties": {
+                    "block_tower": true,
                     "breakable": false,
                     "resource": false
                 }
@@ -9321,6 +9639,7 @@
         "name": "Stage 24: Blizzard Ridge",
         "stage": 24,
         "chapter": 3,
+        "waves_to_win": 20,
         "path": [
             [
                 1120,
@@ -9444,6 +9763,23 @@
                 80,
                 400
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 720,
+                "y": 600,
+                "type": "range"
+            },
+            {
+                "x": 680,
+                "y": 240,
+                "type": "damage"
+            },
+            {
+                "x": 80,
+                "y": 600,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -9767,6 +10103,7 @@
         "name": "Stage 25: Yeti's Lair",
         "stage": 25,
         "chapter": 3,
+        "waves_to_win": 20,
         "path": [
             [
                 80,
@@ -9874,6 +10211,23 @@
                 1040,
                 160
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 520,
+                "y": 400,
+                "type": "range"
+            },
+            {
+                "x": 200,
+                "y": 200,
+                "type": "damage"
+            },
+            {
+                "x": 1120,
+                "y": 200,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -10125,6 +10479,7 @@
         "name": "Stage 26: Iceberg Maze",
         "stage": 26,
         "chapter": 3,
+        "waves_to_win": 20,
         "path": [
             [
                 80,
@@ -10244,6 +10599,23 @@
                 760,
                 200
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 520,
+                "y": 400,
+                "type": "range"
+            },
+            {
+                "x": 720,
+                "y": 320,
+                "type": "damage"
+            },
+            {
+                "x": 320,
+                "y": 160,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -10495,6 +10867,7 @@
         "name": "Stage 27: Frozen Lake",
         "stage": 27,
         "chapter": 3,
+        "waves_to_win": 20,
         "path": [
             [
                 80,
@@ -10618,6 +10991,23 @@
                 600,
                 600
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 1040,
+                "y": 440,
+                "type": "range"
+            },
+            {
+                "x": 840,
+                "y": 440,
+                "type": "damage"
+            },
+            {
+                "x": 480,
+                "y": 360,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -10845,6 +11235,7 @@
         "name": "Stage 28: Avalanche Slope",
         "stage": 28,
         "chapter": 3,
+        "waves_to_win": 20,
         "path": [
             [
                 80,
@@ -10956,6 +11347,23 @@
                 640,
                 560
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 280,
+                "y": 120,
+                "type": "range"
+            },
+            {
+                "x": 720,
+                "y": 320,
+                "type": "damage"
+            },
+            {
+                "x": 160,
+                "y": 280,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -11255,6 +11663,7 @@
         "name": "Stage 29: Northern Lights",
         "stage": 29,
         "chapter": 3,
+        "waves_to_win": 20,
         "path": [
             [
                 80,
@@ -11374,6 +11783,23 @@
                 480,
                 560
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 920,
+                "y": 120,
+                "type": "range"
+            },
+            {
+                "x": 320,
+                "y": 440,
+                "type": "damage"
+            },
+            {
+                "x": 920,
+                "y": 360,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -11685,6 +12111,7 @@
         "name": "Stage 30: Citadel of Ice",
         "stage": 30,
         "chapter": 3,
+        "waves_to_win": 20,
         "path": [
             [
                 80,
@@ -11804,6 +12231,23 @@
                 400,
                 120
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 520,
+                "y": 240,
+                "type": "range"
+            },
+            {
+                "x": 160,
+                "y": 520,
+                "type": "damage"
+            },
+            {
+                "x": 960,
+                "y": 600,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -12055,6 +12499,7 @@
         "name": "Stage 31: Magma Approach",
         "stage": 31,
         "chapter": 4,
+        "waves_to_win": 24,
         "path": [
             [
                 80,
@@ -12166,6 +12611,23 @@
                 1080,
                 240
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 480,
+                "y": 400,
+                "type": "range"
+            },
+            {
+                "x": 960,
+                "y": 320,
+                "type": "damage"
+            },
+            {
+                "x": 240,
+                "y": 160,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -12453,6 +12915,7 @@
         "name": "Stage 32: Obsidian Bridge",
         "stage": 32,
         "chapter": 4,
+        "waves_to_win": 24,
         "path": [
             [
                 80,
@@ -12568,6 +13031,23 @@
                 560,
                 600
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 680,
+                "y": 240,
+                "type": "range"
+            },
+            {
+                "x": 280,
+                "y": 560,
+                "type": "damage"
+            },
+            {
+                "x": 440,
+                "y": 400,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -12831,6 +13311,7 @@
         "name": "Stage 33: Brimstone Trench",
         "stage": 33,
         "chapter": 4,
+        "waves_to_win": 24,
         "path": [
             [
                 80,
@@ -12950,6 +13431,23 @@
                 920,
                 520
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 400,
+                "y": 440,
+                "type": "range"
+            },
+            {
+                "x": 1040,
+                "y": 600,
+                "type": "damage"
+            },
+            {
+                "x": 360,
+                "y": 120,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -13177,6 +13675,7 @@
         "name": "Stage 34: Hellfire Caldera",
         "stage": 34,
         "chapter": 4,
+        "waves_to_win": 24,
         "path": [
             [
                 600,
@@ -13304,6 +13803,23 @@
                 920,
                 400
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 960,
+                "y": 600,
+                "type": "range"
+            },
+            {
+                "x": 800,
+                "y": 360,
+                "type": "damage"
+            },
+            {
+                "x": 80,
+                "y": 560,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -13591,6 +14107,7 @@
         "name": "Stage 35: Lava Tubes",
         "stage": 35,
         "chapter": 4,
+        "waves_to_win": 24,
         "path": [
             [
                 80,
@@ -13706,6 +14223,23 @@
                 280,
                 560
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 640,
+                "y": 240,
+                "type": "range"
+            },
+            {
+                "x": 280,
+                "y": 240,
+                "type": "damage"
+            },
+            {
+                "x": 560,
+                "y": 480,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -13969,6 +14503,7 @@
         "name": "Stage 36: Ashen Wasteland",
         "stage": 36,
         "chapter": 4,
+        "waves_to_win": 24,
         "path": [
             [
                 80,
@@ -14080,6 +14615,23 @@
                 520,
                 160
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 600,
+                "y": 520,
+                "type": "range"
+            },
+            {
+                "x": 720,
+                "y": 120,
+                "type": "damage"
+            },
+            {
+                "x": 520,
+                "y": 240,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -14319,6 +14871,7 @@
         "name": "Stage 37: Pyroclastic Flow",
         "stage": 37,
         "chapter": 4,
+        "waves_to_win": 24,
         "path": [
             [
                 1120,
@@ -14442,6 +14995,23 @@
                 240,
                 240
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 1120,
+                "y": 520,
+                "type": "range"
+            },
+            {
+                "x": 800,
+                "y": 440,
+                "type": "damage"
+            },
+            {
+                "x": 560,
+                "y": 480,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -14681,6 +15251,7 @@
         "name": "Stage 38: Dragon's Maw",
         "stage": 38,
         "chapter": 4,
+        "waves_to_win": 24,
         "path": [
             [
                 80,
@@ -14812,6 +15383,23 @@
                 80,
                 520
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 1080,
+                "y": 520,
+                "type": "range"
+            },
+            {
+                "x": 80,
+                "y": 520,
+                "type": "damage"
+            },
+            {
+                "x": 920,
+                "y": 320,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -15111,6 +15699,7 @@
         "name": "Stage 39: Forge of Titans",
         "stage": 39,
         "chapter": 4,
+        "waves_to_win": 24,
         "path": [
             [
                 80,
@@ -15250,6 +15839,23 @@
                 160,
                 600
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 1040,
+                "y": 520,
+                "type": "range"
+            },
+            {
+                "x": 1120,
+                "y": 240,
+                "type": "damage"
+            },
+            {
+                "x": 240,
+                "y": 200,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -15549,6 +16155,7 @@
         "name": "Stage 40: Inferno Core",
         "stage": 40,
         "chapter": 4,
+        "waves_to_win": 24,
         "path": [
             [
                 80,
@@ -15668,6 +16275,23 @@
                 160,
                 360
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 400,
+                "y": 240,
+                "type": "range"
+            },
+            {
+                "x": 680,
+                "y": 480,
+                "type": "damage"
+            },
+            {
+                "x": 1080,
+                "y": 280,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -15991,6 +16615,7 @@
         "name": "Stage 41: Void Gateway",
         "stage": 41,
         "chapter": 5,
+        "waves_to_win": 28,
         "path": [
             [
                 80,
@@ -16094,6 +16719,23 @@
                 280,
                 320
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 680,
+                "y": 600,
+                "type": "range"
+            },
+            {
+                "x": 280,
+                "y": 320,
+                "type": "damage"
+            },
+            {
+                "x": 640,
+                "y": 240,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -16333,6 +16975,7 @@
         "name": "Stage 42: Astral Labyrinth",
         "stage": 42,
         "chapter": 5,
+        "waves_to_win": 28,
         "path": [
             [
                 80,
@@ -16456,6 +17099,23 @@
                 760,
                 560
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 560,
+                "y": 160,
+                "type": "range"
+            },
+            {
+                "x": 160,
+                "y": 200,
+                "type": "damage"
+            },
+            {
+                "x": 520,
+                "y": 480,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -16695,6 +17355,7 @@
         "name": "Stage 43: Nebula Vortex",
         "stage": 43,
         "chapter": 5,
+        "waves_to_win": 28,
         "path": [
             [
                 80,
@@ -16822,6 +17483,23 @@
                 1120,
                 600
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 800,
+                "y": 600,
+                "type": "range"
+            },
+            {
+                "x": 560,
+                "y": 520,
+                "type": "damage"
+            },
+            {
+                "x": 240,
+                "y": 320,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -17049,6 +17727,7 @@
         "name": "Stage 44: Starlight Corridor",
         "stage": 44,
         "chapter": 5,
+        "waves_to_win": 28,
         "path": [
             [
                 80,
@@ -17172,6 +17851,23 @@
                 880,
                 280
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 360,
+                "y": 360,
+                "type": "range"
+            },
+            {
+                "x": 520,
+                "y": 600,
+                "type": "damage"
+            },
+            {
+                "x": 760,
+                "y": 400,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -17471,6 +18167,7 @@
         "name": "Stage 45: Eclipse Sanctum",
         "stage": 45,
         "chapter": 5,
+        "waves_to_win": 28,
         "path": [
             [
                 600,
@@ -17582,6 +18279,23 @@
                 240,
                 360
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 640,
+                "y": 480,
+                "type": "range"
+            },
+            {
+                "x": 160,
+                "y": 560,
+                "type": "damage"
+            },
+            {
+                "x": 1120,
+                "y": 280,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -17833,6 +18547,7 @@
         "name": "Stage 46: Quantum Singularity",
         "stage": 46,
         "chapter": 5,
+        "waves_to_win": 28,
         "path": [
             [
                 80,
@@ -17936,6 +18651,23 @@
                 880,
                 560
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 280,
+                "y": 480,
+                "type": "range"
+            },
+            {
+                "x": 640,
+                "y": 520,
+                "type": "damage"
+            },
+            {
+                "x": 1080,
+                "y": 600,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -18211,6 +18943,7 @@
         "name": "Stage 47: Dark Matter Rift",
         "stage": 47,
         "chapter": 5,
+        "waves_to_win": 28,
         "path": [
             [
                 1120,
@@ -18330,6 +19063,23 @@
                 80,
                 280
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 240,
+                "y": 280,
+                "type": "range"
+            },
+            {
+                "x": 1120,
+                "y": 280,
+                "type": "damage"
+            },
+            {
+                "x": 600,
+                "y": 280,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -18593,6 +19343,7 @@
         "name": "Stage 48: Chrono Paradox",
         "stage": 48,
         "chapter": 5,
+        "waves_to_win": 28,
         "path": [
             [
                 80,
@@ -18720,6 +19471,23 @@
                 280,
                 400
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 280,
+                "y": 240,
+                "type": "range"
+            },
+            {
+                "x": 440,
+                "y": 120,
+                "type": "damage"
+            },
+            {
+                "x": 960,
+                "y": 120,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -19043,6 +19811,7 @@
         "name": "Stage 49: Abyssal Throne",
         "stage": 49,
         "chapter": 5,
+        "waves_to_win": 28,
         "path": [
             [
                 80,
@@ -19190,6 +19959,23 @@
                 280,
                 400
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 960,
+                "y": 160,
+                "type": "range"
+            },
+            {
+                "x": 280,
+                "y": 200,
+                "type": "damage"
+            },
+            {
+                "x": 680,
+                "y": 200,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
@@ -19465,6 +20251,7 @@
         "name": "Stage 50: Omega Finale",
         "stage": 50,
         "chapter": 5,
+        "waves_to_win": 28,
         "path": [
             [
                 80,
@@ -19596,6 +20383,23 @@
                 520,
                 280
             ]
+        ],
+        "bonus_spots": [
+            {
+                "x": 960,
+                "y": 120,
+                "type": "range"
+            },
+            {
+                "x": 440,
+                "y": 200,
+                "type": "damage"
+            },
+            {
+                "x": 760,
+                "y": 480,
+                "type": "range"
+            }
         ],
         "decorations": [
             {
